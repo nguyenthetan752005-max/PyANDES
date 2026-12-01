@@ -1,0 +1,82 @@
+{
+  "schema_version": "1.0",
+  "id": "vec1ay",
+  "title": "Phân tích vectơ độ dời (mẫu Andes vec1ay)",
+  "topic": "Vectơ & Động học",
+  "difficulty": "Cơ bản",
+  "statement": "Một người bơi hướng tới chiếc phao cách vị trí xuất phát d = 200 m theo hướng lệch θ = 35° về phía Tây so với hướng Bắc (góc 125° so với trục Ox hướng Đông). Hãy vẽ vectơ độ dời d, lập phương trình tìm thành phần theo trục Oy (hướng Bắc) và tính d_y.",
+  "intro": "Bài mẫu lấy cảm hứng trực tiếp từ bài kinh điển vec1ay của Andes Physics Tutor.",
+  "givens": [
+    {"name": "d", "value": 200.0, "unit": "m", "description": "Độ lớn độ dời tới phao"},
+    {"name": "theta", "value": 35.0, "unit": "°", "description": "Góc lệch về phía Tây so với hướng Bắc"}
+  ],
+  "target": "dy",
+  "unit": "m",
+  "answer": 163.83,
+  "tolerance": 1.0,
+  "steps": [
+    {
+      "key": "vectors",
+      "title": "Vẽ vectơ độ dời d",
+      "hints": [
+        "Vectơ độ dời d nằm ở góc phần tư thứ hai (lệch 35° sang trái so với hướng Bắc / trục +Oy).",
+        "Chọn công cụ Vectơ, đặt loại Độ dời, ký hiệu 'd', hướng lên trên và hơi chếch sang trái (góc khoảng 125°).",
+        "Kéo vectơ 'd' lên trên-trái tạo góc khoảng 125° so với trục Ox."
+      ]
+    },
+    {
+      "key": "equation",
+      "title": "Lập phương trình thành phần Oy",
+      "hints": [
+        "Góc θ = 35° kề với trục nào (Ox hay Oy)?",
+        "Vì θ kề trục Bắc (+Oy), thành phần d_y = d·cos(θ).",
+        "Nhập phương trình 'dy = d * cos(theta)' vào khung phương trình."
+      ]
+    },
+    {
+      "key": "answer",
+      "title": "Tính thành phần d_y",
+      "hints": [
+        "Thay d = 200 m và θ = 35° vào công thức d_y = d·cos(θ).",
+        "d_y = 200 · cos(35°) ≈ 200 · 0.8192.",
+        "Đáp số ≈ 163.8 m."
+      ]
+    }
+  ],
+  "vector_specs": [
+    {
+      "label": "d",
+      "direction": "angle",
+      "angle_deg": 125.0,
+      "angle_tolerance": 25.0,
+      "quantity_kind": "Độ dời",
+      "min_mag": 25.0,
+      "optional": false
+    }
+  ],
+  "equation_patterns": [
+    "dy=d*cos(theta)",
+    "dy=dcos(theta)",
+    "d_y=d*cos(theta)",
+    "dy=d*sin(125)",
+    "dy=d*cos(35)"
+  ],
+  "equation_required_tokens": ["=", "d", "cos", "dy"],
+  "buggy_rules": [
+    {
+      "key": "use_sin_instead_cos",
+      "step_key": "answer",
+      "kind": "answer_near",
+      "message": "Em đang tính 200·sin(35°) ≈ 114.7 m (đây là độ lớn thành phần x). Vì góc 35° kề với trục Bắc (+Oy), thành phần y phải dùng cos(35°).",
+      "params": {"value": 114.72, "tol": 2.0}
+    },
+    {
+      "key": "eq_sin",
+      "step_key": "equation",
+      "kind": "eq_contains",
+      "message": "Góc θ = 35° đo so với hướng Bắc (+Oy) nên thành phần d_y dùng cos(θ), không phải sin(θ).",
+      "params": {"needle": "sin(theta)"}
+    }
+  ]
+}
+

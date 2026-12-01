@@ -1,5 +1,0 @@
-PyQt6>=6.6.0
-
-# Test
-pytest>=8.0.0
-pytest-qt>=4.4.0

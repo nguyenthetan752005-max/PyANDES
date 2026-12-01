@@ -1,6 +1,14 @@
-# KHÔNG đưa lên Git: tài nguyên có bản quyền và rất nặng
+# Tài nguyên gốc / tham khảo cục bộ (không đẩy lên GitHub)
 references/
 source/
+scripts/
+
+# Tài liệu Word cục bộ (tránh đẩy nhầm đơn đăng ký NCKH có thông tin cá nhân)
+*.docx
+
+# Dữ liệu runtime cục bộ của người dùng
+pyandes/data/*.db
+pyandes/data/settings.json
 
 # Python
 __pycache__/

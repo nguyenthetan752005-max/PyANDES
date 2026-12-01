@@ -1,0 +1,96 @@
+{
+  "schema_version": "1.0",
+  "id": "incline",
+  "title": "Mặt phẳng nghiêng không ma sát",
+  "topic": "Động lực học",
+  "difficulty": "Trung bình",
+  "statement": "Một vật khối lượng m = 2 kg trượt không ma sát trên mặt phẳng nghiêng góc α = 30° so với phương ngang. Lấy g = 9.8 m/s². Hãy vẽ trọng lực P hướng thẳng đứng xuống dưới, lập phương trình tính gia tốc a dọc theo mặt phẳng nghiêng và tìm giá trị của a.",
+  "intro": "Bài vận dụng: phân tích trọng lực trên mặt phẳng nghiêng (có thể đặt hệ trục nghiêng 30°).",
+  "givens": [
+    {"name": "m", "value": 2.0, "unit": "kg", "description": "Khối lượng vật"},
+    {"name": "alpha", "value": 30.0, "unit": "°", "description": "Góc nghiêng mặt phẳng"},
+    {"name": "g", "value": 9.8, "unit": "m/s²", "description": "Gia tốc trọng trường"}
+  ],
+  "target": "a",
+  "unit": "m/s²",
+  "answer": 4.9,
+  "tolerance": 0.05,
+  "steps": [
+    {
+      "key": "vectors",
+      "title": "Biểu diễn trọng lực P",
+      "hints": [
+        "Trọng lực P luôn có phương và chiều như thế nào?",
+        "Vẽ vectơ P có phương thẳng đứng, chiều hướng xuống dưới.",
+        "Dùng công cụ Vectơ, kéo thẳng xuống dưới và đặt ký hiệu 'P'."
+      ]
+    },
+    {
+      "key": "equation",
+      "title": "Lập phương trình dọc mặt phẳng nghiêng",
+      "hints": [
+        "Thành phần trọng lực kéo vật trượt xuống dọc mặt phẳng nghiêng là gì?",
+        "P_x = m·g·sin(α) = m·a ⇒ a = g·sin(α).",
+        "Nhập phương trình 'a = g * sin(alpha)' vào khung phương trình."
+      ]
+    },
+    {
+      "key": "answer",
+      "title": "Tính gia tốc a",
+      "hints": [
+        "Thay g = 9.8 m/s² và α = 30° vào công thức.",
+        "a = 9.8 · sin(30°) = 9.8 · 0.5.",
+        "Đáp số là 4.9 m/s²."
+      ]
+    }
+  ],
+  "vector_specs": [
+    {
+      "label": "P",
+      "direction": "down",
+      "quantity_kind": "Lực",
+      "min_mag": 25.0,
+      "optional": false
+    }
+  ],
+  "equation_patterns": [
+    "a=g*sin(alpha)",
+    "a=gsin(alpha)",
+    "a=g*sinalpha",
+    "m*a=m*g*sin(alpha)",
+    "ma=mgsin(alpha)",
+    "g*sin(alpha)=a"
+  ],
+  "equation_required_tokens": ["=", "g", "sin", "a"],
+  "buggy_rules": [
+    {
+      "key": "use_cos",
+      "step_key": "answer",
+      "kind": "answer_near",
+      "message": "Em đang dùng cos(30°) thay vì sin(30°) (ra ≈ 8.49). Thành phần dọc mặt phẳng nghiêng dùng sin(α).",
+      "params": {"value": 8.487, "tol": 0.35}
+    },
+    {
+      "key": "forgot_sin",
+      "step_key": "answer",
+      "kind": "answer_near",
+      "message": "Em quên nhân với sin(α) (ra 9.8). Gia tốc dọc mặt phẳng nghiêng là a = g·sin(α).",
+      "params": {"value": 9.8, "tol": 0.3}
+    },
+    {
+      "key": "eq_cos",
+      "step_key": "equation",
+      "kind": "eq_contains",
+      "message": "Phương trình dùng cos là thành phần vuông góc mặt phẳng; dọc mặt phẳng phải dùng sin(α).",
+      "params": {"needle": "cos"}
+    },
+    {
+      "key": "weight_up",
+      "step_key": "vectors",
+      "kind": "vector_direction",
+      "message": "Trọng lực P phải hướng thẳng đứng xuống dưới, không hướng lên trên.",
+      "params": {"label": "P", "wrong_direction": "up"}
+    }
+  ]
+}
+
