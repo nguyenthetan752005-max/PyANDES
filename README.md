@@ -1,24 +1,30 @@
 # PyANDES — Phần mềm Gia sư Hỗ trợ Giải Bài tập Vật lý
 
-**PyANDES** là phần mềm gia sư thông minh hỗ trợ giải bài tập Vật lý theo từng bước, kế thừa mô hình **Andes Physics Tutor** (VanLehn et al.) trên nền tảng **Python + PyQt6**.
+**PyANDES** là phần mềm gia sư thông minh (Intelligent Tutoring System) hỗ trợ giải bài tập Vật lý theo từng bước, tái thiết kế theo kiến trúc **Andes Physics Tutor** (VanLehn et al.) trên nền tảng **Python + PyQt6 + CLIPSpy + SymPy**.
 
-![PyANDES Workbench](pyandes/preview.png)
+![PyANDES Workbench (Tiếng Việt)](pyandes/preview.png)
 
-## Tính năng hiện có
+## Tính năng nổi bật
 
-- **Giao diện Workbench chuẩn Andes gốc (PyQt6):**
-  - Thanh công cụ biểu tượng dọc bên trái (`Line`, `Rect`, `Ellipse`, `Text`, `Equation`, `Vector`, `Axes`, `Select`, `Zoom`).
-  - Không gian Canvas vẽ sơ đồ phân tích lực (FBD), hệ trục xoay được góc, hộp thoại thuộc tính Vectơ/Hệ trục.
-  - 3 khung bên phải chuẩn Andes Desktop: **Biến & Đại lượng**, **Phương trình nhiều dòng** (kèm thanh chèn nhanh ký hiệu Vật lý) và **Gia sư PyAndes** (`Điểm %`, mức nắm kỹ năng, đáp số, gợi ý 3 mức độ).
-- **2 chế độ chấm bài (chuyển đổi trong Cài đặt):**
-  - Mặc định: **Chỉ chấm khi bấm nút Kiểm tra / Submit**.
-  - Tùy chọn: **Chấm tức thời từng thao tác** (giống Andes gốc).
-- **Cài đặt hệ thống (nút bánh răng) & Đa ngôn ngữ Anh – Việt tức thời:**
-  - Chuyển đổi trực tiếp **Tiếng Việt ↔ English** qua hệ thống i18n JSON (`pyandes/data/i18n/vi.json`, `en.json`), tự động lưu cấu hình vào `pyandes/data/settings.json`.
-- **Bộ bài tập mở JSON & Trình biên soạn cho giảng viên:**
-  - Nạp/kiểm tra hợp lệ/lưu bài tập định dạng `.json` trong `pyandes/data/problems/`.
-- **Lịch sử & Tiến trình học tập:** Lưu trữ cục bộ bằng **SQLite**.
-- **Kiến trúc tách tầng sạch (`core/protocol.py`):** Tách hoàn toàn giao diện khỏi bộ suy luận (`ITutorService`), sẵn sàng tích hợp **CLIPSpy** + **SymPy**.
+- **Hệ chuyên gia suy luận Vật lý thực thụ (`CLIPSpy` + `SymPy` + Thứ nguyên SI):**
+  - **Cơ sở tri thức tách biệt (`pyandes/kb/`):** luật IF–THEN Cơ học viết bằng CLIPS (`templates.clp`, `mechanics.clp`) tách rời hoàn toàn khỏi file đề bài JSON; bộ suy diễn [`ClipsInferenceEngine`](pyandes/engine/inference.py) tự xây dựng **Đồ thị lời giải (`SolutionGraph`)** gồm danh sách vectơ, hệ phương trình chuẩn, vết luật đã kích hoạt và đáp số suy diễn.
+  - **Đại số ký hiệu (`SymPy`):** [`engine/algebra.py`](pyandes/engine/algebra.py) chấp nhận mọi phép biến đổi đại số tương đương và viết gộp nhiều bước (vd `a = (F - mu*m*g)/m`), đồng thời tự chẩn đoán lỗi sai dấu (`+`/`−`), lỗi lượng giác (`sin` ↔ `cos`) và đồng nhất thức tầm thường.
+  - **Kiểm tra đơn vị & thứ nguyên SI (`core/units.py`):** phân tích thứ nguyên $[M, L, T]$ trên cây biểu thức phương trình (bắt lỗi cộng/bằng khác thứ nguyên như `F = m + a`, lỗi đối số lượng giác có thứ nguyên) và tự quy đổi đơn vị ở ô đáp số (vd `500 cm/s^2` → `5 m/s²`).
+  - **Hộp thoại *Suy luận* (`ExpertTraceDialog`):** trực quan hóa sự kiện đầu vào, chuỗi luật CLIPSpy đã kích hoạt, hệ phương trình chuẩn và bộ kiểm thử nhanh biểu thức SymPy.
+- **Giao diện Workbench trực quan & tối giản (PyQt6):**
+  - **Canvas vẽ sơ đồ lực (FBD) đầy đủ thao tác:** vẽ và **đổi kích thước trực tiếp sau khi vẽ** cho mọi đối tượng (Vectơ kéo đầu/ngọn, Hình chữ nhật/Elip 4 chốt góc, Đoạn thẳng 2 chốt mút, Phương trình & Chú thích kéo đổi cỡ chữ), hệ trục $Oxy$ chuẩn chữ `+` có nút xoay/đổi cỡ **`↻`** tách ngoài mũi tên, hỗ trợ vectơ trục $z$ vuông góc màn hình (**`⊙` $+z$ / `⊗` $-z$**), nhãn vectơ có nền mờ chống đè nét và kéo tay tự do.
+  - **Hoàn tác / Làm lại (`QUndoStack`), Zoom nổi & điều khiển nhanh:** nút Undo/Redo (`Ctrl+Z`/`Ctrl+Y`), Xoá chọn (`Delete`), Xoá sạch bảng vẽ (hoàn tác được), bật/tắt lưới, thanh `ZoomControlBar` nổi (`−`, slider, `%`, `+`, `Vừa khung`, `100%`), pan bằng chuột giữa, bấm khoảng trống / `Esc` để bỏ chọn, menu chuột phải ngữ cảnh.
+  - **Cột phải 2 tầng gọn thoáng:** nửa trên là cụm Tab (**`Phương trình` | `Biến số` | `Kỹ năng`**), nửa dưới là khung **`Gia sư PyAndes`** rộng rãi cùng ô nhập đáp số và nút **`Kiểm tra` / `? Gợi ý`**.
+- **2 chế độ chấm bài & bảo vệ trải nghiệm học tập:**
+  - Mặc định **Chấm khi bấm Kiểm tra (Thủ công)**; tùy chọn **Chấm tức thời từng bước (chuẩn Andes)** trong hộp thoại Cài đặt (⚙️).
+  - **Gợi ý 3 mức độ có giới hạn sạch:** tự dừng khi hết gợi ý của bước hiện tại (hoặc khi bài đã đúng 100%), không spam và không trừ điểm kỹ năng lặp.
+  - **Chống chấm trùng lặp đầu vào (`WorkspaceSnapshot.fingerprint()`):** bấm `Kiểm tra` lặp lại khi chưa chỉnh sửa sẽ không tăng lượt giả, không cộng/trừ ảo điểm kỹ năng và không ghi rác vào SQLite.
+- **Đa ngôn ngữ Anh – Việt tức thời (`vi` ↔ `en`):**
+  - Hot-switch 100% giao diện, đề bài, phản hồi gia sư và nút chuẩn Qt (`QtBuiltinTranslator`) qua từ điển JSON (`pyandes/data/i18n/vi.json`, `en.json`).
+- **Bộ bài tập mở JSON, Trình biên soạn & Lịch sử SQLite:**
+  - 4 bài mẫu song ngữ (`fma`, `incline`, `vec1ay`, `newton_friction` — trong đó `newton_friction` suy diễn 100% từ CLIPSpy+SymPy không hardcode mẫu phương trình), trình soạn bài JSON tích hợp kiểm tra hợp lệ, và lưu lịch sử học tập bằng **SQLite**.
+
+![PyANDES Workbench (English)](pyandes/preview_en.png)
 
 ## Cài đặt & Chạy ứng dụng
 
@@ -33,19 +39,23 @@ python -m pyandes.main
 python -m pytest pyandes/tests -v
 ```
 
+*(Hiện có **22 test tự động** kiểm chứng suy diễn CLIPSpy, tương đương đại số SymPy, phân tích thứ nguyên & quy đổi đơn vị SI, chống spam gợi ý/kiểm tra trùng, lưu trữ JSON/SQLite và giao diện PyQt6 headless.)*
+
 ## Cấu trúc thư mục
 
 ```text
 pyandes/
-├── main.py                  # Điểm khởi chạy ứng dụng
-├── core/                    # Schemas, hợp đồng ITutorService, i18n, danh mục Vật lý
-├── storage/                 # Kho bài tập JSON, SQLite lịch sử, lưu cấu hình
-├── tutor/                   # Bộ gia sư cục bộ (hỗ trợ 2 chế độ chấm & gợi ý 3 mức)
-├── ui/                      # Giao diện PyQt6 (Workbench, Canvas, Panels, Dialogs, Icons)
+├── main.py                      # Điểm khởi chạy ứng dụng (PyQt6 Fusion + ExpertTutorService)
+├── core/                        # Schemas, fingerprint, hợp đồng ITutorService, i18n, đơn vị & thứ nguyên SI, danh mục Vật lý
+├── kb/                          # Cơ sở tri thức CLIPS tách biệt (templates.clp, mechanics.clp)
+├── engine/                      # Bộ suy diễn CLIPSpy (inference.py), SolutionGraph, đại số SymPy (algebra.py)
+├── tutor/                       # LocalTutorService (Template Method) & ExpertTutorService (CLIPSpy + SymPy)
+├── storage/                     # Kho bài tập JSON, lịch sử SQLite, lưu cấu hình settings.json
+├── ui/                          # PyQt6 Workbench (MainWindow, Canvas, Panels, Dialogs, ZoomBar, Undo Commands, Icons, QtTranslator)
 ├── data/
-│   ├── i18n/                # Từ điển đa ngôn ngữ vi.json / en.json
-│   └── problems/            # Bộ bài tập mẫu định dạng JSON mở
-└── tests/                   # Kiểm thử tự động domain + UI headless
+│   ├── i18n/                    # Từ điển đa ngôn ngữ vi.json / en.json (100% khớp khóa)
+│   └── problems/                # Bộ bài tập mẫu JSON song ngữ (fma, incline, vec1ay, newton_friction)
+└── tests/                       # 22 kiểm thử tự động (expert engine, units, tutor/storage, UI workbench)
 ```
 
 ---
@@ -200,7 +210,7 @@ D:\ANDES\references\installer\Andes1311.exe   (26.5 MB)
 | Build solver C++ | ✅ `solver-program` + `libSolver.so` |
 | Help server + JSON-RPC | ✅ (Hunchentoot, port 8080) |
 | `open-problem` (mở đề + chạy solver) | ⚠️ Nạp `.prb`, chạy solver, dựng đồ thị → **lỗi `TYPE-ERROR: NIL not CONS`** |
-| Workbench PyQt6 | ✅ Chạy ngay (`python main.py`) |
+| PyANDES (PyQt6 + CLIPSpy + SymPy) | ✅ Chạy ngay (`python -m pyandes.main`), 22/22 test pass |
 | Andes desktop 2011 | ⚠️ **Chưa kiểm chứng** (mới xác nhận installer tự chứa) |
 
 ## Còn thiếu / cần xử lý
