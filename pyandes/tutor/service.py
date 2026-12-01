@@ -13,6 +13,7 @@ from __future__ import annotations
 
 from typing import Dict, List, Optional
 
+from ..core.i18n import i18n, tr
 from ..core.protocol import (
     AnyEntry,
     EntryUpdate,
@@ -79,6 +80,9 @@ class LocalTutorService:
         self._hints_used = 0
         self._attempts = 0
         self._last_failed_step: Optional[str] = None
+        self._last_checked_fp: Optional[tuple] = None
+        self._last_checked_response: Optional[TutorResponse] = None
+        self._duplicate_check_count = 0
 
     def _first_problem(self) -> ProblemData:
         summaries = self.repo.list_summaries()
@@ -109,6 +113,9 @@ class LocalTutorService:
         self._hints_used = 0
         self._attempts = 0
         self._last_failed_step = None
+        self._last_checked_fp = None
+        self._last_checked_response = None
+        self._duplicate_check_count = 0
 
     def current_skills(self) -> Dict[str, float]:
         return self.student.snapshot()
@@ -203,6 +210,43 @@ class LocalTutorService:
     # -- Chấm tổng thể (mặc định: khi bấm nút Kiểm tra) ------------------
 
     def check_workspace(self, snapshot: WorkspaceSnapshot) -> TutorResponse:
+        """Template Method: chặn chấm trùng cùng đầu vào, sau đó gọi `_evaluate_workspace`."""
+        fp = (i18n.language(), snapshot.fingerprint())
+        if (
+            self._last_checked_fp is not None
+            and fp == self._last_checked_fp
+            and self._last_checked_response is not None
+        ):
+            self._duplicate_check_count += 1
+            prev = self._last_checked_response
+            notice_key = (
+                "tutor.check_unchanged_solved"
+                if prev.solved
+                else "tutor.check_unchanged"
+            )
+            msgs = (
+                [FeedbackMessage(tr(notice_key), "info")]
+                if self._duplicate_check_count == 1
+                else []
+            )
+            return TutorResponse(
+                solved=prev.solved,
+                score_percent=prev.score_percent,
+                failed_step=prev.failed_step,
+                buggy_key=prev.buggy_key,
+                entry_updates=list(prev.entry_updates),
+                messages=msgs,
+                skills=self.student.snapshot(),
+                duplicate_submission=True,
+            )
+
+        self._duplicate_check_count = 0
+        resp = self._evaluate_workspace(snapshot)
+        self._last_checked_fp = fp
+        self._last_checked_response = resp
+        return resp
+
+    def _evaluate_workspace(self, snapshot: WorkspaceSnapshot) -> TutorResponse:
         prob = self._problem
         self._attempts += 1
         updates: List[EntryUpdate] = []
@@ -379,8 +423,62 @@ class LocalTutorService:
 
     # -- Hệ thống gợi ý nhiều mức (Next-Step Help) -----------------------
 
+    def _is_workspace_solved(self, snapshot: WorkspaceSnapshot) -> bool:
+        _, solved = self._compute_score(snapshot, self._problem)
+        return solved
+
+    def _deliver_hint(
+        self, key: str, title: str, hints: List[str]
+    ) -> HintResponse:
+        """Cấp gợi ý theo từng mức (1..N) và dừng sạch khi đã hết gợi ý của bước này."""
+        if not hints:
+            return HintResponse(
+                step_key=key,
+                level=0,
+                max_level=0,
+                text=tr("tutor.hint_empty"),
+                exhausted=True,
+            )
+
+        shown = self._hint_levels.get(key, 0)
+        total = len(hints)
+        if shown >= total:
+            return HintResponse(
+                step_key=key,
+                level=total,
+                max_level=total,
+                text=tr("tutor.hint_exhausted", title=title, max=total),
+                exhausted=True,
+            )
+
+        self._hint_levels[key] = shown + 1
+        self._hints_used += 1
+        self.student.record_hint(title)
+        return HintResponse(
+            step_key=key,
+            level=shown + 1,
+            max_level=total,
+            text=tr(
+                "tutor.hint_prefix",
+                cur=shown + 1,
+                max=total,
+                title=title,
+                text=hints[shown],
+            ),
+            exhausted=False,
+        )
+
     def request_hint(self, snapshot: WorkspaceSnapshot) -> HintResponse:
         prob = self._problem
+        if self._is_workspace_solved(snapshot):
+            return HintResponse(
+                step_key=None,
+                level=0,
+                max_level=0,
+                text=tr("tutor.hint_already_solved"),
+                exhausted=True,
+            )
+
         step_key = self._detect_next_step(snapshot, prob)
         step = self._find_step(prob, step_key)
         if step is None:
@@ -388,23 +486,11 @@ class LocalTutorService:
                 step_key=None,
                 level=0,
                 max_level=0,
-                text="Bài tập chưa có dữ liệu gợi ý.",
+                text=tr("tutor.hint_empty"),
+                exhausted=True,
             )
 
-        current_lvl = self._hint_levels.get(step.key, 0)
-        max_lvl = max(0, len(step.hints) - 1)
-        idx = min(current_lvl, max_lvl)
-        self._hint_levels[step.key] = min(current_lvl + 1, max_lvl)
-        self._hints_used += 1
-        self.student.record_hint(step.title)
-
-        text = step.hints[idx] if step.hints else "Hãy xem lại đề bài và các dữ kiện."
-        return HintResponse(
-            step_key=step.key,
-            level=idx + 1,
-            max_level=len(step.hints),
-            text=f"[Gợi ý {idx + 1}/{len(step.hints)} — {step.title}] {text}",
-        )
+        return self._deliver_hint(step.key, step.title, step.hints)
 
     # -- Hàm nội bộ ------------------------------------------------------
 
@@ -427,11 +513,12 @@ class LocalTutorService:
 
     @staticmethod
     def _find_step(prob: ProblemData, key: Optional[str]) -> Optional[StepSpec]:
+        steps = prob.get_steps(i18n.language())
         if key:
-            for s in prob.steps:
+            for s in steps:
                 if s.key == key:
                     return s
-        return prob.steps[0] if prob.steps else None
+        return steps[0] if steps else None
 
     def _record_step_skill(self, step_key: str, ok: bool) -> None:
         step = self._find_step(self._problem, step_key)
@@ -469,7 +556,7 @@ class LocalTutorService:
         self, raw_text: str, prob: ProblemData
     ) -> Optional[BuggyRuleSpec]:
         norm = norm_equation(raw_text)
-        for rule in prob.buggy_rules:
+        for rule in prob.get_buggy_rules(i18n.language()):
             if rule.kind == "eq_contains":
                 needle = norm_equation(str(rule.params.get("needle", "")))
                 if needle and needle in norm:
@@ -480,7 +567,7 @@ class LocalTutorService:
         self, snapshot: WorkspaceSnapshot, prob: ProblemData
     ) -> Optional[BuggyRuleSpec]:
         ans_val = parse_number(snapshot.answer_text)
-        for rule in prob.buggy_rules:
+        for rule in prob.get_buggy_rules(i18n.language()):
             if rule.kind == "answer_near" and ans_val is not None:
                 val = float(rule.params.get("value", 0.0))
                 tol = float(rule.params.get("tol", 0.2))
@@ -548,16 +635,10 @@ class LocalTutorService:
 
     @staticmethod
     def _direction_vi(direction: str, angle_deg: Optional[float]) -> str:
-        mapping = {
-            "right": " hướng sang phải",
-            "left": " hướng sang trái",
-            "up": " hướng lên trên",
-            "down": " hướng xuống dưới",
-        }
         d = (direction or "any").lower()
-        if d in mapping:
-            return mapping[d]
+        if d in ("right", "left", "up", "down"):
+            return tr(f"dir.{d}")
         if d == "angle" and angle_deg is not None:
-            return f" tạo góc khoảng {angle_deg:g}° so với trục +Ox"
+            return tr("dir.angle", angle=f"{angle_deg:g}")
         return ""
 

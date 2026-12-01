@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Điểm khởi chạy ứng dụng PyAndes Workbench.
+"""Điểm khởi chạy ứng dụng PyAndes Workbench (dùng hệ chuyên gia CLIPSpy + SymPy).
 
 Chạy từ thư mục gốc `D:\ANDES`:
     python -m pyandes.main
@@ -20,12 +20,13 @@ from pyandes.core.i18n import i18n
 from pyandes.storage.history_repo import HistoryRepository
 from pyandes.storage.problem_repo import ProblemRepository
 from pyandes.storage.settings_repo import SettingsRepository
-from pyandes.tutor.service import LocalTutorService
+from pyandes.tutor.expert_service import ExpertTutorService
 from pyandes.ui.main_window import MainWindow
 
 
 def main() -> int:
     app = QApplication(sys.argv)
+    app.setStyle("Fusion")
     app.setApplicationName("PyAndes")
 
     settings_repo = SettingsRepository()
@@ -34,7 +35,7 @@ def main() -> int:
 
     problem_repo = ProblemRepository()
     history_repo = HistoryRepository()
-    tutor = LocalTutorService(problem_repo)
+    tutor = ExpertTutorService(problem_repo)
 
     win = MainWindow(
         tutor=tutor,
