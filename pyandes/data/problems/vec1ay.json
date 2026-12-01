@@ -77,6 +77,49 @@
       "message": "Góc θ = 35° đo so với hướng Bắc (+Oy) nên thành phần d_y dùng cos(θ), không phải sin(θ).",
       "params": {"needle": "sin(theta)"}
     }
-  ]
+  ],
+  "i18n": {
+    "en": {
+      "title": "Displacement Vector Components (Andes vec1ay)",
+      "topic": "Vectors & Kinematics",
+      "difficulty": "Basic",
+      "statement": "A swimmer wishes to reach a swimming float d = 200 m away at θ = 35° west of north (angle 125° from the +x east axis). Draw the displacement vector d, write the equation for its north (+y) component, and compute dy.",
+      "intro": "Classic problem inspired directly by Andes Physics Tutor's vec1ay.",
+      "givens": {
+        "d": "Magnitude of displacement to the float",
+        "theta": "Angle west of north"
+      },
+      "steps": {
+        "vectors": {
+          "title": "Draw Displacement Vector d",
+          "hints": [
+            "Vector d lies in the second quadrant (35° left of north / +y axis).",
+            "Pick the Vector tool, choose Displacement, label it 'd', and point up-left (≈ 125°).",
+            "Drag vector 'd' up and left at roughly 125° from +Ox."
+          ]
+        },
+        "equation": {
+          "title": "Write y-Component Equation",
+          "hints": [
+            "Which axis is the angle θ = 35° adjacent to (+x or +y)?",
+            "Because θ is adjacent to the north (+y) axis, dy = d·cos(θ).",
+            "Enter 'dy = d * cos(theta)' in the Equations panel."
+          ]
+        },
+        "answer": {
+          "title": "Compute dy",
+          "hints": [
+            "Substitute d = 200 m and θ = 35° into dy = d·cos(θ).",
+            "dy = 200 · cos(35°) ≈ 200 · 0.8192.",
+            "The answer is ≈ 163.8 m."
+          ]
+        }
+      },
+      "buggy_rules": {
+        "use_sin_instead_cos": "You computed 200·sin(35°) ≈ 114.7 m (the magnitude of the x-component). Since 35° is measured from north (+y), dy uses cos(35°).",
+        "eq_sin": "Angle θ = 35° is adjacent to north (+y), so dy uses cos(θ), not sin(θ)."
+      }
+    }
+  }
 }
 

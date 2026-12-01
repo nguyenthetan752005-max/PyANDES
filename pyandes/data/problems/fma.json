@@ -97,6 +97,52 @@
       "message": "Vectơ lực F đang hướng sang trái, trong khi đề bài cho lực kéo sang phải.",
       "params": {"label": "F", "wrong_direction": "left"}
     }
-  ]
+  ],
+  "i18n": {
+    "en": {
+      "title": "Newton's Second Law (Horizontal Pull)",
+      "topic": "Dynamics",
+      "difficulty": "Basic",
+      "statement": "A block of mass m = 2 kg is pulled horizontally to the right by a force F = 10 N on a frictionless surface. Draw the pulling force vector F, write the equation of motion, and find the acceleration a.",
+      "intro": "Introductory problem: apply Newton's second law along a frictionless horizontal axis.",
+      "givens": {
+        "m": "Mass of the block",
+        "F": "Horizontal pulling force"
+      },
+      "steps": {
+        "vectors": {
+          "title": "Draw Force Vector",
+          "hints": [
+            "Which force acts on the block along the direction of motion?",
+            "Pick the Vector tool on the left, drag to the right, and label it 'F'.",
+            "Draw a force vector labeled F pointing to the right (angle ≈ 0°)."
+          ]
+        },
+        "equation": {
+          "title": "Write Equation",
+          "hints": [
+            "How does Newton's second law relate F, m, and a?",
+            "Apply F = m·a, which gives a = F / m.",
+            "Enter 'F = m * a' or 'a = F / m' in the Equations panel."
+          ]
+        },
+        "answer": {
+          "title": "Compute Acceleration",
+          "hints": [
+            "Substitute the given values into your equation.",
+            "a = F / m = 10 / 2.",
+            "The answer is 5 m/s²."
+          ]
+        }
+      },
+      "buggy_rules": {
+        "multiply": "It looks like you multiplied F by m (getting 20). From F = m·a, you should divide: a = F / m.",
+        "subtract": "Subtracting m from F (8) does not follow Newton's second law. Use a = F / m.",
+        "invert": "You inverted the ratio to m / F (0.2). It should be a = F / m.",
+        "eq_add": "Newton's second law is F = m·a (multiplication), not F = m + a.",
+        "vector_left": "Force vector F is pointing left, while the problem specifies a pull to the right."
+      }
+    }
+  }
 }
 

@@ -166,7 +166,7 @@ class BuggyRuleSpec:
 
 @dataclass
 class ProblemData:
-    """Cấu trúc đầy đủ của 1 bài tập Vật lý lưu ở định dạng JSON mở."""
+    """Cấu trúc đầy đủ của 1 bài tập Vật lý lưu ở định dạng JSON mở (hỗ trợ đa ngôn ngữ tùy chọn)."""
 
     id: str
     title: str
@@ -184,9 +184,75 @@ class ProblemData:
     equation_patterns: List[str] = field(default_factory=list)
     equation_required_tokens: List[str] = field(default_factory=list)
     buggy_rules: List[BuggyRuleSpec] = field(default_factory=list)
+    i18n: Dict[str, Dict[str, Any]] = field(default_factory=dict)
+
+    def _tr_block(self, lang: Optional[str]) -> Dict[str, Any]:
+        if not lang:
+            return {}
+        return self.i18n.get(lang.lower(), {})
+
+    def get_title(self, lang: Optional[str] = None) -> str:
+        return str(self._tr_block(lang).get("title") or self.title)
+
+    def get_topic(self, lang: Optional[str] = None) -> str:
+        return str(self._tr_block(lang).get("topic") or self.topic)
+
+    def get_difficulty(self, lang: Optional[str] = None) -> str:
+        return str(self._tr_block(lang).get("difficulty") or self.difficulty)
+
+    def get_statement(self, lang: Optional[str] = None) -> str:
+        return str(self._tr_block(lang).get("statement") or self.statement)
+
+    def get_intro(self, lang: Optional[str] = None) -> str:
+        return str(self._tr_block(lang).get("intro") or self.intro)
+
+    def get_givens(self, lang: Optional[str] = None) -> List[GivenData]:
+        desc_map = self._tr_block(lang).get("givens", {})
+        if not isinstance(desc_map, dict) or not desc_map:
+            return list(self.givens)
+        return [
+            GivenData(
+                name=g.name,
+                value=g.value,
+                unit=g.unit,
+                description=str(desc_map.get(g.name) or g.description),
+            )
+            for g in self.givens
+        ]
+
+    def get_steps(self, lang: Optional[str] = None) -> List[StepSpec]:
+        step_map = self._tr_block(lang).get("steps", {})
+        if not isinstance(step_map, dict) or not step_map:
+            return list(self.steps)
+        out: List[StepSpec] = []
+        for s in self.steps:
+            ov = step_map.get(s.key, {})
+            out.append(
+                StepSpec(
+                    key=s.key,
+                    title=str(ov.get("title") or s.title),
+                    hints=[str(h) for h in ov.get("hints", s.hints)],
+                )
+            )
+        return out
+
+    def get_buggy_rules(self, lang: Optional[str] = None) -> List[BuggyRuleSpec]:
+        bug_map = self._tr_block(lang).get("buggy_rules", {})
+        if not isinstance(bug_map, dict) or not bug_map:
+            return list(self.buggy_rules)
+        return [
+            BuggyRuleSpec(
+                key=b.key,
+                step_key=b.step_key,
+                kind=b.kind,
+                message=str(bug_map.get(b.key) or b.message),
+                params=dict(b.params),
+            )
+            for b in self.buggy_rules
+        ]
 
     def to_dict(self) -> Dict[str, Any]:
-        return {
+        d: Dict[str, Any] = {
             "schema_version": "1.0",
             "id": self.id,
             "title": self.title,
@@ -205,9 +271,13 @@ class ProblemData:
             "equation_required_tokens": list(self.equation_required_tokens),
             "buggy_rules": [b.to_dict() for b in self.buggy_rules],
         }
+        if self.i18n:
+            d["i18n"] = self.i18n
+        return d
 
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "ProblemData":
+        raw_i18n = data.get("i18n", {})
         return cls(
             id=str(data["id"]),
             title=str(data["title"]),
@@ -229,6 +299,7 @@ class ProblemData:
             buggy_rules=[
                 BuggyRuleSpec.from_dict(b) for b in data.get("buggy_rules", [])
             ],
+            i18n=dict(raw_i18n) if isinstance(raw_i18n, dict) else {},
         )
 
 
@@ -245,6 +316,7 @@ class VectorEntry:
     quantity_kind: str = QuantityKind.FORCE.value
     body: str = "vật"
     z_axis: bool = False
+    z_dir: str = "out"  # "out" (+z, ⊙) | "in" (-z, ⊗)
 
     @property
     def magnitude(self) -> float:
@@ -292,6 +364,46 @@ class WorkspaceSnapshot:
     equations: List[EquationEntry] = field(default_factory=list)
     answer_text: str = ""
     answer_unit: str = ""
+
+    def fingerprint(self) -> tuple:
+        """Chữ ký chuẩn hóa của bài làm để nhận diện lần bấm Kiểm tra trùng đầu vào."""
+        vecs = tuple(
+            sorted(
+                (
+                    v.label.strip(),
+                    round(v.dx, 1),
+                    round(v.dy, 1),
+                    v.quantity_kind,
+                    v.body.strip(),
+                    v.z_axis,
+                    v.z_dir,
+                )
+                for v in self.vectors
+            )
+        )
+        axes = tuple(
+            sorted(
+                (round(a.angle_deg, 1), a.x_label.strip(), a.y_label.strip())
+                for a in self.axes
+            )
+        )
+        vars_ = tuple(
+            sorted(
+                (
+                    v.symbol.strip(),
+                    (v.value or "").strip(),
+                    v.unit.strip(),
+                    v.is_given,
+                )
+                for v in self.variables
+            )
+        )
+        eqs = tuple(
+            (e.line_no, e.raw_text.strip())
+            for e in self.equations
+            if e.raw_text.strip()
+        )
+        return (vecs, axes, vars_, eqs, self.answer_text.strip(), self.answer_unit.strip())
 
 
 # --------------------------------------------------------------------------

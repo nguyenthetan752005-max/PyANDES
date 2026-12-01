@@ -91,6 +91,52 @@
       "message": "Trọng lực P phải hướng thẳng đứng xuống dưới, không hướng lên trên.",
       "params": {"label": "P", "wrong_direction": "up"}
     }
-  ]
+  ],
+  "i18n": {
+    "en": {
+      "title": "Frictionless Inclined Plane",
+      "topic": "Dynamics",
+      "difficulty": "Intermediate",
+      "statement": "A block of mass m = 2 kg slides down a frictionless inclined plane making an angle α = 30° with the horizontal. Take g = 9.8 m/s². Draw the weight vector P pointing vertically downward, write the equation for acceleration a along the incline, and compute a.",
+      "intro": "Applied problem: decompose weight on an inclined plane (you may tilt the coordinate axes by 30°).",
+      "givens": {
+        "m": "Mass of the block",
+        "alpha": "Incline angle",
+        "g": "Gravitational acceleration"
+      },
+      "steps": {
+        "vectors": {
+          "title": "Draw Weight Vector P",
+          "hints": [
+            "In which direction does gravitational weight P always act?",
+            "Weight P always points vertically straight down.",
+            "Use the Vector tool, drag straight downward, and label it 'P'."
+          ]
+        },
+        "equation": {
+          "title": "Equation Along Incline",
+          "hints": [
+            "What component of gravity pulls the block down the incline?",
+            "P_x = m·g·sin(α) = m·a ⇒ a = g·sin(α).",
+            "Enter 'a = g * sin(alpha)' in the Equations panel."
+          ]
+        },
+        "answer": {
+          "title": "Compute Acceleration a",
+          "hints": [
+            "Substitute g = 9.8 m/s² and α = 30° into the equation.",
+            "a = 9.8 · sin(30°) = 9.8 · 0.5.",
+            "The answer is 4.9 m/s²."
+          ]
+        }
+      },
+      "buggy_rules": {
+        "use_cos": "You used cos(30°) instead of sin(30°) (≈ 8.49). The component parallel to the incline uses sin(α).",
+        "forgot_sin": "You forgot the sin(α) factor (getting 9.8). Acceleration along the incline is a = g·sin(α).",
+        "eq_cos": "Using cos gives the normal component; parallel to the incline requires sin(α).",
+        "weight_up": "Weight P must point straight downward, not upward."
+      }
+    }
+  }
 }
 

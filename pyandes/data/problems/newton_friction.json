@@ -1,0 +1,113 @@
+{
+  "schema_version": "1.0",
+  "id": "newton_friction",
+  "title": "Định luật II Newton có ma sát trượt",
+  "topic": "Động lực học",
+  "difficulty": "Trung bình",
+  "statement": "Một vật khối lượng m = 2 kg nằm trên mặt phẳng ngang có hệ số ma sát trượt μ = 0.2. Tác dụng lực kéo ngang F = 12 N sang phải. Lấy g = 9.8 m/s². Hãy vẽ lực kéo F, lập phương trình động lực học (có thể viết từng bước N, f_ms hoặc gộp) và tính gia tốc a của vật.",
+  "intro": "Bài toán kiểm chứng hệ chuyên gia CLIPSpy + SymPy: không hardcode mẫu phương trình, hệ tự suy diễn hệ 4 phương trình và chấp nhận mọi cách biến đổi tương đương đại số.",
+  "givens": [
+    {"name": "m", "value": 2.0, "unit": "kg", "description": "Khối lượng vật"},
+    {"name": "F", "value": 12.0, "unit": "N", "description": "Lực kéo ngang sang phải"},
+    {"name": "mu", "value": 0.2, "unit": "", "description": "Hệ số ma sát trượt"},
+    {"name": "g", "value": 9.8, "unit": "m/s²", "description": "Gia tốc trọng trường"}
+  ],
+  "target": "a",
+  "unit": "m/s²",
+  "answer": 4.04,
+  "tolerance": 0.05,
+  "steps": [
+    {
+      "key": "vectors",
+      "title": "Biểu diễn lực kéo F",
+      "hints": [
+        "Vật chịu lực kéo ngang F theo chiều nào?",
+        "Vẽ vectơ lực F hướng sang phải (có thể vẽ thêm trọng lực P hướng xuống).",
+        "Chọn công cụ Vectơ, vẽ mũi tên ký hiệu 'F' hướng sang phải."
+      ]
+    },
+    {
+      "key": "equation",
+      "title": "Lập phương trình có ma sát",
+      "hints": [
+        "Trên mặt ngang, lực ma sát trượt f_ms liên hệ với phản lực N và trọng lực P ra sao?",
+        "N = P = m*g, f_ms = mu*N, và theo định luật II Newton: F - f_ms = m*a.",
+        "Có thể nhập 'F - f_ms = m * a' hoặc gộp trực tiếp 'a = (F - mu * m * g) / m'."
+      ]
+    },
+    {
+      "key": "answer",
+      "title": "Tính gia tốc a",
+      "hints": [
+        "Tính lực ma sát f_ms = 0.2 * 2 * 9.8 = 3.92 N.",
+        "a = (12 - 3.92) / 2 = 8.08 / 2.",
+        "Đáp số là 4.04 m/s²."
+      ]
+    }
+  ],
+  "vector_specs": [],
+  "equation_patterns": [],
+  "equation_required_tokens": [],
+  "buggy_rules": [
+    {
+      "key": "forgot_friction",
+      "step_key": "answer",
+      "kind": "answer_near",
+      "message": "Em ra 6 m/s² (tức là F/m) — em đã quên trừ lực ma sát trượt f_ms = μ·m·g!",
+      "params": {"value": 6.0, "tol": 0.15}
+    },
+    {
+      "key": "added_friction",
+      "step_key": "answer",
+      "kind": "answer_near",
+      "message": "Em đang cộng thêm lực ma sát thay vì trừ (ra ≈ 7.96). Ma sát ngược chiều chuyển động nên phải là F − f_ms.",
+      "params": {"value": 7.96, "tol": 0.2}
+    }
+  ],
+  "i18n": {
+    "en": {
+      "title": "Newton's Second Law with Kinetic Friction",
+      "topic": "Dynamics",
+      "difficulty": "Intermediate",
+      "statement": "A block of mass m = 2 kg rests on a horizontal surface with kinetic friction coefficient μ = 0.2. A horizontal force F = 12 N pulls it to the right. Take g = 9.8 m/s². Draw the pulling force F, write the equations of motion (step-by-step or combined), and compute the acceleration a.",
+      "intro": "Expert-system showcase (CLIPSpy + SymPy): zero hardcoded equation patterns — the engine derives all 4 equations and accepts any algebraically equivalent form.",
+      "givens": {
+        "m": "Mass of the block",
+        "F": "Horizontal pulling force to the right",
+        "mu": "Coefficient of kinetic friction",
+        "g": "Gravitational acceleration"
+      },
+      "steps": {
+        "vectors": {
+          "title": "Draw Pulling Force F",
+          "hints": [
+            "In which direction does the horizontal pulling force F act?",
+            "Draw vector F pointing to the right (you may also draw weight P downward).",
+            "Pick the Vector tool and draw an arrow labeled 'F' pointing right."
+          ]
+        },
+        "equation": {
+          "title": "Write Equation with Friction",
+          "hints": [
+            "On a horizontal surface, how is kinetic friction f_ms related to normal force N and weight P?",
+            "N = P = m*g, f_ms = mu*N, and Newton's 2nd law gives F - f_ms = m*a.",
+            "Enter 'F - f_ms = m * a' or the combined form 'a = (F - mu * m * g) / m'."
+          ]
+        },
+        "answer": {
+          "title": "Compute Acceleration a",
+          "hints": [
+            "First find kinetic friction: f_ms = 0.2 * 2 * 9.8 = 3.92 N.",
+            "a = (12 - 3.92) / 2 = 8.08 / 2.",
+            "The answer is 4.04 m/s²."
+          ]
+        }
+      },
+      "buggy_rules": {
+        "forgot_friction": "You got 6 m/s² (which is F/m) — you forgot to subtract kinetic friction f_ms = μ·m·g!",
+        "added_friction": "You added friction instead of subtracting it (≈ 7.96). Friction opposes motion, so net force is F − f_ms."
+      }
+    }
+  }
+}
+

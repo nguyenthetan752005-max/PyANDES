@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 from typing import Dict, List, Tuple
 
+from ..core.i18n import i18n
 from ..core.protocol import ProblemSummary
 from ..core.schemas import ProblemData
 
@@ -87,13 +88,14 @@ class ProblemRepository:
         return load_errors
 
     def list_summaries(self) -> List[ProblemSummary]:
+        lang = i18n.language()
         return [
             ProblemSummary(
                 id=p.id,
-                title=p.title,
-                topic=p.topic,
-                difficulty=p.difficulty,
-                statement=p.statement,
+                title=p.get_title(lang),
+                topic=p.get_topic(lang),
+                difficulty=p.get_difficulty(lang),
+                statement=p.get_statement(lang),
             )
             for p in self._cache.values()
         ]
