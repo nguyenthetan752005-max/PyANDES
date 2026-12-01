@@ -68,20 +68,20 @@ QLabel#ProblemCodeBadge {{
     padding: 2px 6px;
 }}
 QLabel#ModeBadgeManual {{
-    background: #EEF2F6;
-    border: 1px solid {BORDER};
-    border-radius: 3px;
-    padding: 2px 8px;
+    background: transparent;
+    border: none;
+    padding: 0px 6px;
     color: {MUTED};
+    font-style: italic;
     font-size: {max(11, font_size - 1)}px;
 }}
 QLabel#ModeBadgeInstant {{
-    background: #E3F6EA;
-    border: 1px solid #68B886;
-    border-radius: 3px;
-    padding: 2px 8px;
+    background: transparent;
+    border: none;
+    padding: 0px 6px;
     color: {CORRECT};
     font-weight: 600;
+    font-style: italic;
     font-size: {max(11, font_size - 1)}px;
 }}
 QToolBar#AndesToolStrip {{
@@ -148,6 +148,46 @@ QPushButton#SymbolBtn {{
 QFrame#PaneFrame {{
     background: {PANEL};
     border: 1px solid {BORDER};
+    border-radius: 4px;
+}}
+QFrame#TabPaneBody {{
+    background: {PANEL};
+    border: none;
+}}
+QFrame#TabSubBar {{
+    background: #F6F9FC;
+    border-bottom: 1px solid {SUBTLE_BORDER};
+}}
+QTabWidget#WorkTabs::pane {{
+    background: {PANEL};
+    border: 1px solid {BORDER};
+    border-top: none;
+    border-bottom-left-radius: 4px;
+    border-bottom-right-radius: 4px;
+}}
+QTabWidget#WorkTabs QTabBar {{
+    background: transparent;
+}}
+QTabWidget#WorkTabs QTabBar::tab {{
+    background: {CHROME_BG};
+    color: {MUTED};
+    border: 1px solid {BORDER};
+    border-bottom: 1px solid {BORDER};
+    padding: 6px 14px;
+    margin-right: 2px;
+    border-top-left-radius: 4px;
+    border-top-right-radius: 4px;
+    font-weight: 600;
+}}
+QTabWidget#WorkTabs QTabBar::tab:hover {{
+    background: #E4EDF7;
+    color: {TEXT};
+}}
+QTabWidget#WorkTabs QTabBar::tab:selected {{
+    background: {PANEL};
+    color: {ACCENT};
+    border-top: 2px solid {ACCENT};
+    border-bottom: 1px solid {PANEL};
 }}
 QFrame#PaneHeader {{
     background: {CHROME_BG};
@@ -174,14 +214,19 @@ QLabel#Muted {{
     color: {MUTED};
     font-size: {max(11, font_size - 1)}px;
 }}
-QLineEdit, QSpinBox, QDoubleSpinBox, QComboBox, QTextEdit, QPlainTextEdit {{
+QLineEdit, QTextEdit, QPlainTextEdit {{
     background: {PANEL};
     border: 1px solid {BORDER};
     border-radius: 3px;
     padding: 4px 7px;
     selection-background-color: #BDD6F6;
 }}
-QLineEdit:focus, QSpinBox:focus, QDoubleSpinBox:focus, QComboBox:focus, QTextEdit:focus {{
+QAbstractSpinBox QLineEdit {{
+    border: none;
+    padding: 0px;
+    background: transparent;
+}}
+QLineEdit:focus, QTextEdit:focus {{
     border: 1px solid {ACCENT};
 }}
 QTextBrowser {{
@@ -213,11 +258,47 @@ QProgressBar::chunk {{
     background: {ACCENT};
 }}
 QSplitter::handle {{
+    background: transparent;
+}}
+QSplitter::handle:hover {{
     background: {CHROME_DARK};
+    border-radius: 2px;
 }}
 QStatusBar {{
     background: {CHROME_BG};
     border-top: 1px solid {BORDER};
+}}
+QFrame#ZoomControlBar {{
+    background: rgba(244, 247, 251, 238);
+    border: 1px solid {BORDER};
+    border-radius: 6px;
+}}
+QPushButton#ZoomStepBtn {{
+    padding: 0px;
+    font-weight: 700;
+    font-size: 14px;
+}}
+QPushButton#ZoomActionBtn {{
+    padding: 2px 8px;
+    font-size: {max(11, font_size - 1)}px;
+}}
+QToolButton#TopIconBtn {{
+    background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #FFFFFF, stop:1 #E3E7EE);
+    border: 1px solid #8FA2B8;
+    border-radius: 4px;
+    padding: 3px;
+}}
+QToolButton#TopIconBtn:hover {{
+    background: #DCE8F7;
+    border-color: {ACCENT};
+}}
+QToolButton#TopIconBtn:checked {{
+    background: #C7DDF6;
+    border: 1.5px solid {ACCENT};
+}}
+QToolButton#TopIconBtn:disabled {{
+    background: #E8EDF3;
+    border-color: #C4CFD9;
 }}
 """
 

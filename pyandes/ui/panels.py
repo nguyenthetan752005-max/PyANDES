@@ -59,10 +59,11 @@ def _make_pane_header(
 class VariablePanel(QFrame):
     variable_committed = pyqtSignal(object)  # VariableEntry
 
-    def __init__(self, options: AppOptions, parent=None) -> None:
+    def __init__(self, options: AppOptions, parent=None, embedded: bool = False) -> None:
         super().__init__(parent)
         self.options = options
-        self.setObjectName("PaneFrame")
+        self._embedded = embedded
+        self.setObjectName("TabPaneBody" if embedded else "PaneFrame")
         self._counter = 0
         self._entries: List[VariableEntry] = []
 
@@ -70,23 +71,37 @@ class VariablePanel(QFrame):
         root.setContentsMargins(0, 0, 0, 0)
         root.setSpacing(0)
 
-        btn_box = QWidget()
-        btn_row = QHBoxLayout(btn_box)
-        btn_row.setContentsMargins(0, 0, 0, 0)
-        btn_row.setSpacing(4)
         self.add_btn = QPushButton()
         self.add_btn.setObjectName("SymbolBtn")
         self.add_btn.clicked.connect(self._on_add_variable)
         self.del_btn = QPushButton("−")
         self.del_btn.setObjectName("SymbolBtn")
         self.del_btn.clicked.connect(self._on_delete_variable)
-        btn_row.addWidget(self.add_btn)
-        btn_row.addWidget(self.del_btn)
-        header, self._title_lbl = _make_pane_header("", btn_box)
-        root.addWidget(header)
+
+        if embedded:
+            self._title_lbl = None
+            bar = QFrame()
+            bar.setObjectName("TabSubBar")
+            bar_row = QHBoxLayout(bar)
+            bar_row.setContentsMargins(10, 6, 10, 6)
+            bar_row.setSpacing(6)
+            bar_row.addStretch(1)
+            bar_row.addWidget(self.add_btn)
+            bar_row.addWidget(self.del_btn)
+            root.addWidget(bar)
+        else:
+            btn_box = QWidget()
+            btn_row = QHBoxLayout(btn_box)
+            btn_row.setContentsMargins(0, 0, 0, 0)
+            btn_row.setSpacing(4)
+            btn_row.addWidget(self.add_btn)
+            btn_row.addWidget(self.del_btn)
+            header, self._title_lbl = _make_pane_header("", btn_box)
+            root.addWidget(header)
 
         self.table = QTableWidget(0, 4)
         self.table.verticalHeader().setVisible(False)
+        self.table.verticalHeader().setDefaultSectionSize(28)
         self.table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
         self.table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
         self.table.horizontalHeader().setSectionResizeMode(0, QHeaderView.ResizeMode.ResizeToContents)
@@ -98,7 +113,8 @@ class VariablePanel(QFrame):
         self.retranslate_ui()
 
     def retranslate_ui(self) -> None:
-        self._title_lbl.setText(tr("panel.variables.title"))
+        if self._title_lbl is not None:
+            self._title_lbl.setText(tr("panel.variables.title"))
         self.add_btn.setText(tr("panel.variables.add"))
         self.del_btn.setToolTip(tr("panel.variables.del_tip"))
         self.table.setHorizontalHeaderLabels([
@@ -134,6 +150,20 @@ class VariablePanel(QFrame):
                 is_given=True,
             )
         )
+        self._refresh_table()
+
+    def update_given_descriptions(
+        self, givens: List[GivenData], target: str
+    ) -> None:
+        """Cập nhật mô tả biến đã cho & mục tiêu khi đổi ngôn ngữ (giữ nguyên biến SV thêm)."""
+        desc_by_sym = {g.name: (g.description or tr("panel.variables.given_default")) for g in givens}
+        for entry in self._entries:
+            if not entry.is_given:
+                continue
+            if entry.symbol in desc_by_sym:
+                entry.description = desc_by_sym[entry.symbol]
+            elif entry.symbol == target:
+                entry.description = tr("panel.variables.target_desc")
         self._refresh_table()
 
     def _refresh_table(self) -> None:
@@ -195,10 +225,11 @@ class VariablePanel(QFrame):
 class EquationPanel(QFrame):
     equation_committed = pyqtSignal(object)  # EquationEntry
 
-    def __init__(self, options: AppOptions, parent=None) -> None:
+    def __init__(self, options: AppOptions, parent=None, embedded: bool = False) -> None:
         super().__init__(parent)
         self.options = options
-        self.setObjectName("PaneFrame")
+        self._embedded = embedded
+        self.setObjectName("TabPaneBody" if embedded else "PaneFrame")
         self._rows: List[tuple[str, QLineEdit, QLabel]] = []
         self._active_edit: QLineEdit | None = None
 
@@ -209,13 +240,18 @@ class EquationPanel(QFrame):
         self.add_btn = QPushButton()
         self.add_btn.setObjectName("SymbolBtn")
         self.add_btn.clicked.connect(self.add_line)
-        header, self._title_lbl = _make_pane_header("", self.add_btn)
-        root.addWidget(header)
+
+        if embedded:
+            self._title_lbl = None
+        else:
+            header, self._title_lbl = _make_pane_header("", self.add_btn)
+            root.addWidget(header)
 
         sym_bar = QFrame()
+        sym_bar.setObjectName("TabSubBar")
         sym_layout = QHBoxLayout(sym_bar)
-        sym_layout.setContentsMargins(6, 4, 6, 4)
-        sym_layout.setSpacing(3)
+        sym_layout.setContentsMargins(10, 6, 10, 6)
+        sym_layout.setSpacing(4)
         for label, insert_txt in (
             ("α", "alpha"),
             ("θ", "theta"),
@@ -230,15 +266,19 @@ class EquationPanel(QFrame):
             b.clicked.connect(lambda _c=False, t=insert_txt: self._insert_symbol(t))
             sym_layout.addWidget(b)
         sym_layout.addStretch(1)
+        if embedded:
+            sym_layout.addWidget(self.add_btn)
         root.addWidget(sym_bar)
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
         scroll.setFrameShape(QFrame.Shape.NoFrame)
+        scroll.setStyleSheet("QScrollArea { background: #FFFFFF; border: none; }")
         container = QWidget()
+        container.setStyleSheet("background: #FFFFFF;")
         self._lines_layout = QVBoxLayout(container)
-        self._lines_layout.setContentsMargins(6, 4, 6, 6)
-        self._lines_layout.setSpacing(4)
+        self._lines_layout.setContentsMargins(10, 8, 10, 10)
+        self._lines_layout.setSpacing(6)
         self._lines_layout.addStretch(1)
         scroll.setWidget(container)
         root.addWidget(scroll, 1)
@@ -247,7 +287,8 @@ class EquationPanel(QFrame):
         self.retranslate_ui()
 
     def retranslate_ui(self) -> None:
-        self._title_lbl.setText(tr("panel.equations.title"))
+        if self._title_lbl is not None:
+            self._title_lbl.setText(tr("panel.equations.title"))
         self.add_btn.setText(tr("panel.equations.add_line"))
         if self._rows:
             self._rows[0][1].setPlaceholderText(tr("panel.equations.placeholder"))
@@ -346,16 +387,82 @@ class EquationPanel(QFrame):
 
 
 # --------------------------------------------------------------------------
-# 3. Panel Gia sư (Tutor Pane)
+# 3. Panel Tiến trình Kỹ năng (tách riêng sang Tab để khung Gia sư rộng thoáng)
+# --------------------------------------------------------------------------
+
+class SkillPanel(QFrame):
+    def __init__(self, parent=None) -> None:
+        super().__init__(parent)
+        self.setObjectName("TabPaneBody")
+        self._last_skills: Dict[str, float] = {}
+
+        root = QVBoxLayout(self)
+        root.setContentsMargins(12, 10, 12, 10)
+        root.setSpacing(8)
+
+        self._skills_box = QVBoxLayout()
+        self._skills_box.setSpacing(8)
+        root.addLayout(self._skills_box)
+        root.addStretch(1)
+        self.retranslate_ui()
+
+    def retranslate_ui(self) -> None:
+        self.set_skills(self._last_skills)
+
+    def set_skills(self, skills: Dict[str, float]) -> None:
+        self._last_skills = dict(skills)
+        while self._skills_box.count():
+            item = self._skills_box.takeAt(0)
+            w = item.widget()
+            if w is not None:
+                w.setParent(None)
+                w.deleteLater()
+        if not skills:
+            ph = QLabel(tr("panel.tutor.skills_empty"))
+            ph.setObjectName("Muted")
+            ph.setWordWrap(True)
+            self._skills_box.addWidget(ph)
+            return
+        for name, val in skills.items():
+            pct = max(0, min(100, int(round(val * 100))))
+            row = QWidget()
+            rl = QHBoxLayout(row)
+            rl.setContentsMargins(0, 0, 0, 0)
+            rl.setSpacing(8)
+            lbl = QLabel(name)
+            lbl.setWordWrap(True)
+            pct_lbl = QLabel(f"{pct}%")
+            pct_lbl.setObjectName("Muted")
+            pct_lbl.setFixedWidth(36)
+            pct_lbl.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+            bar = QProgressBar()
+            bar.setRange(0, 100)
+            bar.setValue(pct)
+            bar.setTextVisible(False)
+            bar.setFixedWidth(100)
+            rl.addWidget(lbl, 1)
+            rl.addWidget(bar)
+            rl.addWidget(pct_lbl)
+            self._skills_box.addWidget(row)
+
+
+# --------------------------------------------------------------------------
+# 4. Panel Gia sư (Tutor Pane)
 # --------------------------------------------------------------------------
 
 class TutorPanel(QFrame):
     check_requested = pyqtSignal()
     hint_requested = pyqtSignal()
 
-    def __init__(self, options: AppOptions, parent=None) -> None:
+    def __init__(
+        self,
+        options: AppOptions,
+        parent=None,
+        skill_panel: SkillPanel | None = None,
+    ) -> None:
         super().__init__(parent)
         self.options = options
+        self._skill_panel = skill_panel
         self.setObjectName("PaneFrame")
         self._last_score = 0
         self._last_skills: Dict[str, float] = {}
@@ -370,24 +477,8 @@ class TutorPanel(QFrame):
         root.addWidget(header)
 
         self.history = QTextBrowser()
-        self.history.setMinimumHeight(140)
+        self.history.setMinimumHeight(160)
         root.addWidget(self.history, 1)
-
-        skills_frame = QFrame()
-        skills_frame.setObjectName("SkillsFrame")
-        skills_frame.setStyleSheet(
-            f"QFrame#SkillsFrame {{ border-top: 1px solid {theme.SUBTLE_BORDER}; background: #FAFBFD; }}"
-        )
-        skills_layout = QVBoxLayout(skills_frame)
-        skills_layout.setContentsMargins(8, 6, 8, 6)
-        skills_layout.setSpacing(4)
-        self._skills_title_lbl = QLabel()
-        self._skills_title_lbl.setObjectName("Muted")
-        skills_layout.addWidget(self._skills_title_lbl)
-        self._skills_box = QVBoxLayout()
-        self._skills_box.setSpacing(3)
-        skills_layout.addLayout(self._skills_box)
-        root.addWidget(skills_frame)
 
         bottom = QFrame()
         bottom.setObjectName("TutorBottom")
@@ -395,10 +486,11 @@ class TutorPanel(QFrame):
             f"QFrame#TutorBottom {{ border-top: 1px solid {theme.BORDER}; background: {theme.CHROME_BG}; }}"
         )
         b_layout = QVBoxLayout(bottom)
-        b_layout.setContentsMargins(8, 7, 8, 7)
-        b_layout.setSpacing(6)
+        b_layout.setContentsMargins(10, 8, 10, 9)
+        b_layout.setSpacing(7)
 
         ans_row = QHBoxLayout()
+        ans_row.setSpacing(6)
         self.target_label = QLabel("=")
         self.target_label.setStyleSheet("font-weight: 600;")
         self.answer_edit = QLineEdit()
@@ -411,6 +503,7 @@ class TutorPanel(QFrame):
         b_layout.addLayout(ans_row)
 
         btn_row = QHBoxLayout()
+        btn_row.setSpacing(6)
         self.check_button = QPushButton()
         self.check_button.setObjectName("PrimaryButton")
         self.check_button.clicked.connect(self.check_requested.emit)
@@ -426,12 +519,12 @@ class TutorPanel(QFrame):
     def retranslate_ui(self) -> None:
         self._title_lbl.setText(tr("panel.tutor.title"))
         self.score_label.setText(tr("panel.tutor.score", score=self._last_score))
-        self._skills_title_lbl.setText(tr("panel.tutor.skills_title"))
         self.answer_edit.setPlaceholderText(tr("panel.tutor.answer_placeholder"))
         self.check_button.setText(tr("panel.tutor.check"))
         self.hint_button.setText(tr("panel.tutor.hint"))
         self.hint_button.setToolTip(tr("panel.tutor.hint_tip"))
-        self.set_skills(self._last_skills)
+        if self._skill_panel is not None:
+            self._skill_panel.retranslate_ui()
 
     def say(self, msg: FeedbackMessage) -> None:
         colors = {
@@ -468,34 +561,5 @@ class TutorPanel(QFrame):
 
     def set_skills(self, skills: Dict[str, float]) -> None:
         self._last_skills = dict(skills)
-        while self._skills_box.count():
-            item = self._skills_box.takeAt(0)
-            w = item.widget()
-            if w is not None:
-                w.setParent(None)
-                w.deleteLater()
-        if not skills:
-            ph = QLabel(tr("panel.tutor.skills_empty"))
-            ph.setObjectName("Muted")
-            ph.setWordWrap(True)
-            self._skills_box.addWidget(ph)
-            return
-        for name, val in skills.items():
-            pct = max(0, min(100, int(round(val * 100))))
-            row = QWidget()
-            rl = QHBoxLayout(row)
-            rl.setContentsMargins(0, 0, 0, 0)
-            rl.setSpacing(6)
-            lbl = QLabel(name)
-            lbl.setObjectName("Muted")
-            pct_lbl = QLabel(f"{pct}%")
-            pct_lbl.setObjectName("Muted")
-            bar = QProgressBar()
-            bar.setRange(0, 100)
-            bar.setValue(pct)
-            bar.setTextVisible(False)
-            bar.setFixedWidth(90)
-            rl.addWidget(lbl, 1)
-            rl.addWidget(bar)
-            rl.addWidget(pct_lbl)
-            self._skills_box.addWidget(row)
+        if self._skill_panel is not None:
+            self._skill_panel.set_skills(skills)

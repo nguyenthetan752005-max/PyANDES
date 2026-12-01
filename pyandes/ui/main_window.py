@@ -7,6 +7,7 @@ from typing import Dict
 from PyQt6.QtCore import QSize, Qt, QTimer
 from PyQt6.QtGui import QAction, QActionGroup, QKeySequence
 from PyQt6.QtWidgets import (
+    QApplication,
     QCheckBox,
     QDialog,
     QFrame,
@@ -17,6 +18,7 @@ from PyQt6.QtWidgets import (
     QPushButton,
     QSplitter,
     QStatusBar,
+    QTabWidget,
     QToolBar,
     QToolButton,
     QVBoxLayout,
@@ -32,9 +34,11 @@ from ..storage.problem_repo import ProblemRepository
 from ..storage.settings_repo import SettingsRepository
 from . import theme
 from .canvas import AxesItem, CanvasScene, CanvasView, Tool, VectorItem
+from .commands import ModifyItemStateCommand
 from .dialogs import (
     AxesPropertiesDialog,
     CatalogDialog,
+    ExpertTraceDialog,
     HistoryDialog,
     OptionsDialog,
     ProblemAuthorDialog,
@@ -43,7 +47,8 @@ from .dialogs import (
 )
 from .icons import make_tool_icon
 from .options import AppOptions
-from .panels import EquationPanel, TutorPanel, VariablePanel
+from .panels import EquationPanel, SkillPanel, TutorPanel, VariablePanel
+from .qt_translator import apply_qt_builtin_language
 
 
 class MainWindow(QMainWindow):
@@ -67,7 +72,6 @@ class MainWindow(QMainWindow):
         self._elapsed = 0
         self._tool_actions: Dict[Tool, QAction] = {}
         self._problem_menu_actions: Dict[str, QAction] = {}
-        self._zoom_actions: Dict[str, QAction] = {}
 
         self.resize(1340, 840)
 
@@ -101,13 +105,54 @@ class MainWindow(QMainWindow):
         self.code_badge.setObjectName("ProblemCodeBadge")
         top_layout.addWidget(self.code_badge)
 
-        self.z_axis_check = QCheckBox()
-        self.z_axis_check.setChecked(self.options.z_axis_vector)
-        self.z_axis_check.toggled.connect(self._on_z_axis_toggled)
-        top_layout.addWidget(self.z_axis_check)
-
         self.mode_badge = QLabel("")
         top_layout.addWidget(self.mode_badge)
+
+        # Nút mũi tên Undo / Redo trực quan trên thanh trên
+        self.undo_btn = QToolButton()
+        self.undo_btn.setObjectName("TopIconBtn")
+        self.undo_btn.setIcon(make_tool_icon("undo"))
+        self.undo_btn.setIconSize(QSize(17, 17))
+        self.undo_btn.setFixedSize(30, 28)
+        self.undo_btn.setShortcut(QKeySequence.StandardKey.Undo)
+        self.undo_btn.setEnabled(False)
+
+        self.redo_btn = QToolButton()
+        self.redo_btn.setObjectName("TopIconBtn")
+        self.redo_btn.setIcon(make_tool_icon("redo"))
+        self.redo_btn.setIconSize(QSize(17, 17))
+        self.redo_btn.setFixedSize(30, 28)
+        self.redo_btn.setShortcut(QKeySequence.StandardKey.Redo)
+        self.redo_btn.setEnabled(False)
+
+        # Cụm nút thao tác Canvas nhanh từ PyPAKMA_2: Xoá chọn, Xoá bảng vẽ, Bật/tắt lưới
+        self.delete_btn = QToolButton()
+        self.delete_btn.setObjectName("TopIconBtn")
+        self.delete_btn.setIcon(make_tool_icon("delete"))
+        self.delete_btn.setIconSize(QSize(17, 17))
+        self.delete_btn.setFixedSize(30, 28)
+        self.delete_btn.setShortcut(QKeySequence.StandardKey.Delete)
+        self.delete_btn.setEnabled(False)
+
+        self.clear_btn = QToolButton()
+        self.clear_btn.setObjectName("TopIconBtn")
+        self.clear_btn.setIcon(make_tool_icon("clear"))
+        self.clear_btn.setIconSize(QSize(17, 17))
+        self.clear_btn.setFixedSize(30, 28)
+
+        self.grid_btn = QToolButton()
+        self.grid_btn.setObjectName("TopIconBtn")
+        self.grid_btn.setIcon(make_tool_icon("grid"))
+        self.grid_btn.setIconSize(QSize(17, 17))
+        self.grid_btn.setFixedSize(30, 28)
+        self.grid_btn.setCheckable(True)
+        self.grid_btn.setChecked(self.options.show_grid)
+
+        top_layout.addWidget(self.undo_btn)
+        top_layout.addWidget(self.redo_btn)
+        top_layout.addWidget(self.delete_btn)
+        top_layout.addWidget(self.clear_btn)
+        top_layout.addWidget(self.grid_btn)
 
         top_layout.addStretch(1)
 
@@ -117,35 +162,20 @@ class MainWindow(QMainWindow):
 
         self.browse_btn = QPushButton()
         self.browse_btn.clicked.connect(self._open_problem_browser)
-        self.author_btn = QPushButton()
-        self.author_btn.clicked.connect(self._open_author_dialog)
-        self.history_btn = QPushButton()
-        self.history_btn.clicked.connect(self._open_history_dialog)
-        self.submit_btn = QPushButton()
-        self.submit_btn.setObjectName("SubmitButton")
-        self.submit_btn.clicked.connect(self._check_all)
+        self.kb_trace_btn = QPushButton()
+        self.kb_trace_btn.clicked.connect(self._open_kb_trace)
 
         # Nút Cài đặt hệ thống có logo bánh răng nổi bật ở góc phải
         self.settings_btn = QToolButton()
-        self.settings_btn.setObjectName("SettingsGearButton")
+        self.settings_btn.setObjectName("TopIconBtn")
         self.settings_btn.setIcon(make_tool_icon("settings"))
         self.settings_btn.setIconSize(QSize(18, 18))
         self.settings_btn.setFixedSize(32, 30)
-        self.settings_btn.setStyleSheet(
-            "QToolButton#SettingsGearButton {"
-            "  background: qlineargradient(x1:0,y1:0,x2:0,y2:1, stop:0 #FFFFFF, stop:1 #E3E7EE);"
-            "  border: 1px solid #8FA2B8; border-radius: 4px; padding: 3px;"
-            "}"
-            "QToolButton#SettingsGearButton:hover {"
-            "  background: #DCE8F7; border-color: #1D5FB8;"
-            "}"
-        )
+        self.settings_btn.setShortcut("Ctrl+,")
         self.settings_btn.clicked.connect(self._open_options)
 
         top_layout.addWidget(self.browse_btn)
-        top_layout.addWidget(self.author_btn)
-        top_layout.addWidget(self.history_btn)
-        top_layout.addWidget(self.submit_btn)
+        top_layout.addWidget(self.kb_trace_btn)
         top_layout.addWidget(self.settings_btn)
 
         # Khung trái: Đề bài + Canvas FBD
@@ -176,19 +206,28 @@ class MainWindow(QMainWindow):
         self.canvas = CanvasView(self.scene, self.options)
         left_layout.addWidget(self.canvas, 1)
 
-        # Khung phải: Biến + Phương trình + Gia sư
-        self.var_panel = VariablePanel(self.options)
-        self.eq_panel = EquationPanel(self.options)
-        self.tutor_panel = TutorPanel(self.options)
+        # Khung phải: 2 phần thoáng — trên là Tab (Phương trình | Biến số | Kỹ năng), dưới là Gia sư
+        self.eq_panel = EquationPanel(self.options, embedded=True)
+        self.var_panel = VariablePanel(self.options, embedded=True)
+        self.skill_panel = SkillPanel()
+        self.tutor_panel = TutorPanel(self.options, skill_panel=self.skill_panel)
+
+        self.work_tabs = QTabWidget()
+        self.work_tabs.setObjectName("WorkTabs")
+        self.work_tabs.setDocumentMode(False)
+        self.work_tabs.addTab(self.eq_panel, "")
+        self.work_tabs.addTab(self.var_panel, "")
+        self.work_tabs.addTab(self.skill_panel, "")
 
         right_splitter = QSplitter(Qt.Orientation.Vertical)
-        right_splitter.addWidget(self.var_panel)
-        right_splitter.addWidget(self.eq_panel)
+        right_splitter.setHandleWidth(7)
+        right_splitter.addWidget(self.work_tabs)
         right_splitter.addWidget(self.tutor_panel)
-        right_splitter.setSizes([170, 210, 360])
+        right_splitter.setSizes([310, 410])
         right_splitter.setChildrenCollapsible(False)
 
         main_splitter = QSplitter(Qt.Orientation.Horizontal)
+        main_splitter.setHandleWidth(7)
         main_splitter.addWidget(left_pane)
         main_splitter.addWidget(right_splitter)
         main_splitter.setStretchFactor(0, 3)
@@ -214,20 +253,8 @@ class MainWindow(QMainWindow):
     def _build_menus(self) -> None:
         bar = self.menuBar()
         self.problem_menu = bar.addMenu("")
-        self.edit_menu = bar.addMenu("")
         self.physics_menu = bar.addMenu("")
         self.help_menu = bar.addMenu("")
-
-        self.del_act = QAction("", self)
-        self.del_act.setShortcut(QKeySequence.StandardKey.Delete)
-        self.del_act.triggered.connect(self.canvas.delete_selected)
-        self.edit_menu.addAction(self.del_act)
-        self.edit_menu.addSeparator()
-
-        self.settings_act = QAction(make_tool_icon("settings"), "", self)
-        self.settings_act.setShortcut("Ctrl+,")
-        self.settings_act.triggered.connect(self._open_options)
-        self.edit_menu.addAction(self.settings_act)
 
         self._physics_actions: Dict[str, QAction] = {}
         for key in ("Principles", "Quantities", "Units", "Constants"):
@@ -330,21 +357,6 @@ class MainWindow(QMainWindow):
         strip.addAction(sel_act)
         self._tool_actions[Tool.SELECT] = sel_act
 
-        z_in = QAction(make_tool_icon("zoom_in"), "", self)
-        z_in.triggered.connect(self.canvas.zoom_in)
-        strip.addAction(z_in)
-        self._zoom_actions["in"] = z_in
-
-        z_100 = QAction(make_tool_icon("zoom_reset"), "", self)
-        z_100.triggered.connect(self.canvas.zoom_reset)
-        strip.addAction(z_100)
-        self._zoom_actions["reset"] = z_100
-
-        z_out = QAction(make_tool_icon("zoom_out"), "", self)
-        z_out.triggered.connect(self.canvas.zoom_out)
-        strip.addAction(z_out)
-        self._zoom_actions["out"] = z_out
-
     def _build_status(self) -> None:
         bar = QStatusBar()
         self.status_hint = QLabel("")
@@ -355,6 +367,18 @@ class MainWindow(QMainWindow):
         self.setStatusBar(bar)
 
     def _connect_signals(self) -> None:
+        self.undo_btn.clicked.connect(self.canvas.undo_stack.undo)
+        self.redo_btn.clicked.connect(self.canvas.undo_stack.redo)
+        self.canvas.undo_stack.canUndoChanged.connect(self.undo_btn.setEnabled)
+        self.canvas.undo_stack.canRedoChanged.connect(self.redo_btn.setEnabled)
+
+        self.delete_btn.clicked.connect(self.canvas.delete_selected)
+        self.clear_btn.clicked.connect(self.canvas.clear_via_undo)
+        self.grid_btn.toggled.connect(self._on_grid_btn_toggled)
+        self.canvas.grid_toggled.connect(self._sync_grid_button)
+        self.scene.selectionChanged.connect(self._update_delete_btn_state)
+        self.canvas.tool_auto_reset.connect(lambda: self._select_tool(Tool.SELECT))
+
         self.canvas.entry_committed.connect(self._on_entry_committed)
         self.canvas.cursor_moved.connect(self._on_cursor_moved)
         self.canvas.vector_edit_requested.connect(self._edit_vector)
@@ -375,11 +399,8 @@ class MainWindow(QMainWindow):
 
         # Menus
         self.problem_menu.setTitle(tr("menu.problem"))
-        self.edit_menu.setTitle(tr("menu.edit"))
         self.physics_menu.setTitle(tr("menu.physics"))
         self.help_menu.setTitle(tr("menu.help"))
-        self.del_act.setText(tr("menu.delete_selected"))
-        self.settings_act.setText(tr("menu.settings"))
         self._physics_actions["Principles"].setText(tr("menu.physics.principles"))
         self._physics_actions["Quantities"].setText(tr("menu.physics.quantities"))
         self._physics_actions["Units"].setText(tr("menu.physics.units"))
@@ -389,11 +410,13 @@ class MainWindow(QMainWindow):
         self._rebuild_problem_menu()
 
         # Top bar
-        self.z_axis_check.setText(tr("topbar.z_axis"))
+        self.undo_btn.setToolTip(tr("topbar.undo_tip"))
+        self.redo_btn.setToolTip(tr("topbar.redo_tip"))
+        self.delete_btn.setToolTip(tr("topbar.delete_tip"))
+        self.clear_btn.setToolTip(tr("topbar.clear_tip"))
+        self.grid_btn.setToolTip(tr("topbar.grid_tip"))
         self.browse_btn.setText(tr("topbar.library"))
-        self.author_btn.setText(tr("topbar.author"))
-        self.history_btn.setText(tr("topbar.history"))
-        self.submit_btn.setText(tr("topbar.check"))
+        self.kb_trace_btn.setText(tr("topbar.kb_trace"))
         self.settings_btn.setToolTip(tr("topbar.settings_tip"))
 
         # Toolstrip tooltips
@@ -412,22 +435,35 @@ class MainWindow(QMainWindow):
                 txt = tr(key)
                 self._tool_actions[t].setText(txt)
                 self._tool_actions[t].setToolTip(txt)
-        self._zoom_actions["in"].setToolTip(tr("tool.zoom_in"))
-        self._zoom_actions["reset"].setToolTip(tr("tool.zoom_reset"))
-        self._zoom_actions["out"].setToolTip(tr("tool.zoom_out"))
 
-        # Mode badge + Statement givens line
+        # Thanh Zoom nổi góc dưới-phải Canvas
+        self.canvas.zoom_bar.retranslate_ui()
+        self.canvas._position_zoom_bar()
+
+        # Mode badge + Statement + Givens + Variable descriptions
         self._update_mode_badge()
-        self._refresh_statement_givens()
+        self._refresh_problem_header()
 
-        # Right panels
+        # Right panels & Tabs
+        self.work_tabs.setTabText(0, tr("panel.tab.equations").replace("&", "&&"))
+        self.work_tabs.setTabText(1, tr("panel.tab.variables").replace("&", "&&"))
+        self.work_tabs.setTabText(2, tr("panel.tab.skills").replace("&", "&&"))
         self.var_panel.retranslate_ui()
+        self.var_panel.update_given_descriptions(
+            self._problem.get_givens(i18n.language()), self._problem.target
+        )
         self.eq_panel.retranslate_ui()
         self.tutor_panel.retranslate_ui()
         self.status_hint.setText(tr("status.ready"))
 
-    def _refresh_statement_givens(self) -> None:
-        givens_str = "   |   ".join(g.as_text() for g in self._problem.givens)
+    def _refresh_problem_header(self) -> None:
+        lang = i18n.language()
+        self.title_label.setText(
+            f"{self._problem.get_title(lang)}  "
+            f"[{self._problem.get_topic(lang)} • {self._problem.get_difficulty(lang)}]"
+        )
+        self.statement_label.setText(self._problem.get_statement(lang))
+        givens_str = "   |   ".join(g.as_text() for g in self._problem.get_givens(lang))
         self.givens_label.setText(
             tr(
                 "statement.givens",
@@ -453,23 +489,21 @@ class MainWindow(QMainWindow):
 
     def _load_problem(self, problem_id: str) -> None:
         self._problem = self.tutor.open_problem(problem_id)
+        lang = i18n.language()
         self._elapsed = 0
+        self._last_exhausted_hint_key: str | None = None
         self.timer_label.setText("00:00")
 
         self.code_badge.setText(self._problem.id)
-        self.title_label.setText(
-            f"{self._problem.title}  [{self._problem.topic} • {self._problem.difficulty}]"
-        )
-        self.statement_label.setText(self._problem.statement)
-        self._refresh_statement_givens()
+        self._refresh_problem_header()
 
         self.canvas.clear_all()
         self.var_panel.load_givens(
-            self._problem.givens, self._problem.target, self._problem.unit
+            self._problem.get_givens(lang), self._problem.target, self._problem.unit
         )
         self.eq_panel.reset_lines(4)
         self.tutor_panel.reset(
-            self._problem.target, self._problem.unit, self._problem.intro
+            self._problem.target, self._problem.unit, self._problem.get_intro(lang)
         )
 
         if self._problem.id in self._problem_menu_actions:
@@ -498,8 +532,17 @@ class MainWindow(QMainWindow):
             self.status_hint.setText(tr("status.recorded_manual"))
 
     def _check_all(self) -> None:
+        self._last_exhausted_hint_key = None
         resp = self.tutor.check_workspace(self._snapshot())
         self._apply_response(resp)
+        if resp.duplicate_submission:
+            notice_key = (
+                "tutor.check_unchanged_solved"
+                if resp.solved
+                else "tutor.check_unchanged"
+            )
+            self.status_hint.setText(tr(notice_key))
+            return
         self.history_repo.add_record(
             problem_id=self._problem.id,
             problem_title=self._problem.title,
@@ -523,6 +566,14 @@ class MainWindow(QMainWindow):
 
     def _request_hint(self) -> None:
         hint = self.tutor.request_hint(self._snapshot())
+        if hint.exhausted:
+            self.status_hint.setText(hint.text)
+            exhaust_token = hint.step_key or "__done__"
+            if self._last_exhausted_hint_key != exhaust_token:
+                self._last_exhausted_hint_key = exhaust_token
+                self.tutor_panel.say(FeedbackMessage(hint.text, "info"))
+            return
+        self._last_exhausted_hint_key = None
         self.tutor_panel.say(FeedbackMessage(hint.text, "hint"))
         self.tutor_panel.set_skills(self.tutor.current_skills())
 
@@ -531,6 +582,7 @@ class MainWindow(QMainWindow):
     # ------------------------------------------------------------------
 
     def _edit_vector(self, item: VectorItem) -> None:
+        old_state = item.snapshot_state()
         dlg = VectorPropertiesDialog(
             label=item.label(),
             quantity_kind=item.quantity_kind,
@@ -538,6 +590,7 @@ class MainWindow(QMainWindow):
             angle_deg=item.math_angle_deg(),
             length=item.length(),
             z_axis=item.z_axis,
+            z_dir=item.z_dir,
             parent=self,
         )
         if dlg.exec() == QDialog.DialogCode.Accepted:
@@ -545,18 +598,42 @@ class MainWindow(QMainWindow):
             item.quantity_kind = vals["quantity_kind"]
             item.body = vals["body"]
             item.z_axis = vals["z_axis"]
+            item.z_dir = vals["z_dir"]
             item.set_label(vals["label"])
             item.set_angle_and_length(vals["angle_deg"], vals["length"])
+            new_state = item.snapshot_state()
+            if new_state != old_state:
+                self.canvas.undo_stack.push(
+                    ModifyItemStateCommand(
+                        item,
+                        old_state,
+                        new_state,
+                        description="Edit vector",
+                        on_applied=lambda it=item: self._on_entry_committed(it.to_entry()),
+                    )
+                )
+                return
         self._on_entry_committed(item.to_entry())
 
     def _edit_axes(self, item: AxesItem) -> None:
+        old_state = item.snapshot_state()
         dlg = AxesPropertiesDialog(
             item.angle_deg, item.x_label, item.y_label, parent=self
         )
         if dlg.exec() == QDialog.DialogCode.Accepted:
             ang, xl, yl = dlg.values()
             item.set_properties(ang, xl, yl)
-            self._on_entry_committed(item.to_entry())
+            new_state = item.snapshot_state()
+            if new_state != old_state:
+                self.canvas.undo_stack.push(
+                    ModifyItemStateCommand(
+                        item,
+                        old_state,
+                        new_state,
+                        description="Edit axes",
+                        on_applied=lambda it=item: self._on_entry_committed(it.to_entry()),
+                    )
+                )
 
     # ------------------------------------------------------------------
     # Cài đặt hệ thống & Hộp thoại
@@ -566,10 +643,21 @@ class MainWindow(QMainWindow):
         self.canvas.set_tool(tool)
         if tool in self._tool_actions:
             self._tool_actions[tool].setChecked(True)
-        self.status_hint.setText(tr("status.tool_selected", tool=tool.value))
+        self.status_hint.setText(
+            tr("status.tool_selected", tool=tr(f"tool.name.{tool.value}"))
+        )
 
-    def _on_z_axis_toggled(self, checked: bool) -> None:
-        self.options.z_axis_vector = checked
+    def _on_grid_btn_toggled(self, checked: bool) -> None:
+        self.options.show_grid = checked
+        self.scene.update()
+
+    def _sync_grid_button(self, checked: bool) -> None:
+        self.grid_btn.blockSignals(True)
+        self.grid_btn.setChecked(checked)
+        self.grid_btn.blockSignals(False)
+
+    def _update_delete_btn_state(self) -> None:
+        self.delete_btn.setEnabled(bool(self.scene.selectedItems()))
 
     def _on_cursor_moved(self, x: float, y: float, extra: str) -> None:
         txt = f"x={x:.0f}, y={-y:.0f}"
@@ -598,7 +686,13 @@ class MainWindow(QMainWindow):
 
     def _apply_options(self) -> None:
         i18n.set_language(self.options.language)
-        self.setStyleSheet(theme.build_qss(self.options.font_size))
+        apply_qt_builtin_language(self.options.language)
+        qss = theme.build_qss(self.options.font_size)
+        app = QApplication.instance()
+        if app is not None:
+            app.setStyleSheet(qss)
+        self.setStyleSheet(qss)
+        self._sync_grid_button(self.options.show_grid)
         self.scene.update()
         self.timer_label.setVisible(self.options.show_timer)
         if self.options.show_timer:
@@ -631,9 +725,26 @@ class MainWindow(QMainWindow):
         dlg = HistoryDialog(
             records=self.history_repo.list_records(),
             topic_avgs=self.history_repo.topic_averages(),
+            problem_repo=self.problem_repo,
             parent=self,
         )
         dlg.exec()
+
+    def _open_kb_trace(self) -> None:
+        graph = (
+            self.tutor.solution_graph()
+            if hasattr(self.tutor, "solution_graph")
+            else None
+        )
+        kb_rules = (
+            getattr(getattr(self.tutor, "engine", None), "rules_file", None)
+        )
+        ExpertTraceDialog(
+            problem=self._problem,
+            graph=graph,
+            kb_rules_path=kb_rules,
+            parent=self,
+        ).exec()
 
     def _show_catalog(self, section: str) -> None:
         title, headers, rows = rows_for(section, lang=self.options.language)

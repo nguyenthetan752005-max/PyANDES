@@ -28,8 +28,10 @@ from PyQt6.QtWidgets import (
     QSpinBox,
     QTableWidget,
     QTableWidgetItem,
+    QTabWidget,
     QTextEdit,
     QVBoxLayout,
+    QWidget,
 )
 
 from ..core.i18n import i18n, tr
@@ -52,8 +54,33 @@ from .options import AppOptions
 # --------------------------------------------------------------------------
 
 def _qt_lit(text: str) -> str:
-    """Escape dấu '&' cho QGroupBox/QPushButton để Qt không ẩn thành phím tắt Alt."""
+    """Escape dấu '&' cho QGroupBox/QPushButton/QTabWidget để Qt không ẩn thành phím tắt Alt."""
     return text.replace("&", "&&")
+
+
+def _localize_button_box(box: QDialogButtonBox) -> QDialogButtonBox:
+    """Việt/Anh hóa các nút chuẩn của QDialogButtonBox (OK/Cancel/Close/Open)."""
+    mapping = (
+        (QDialogButtonBox.StandardButton.Ok, "btn.ok"),
+        (QDialogButtonBox.StandardButton.Cancel, "btn.cancel"),
+        (QDialogButtonBox.StandardButton.Close, "btn.close"),
+        (QDialogButtonBox.StandardButton.Open, "btn.open"),
+    )
+    for std_btn, key in mapping:
+        btn = box.button(std_btn)
+        if btn is not None:
+            btn.setText(_qt_lit(tr(key)))
+    return box
+
+
+_QTY_KEYS = (
+    (QuantityKind.FORCE.value, "qty.force"),
+    (QuantityKind.VELOCITY.value, "qty.velocity"),
+    (QuantityKind.ACCELERATION.value, "qty.acceleration"),
+    (QuantityKind.DISPLACEMENT.value, "qty.displacement"),
+    (QuantityKind.MOMENTUM.value, "qty.momentum"),
+    (QuantityKind.OTHER.value, "qty.other"),
+)
 
 
 class OptionsDialog(QDialog):
@@ -88,23 +115,24 @@ class OptionsDialog(QDialog):
         gen_form.addRow(tr("settings.language"), self.lang_combo)
 
         self.font_size = QSpinBox()
-        self.font_size.setRange(10, 18)
+        self.font_size.setRange(10, 20)
+        self.font_size.setSingleStep(1)
+        self.font_size.setSuffix(" px")
         self.font_size.setValue(int(options.font_size))
         gen_form.addRow(tr("settings.font_size"), self.font_size)
 
-        color_row = QHBoxLayout()
         self.correct_btn = QPushButton()
+        self.correct_btn.setFixedWidth(120)
         self.correct_btn.clicked.connect(lambda: self._pick("correct"))
         self._paint_btn(self.correct_btn, self._correct)
+        gen_form.addRow(tr("settings.color_correct"), self.correct_btn)
+
         self.incorrect_btn = QPushButton()
+        self.incorrect_btn.setFixedWidth(120)
         self.incorrect_btn.clicked.connect(lambda: self._pick("incorrect"))
         self._paint_btn(self.incorrect_btn, self._incorrect)
-        color_row.addWidget(QLabel(tr("settings.color_correct")))
-        color_row.addWidget(self.correct_btn)
-        color_row.addSpacing(10)
-        color_row.addWidget(QLabel(tr("settings.color_incorrect")))
-        color_row.addWidget(self.incorrect_btn)
-        gen_form.addRow("", color_row)
+        gen_form.addRow(tr("settings.color_incorrect"), self.incorrect_btn)
+
         layout.addWidget(gen_group)
 
         # 2) Nhóm Chế độ chấm bài
@@ -232,6 +260,7 @@ class VectorPropertiesDialog(QDialog):
         angle_deg: float,
         length: float,
         z_axis: bool = False,
+        z_dir: str = "out",
         parent=None,
     ) -> None:
         super().__init__(parent)
@@ -244,9 +273,9 @@ class VectorPropertiesDialog(QDialog):
         form.setSpacing(8)
 
         self.kind_combo = QComboBox()
-        for q in QuantityKind:
-            self.kind_combo.addItem(q.value)
-        idx = self.kind_combo.findText(quantity_kind)
+        for canonical, key in _QTY_KEYS:
+            self.kind_combo.addItem(tr(key), canonical)
+        idx = self.kind_combo.findData(quantity_kind)
         if idx >= 0:
             self.kind_combo.setCurrentIndex(idx)
         form.addRow(tr("dlg.vector.kind"), self.kind_combo)
@@ -255,7 +284,9 @@ class VectorPropertiesDialog(QDialog):
         self.label_edit.setPlaceholderText(tr("dlg.vector.symbol_ph"))
         form.addRow(tr("dlg.vector.symbol"), self.label_edit)
 
-        self.body_edit = QLineEdit(body)
+        self.body_edit = QLineEdit(
+            tr("dlg.vector.body_default") if body in ("", "vật", "block") else body
+        )
         form.addRow(tr("dlg.vector.body"), self.body_edit)
 
         self.angle_spin = QDoubleSpinBox()
@@ -276,9 +307,25 @@ class VectorPropertiesDialog(QDialog):
         self.z_check.setChecked(z_axis)
         form.addRow("", self.z_check)
 
+        self.z_dir_combo = QComboBox()
+        self.z_dir_combo.addItem(tr("dlg.vector.z_out"), "out")
+        self.z_dir_combo.addItem(tr("dlg.vector.z_in"), "in")
+        z_idx = self.z_dir_combo.findData(z_dir)
+        if z_idx >= 0:
+            self.z_dir_combo.setCurrentIndex(z_idx)
+        self.z_dir_combo.setEnabled(z_axis)
+        self.angle_spin.setEnabled(not z_axis)
+        self.length_spin.setEnabled(not z_axis)
+        self.z_check.toggled.connect(self.z_dir_combo.setEnabled)
+        self.z_check.toggled.connect(lambda on: self.angle_spin.setEnabled(not on))
+        self.z_check.toggled.connect(lambda on: self.length_spin.setEnabled(not on))
+        form.addRow(tr("dlg.vector.z_dir"), self.z_dir_combo)
+
         layout.addLayout(form)
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+        buttons = _localize_button_box(
+            QDialogButtonBox(
+                QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+            )
         )
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
@@ -288,12 +335,13 @@ class VectorPropertiesDialog(QDialog):
 
     def values(self) -> dict:
         return {
-            "quantity_kind": self.kind_combo.currentText(),
+            "quantity_kind": str(self.kind_combo.currentData() or QuantityKind.FORCE.value),
             "label": self.label_edit.text().strip() or "F",
             "body": self.body_edit.text().strip() or "vật",
             "angle_deg": float(self.angle_spin.value()),
             "length": float(self.length_spin.value()),
             "z_axis": self.z_check.isChecked(),
+            "z_dir": str(self.z_dir_combo.currentData() or "out"),
         }
 
 
@@ -322,8 +370,10 @@ class AxesPropertiesDialog(QDialog):
         form.addRow(tr("dlg.axes.y_label"), self.y_edit)
         layout.addLayout(form)
 
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+        buttons = _localize_button_box(
+            QDialogButtonBox(
+                QDialogButtonBox.StandardButton.Ok | QDialogButtonBox.StandardButton.Cancel
+            )
         )
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
@@ -365,7 +415,9 @@ class CatalogDialog(QDialog):
         table.horizontalHeader().setSectionResizeMode(QHeaderView.ResizeMode.Stretch)
         layout.addWidget(table, 1)
 
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        buttons = _localize_button_box(
+            QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        )
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
 
@@ -421,8 +473,10 @@ class ProblemBrowserDialog(QDialog):
         self.preview_lbl.setObjectName("Muted")
         layout.addWidget(self.preview_lbl)
 
-        buttons = QDialogButtonBox(
-            QDialogButtonBox.StandardButton.Open | QDialogButtonBox.StandardButton.Cancel
+        buttons = _localize_button_box(
+            QDialogButtonBox(
+                QDialogButtonBox.StandardButton.Open | QDialogButtonBox.StandardButton.Cancel
+            )
         )
         buttons.accepted.connect(self.accept)
         buttons.rejected.connect(self.reject)
@@ -490,12 +544,16 @@ class ProblemAuthorDialog(QDialog):
         form.setSpacing(6)
 
         row1 = QHBoxLayout()
-        self.id_edit = QLineEdit(initial.id if initial else "bai_moi_01")
-        self.topic_edit = QLineEdit(initial.topic if initial else "Động lực học")
+        lang = i18n.language()
+        self.id_edit = QLineEdit(initial.id if initial else tr("dlg.author.default_id"))
+        self.topic_edit = QLineEdit(
+            initial.get_topic(lang) if initial else tr("dlg.author.default_topic")
+        )
         self.diff_combo = QComboBox()
-        self.diff_combo.addItems(["Cơ bản", "Trung bình", "Nâng cao"])
+        for val, key in (("Cơ bản", "diff.basic"), ("Trung bình", "diff.medium"), ("Nâng cao", "diff.advanced")):
+            self.diff_combo.addItem(tr(key), val)
         if initial:
-            idx = self.diff_combo.findText(initial.difficulty)
+            idx = self.diff_combo.findData(initial.difficulty)
             if idx >= 0:
                 self.diff_combo.setCurrentIndex(idx)
         row1.addWidget(QLabel(tr("dlg.author.code")))
@@ -621,10 +679,10 @@ class ProblemAuthorDialog(QDialog):
         ]
         return ProblemData(
             id=self.id_edit.text().strip(),
-            title=self.title_edit.text().strip() or "Bài tập Vật lý mới",
-            topic=self.topic_edit.text().strip() or "Cơ học",
-            difficulty=self.diff_combo.currentText(),
-            statement=self.statement_edit.toPlainText().strip() or "Nhập đề bài tại đây.",
+            title=self.title_edit.text().strip() or tr("dlg.author.default_title"),
+            topic=self.topic_edit.text().strip() or tr("dlg.author.default_topic"),
+            difficulty=str(self.diff_combo.currentData() or "Cơ bản"),
+            statement=self.statement_edit.toPlainText().strip() or tr("dlg.author.default_statement"),
             givens=givens,
             target=self.target_edit.text().strip() or "x",
             unit=self.unit_edit.text().strip(),
@@ -642,17 +700,17 @@ class ProblemAuthorDialog(QDialog):
                 json.dumps(prob.to_dict(), ensure_ascii=False, indent=2)
             )
         except Exception as exc:
-            QMessageBox.warning(self, "Error", str(exc))
+            QMessageBox.warning(self, tr("dlg.author.err_form"), str(exc))
 
     def _validate_json(self) -> Optional[dict]:
         try:
             raw = json.loads(self.json_edit.toPlainText())
         except json.JSONDecodeError as exc:
-            QMessageBox.warning(self, "JSON Error", str(exc))
+            QMessageBox.warning(self, tr("dlg.author.err_json"), str(exc))
             return None
         errs = validate_problem_dict(raw)
         if errs:
-            QMessageBox.warning(self, "Validation Error", "\n• ".join([""] + errs))
+            QMessageBox.warning(self, tr("dlg.author.err_valid"), "\n• ".join([""] + errs))
             return None
         QMessageBox.information(
             self, tr("dlg.author.valid_title"), tr("dlg.author.valid_msg")
@@ -663,11 +721,11 @@ class ProblemAuthorDialog(QDialog):
         try:
             raw = json.loads(self.json_edit.toPlainText())
         except json.JSONDecodeError as exc:
-            QMessageBox.warning(self, "JSON Error", str(exc))
+            QMessageBox.warning(self, tr("dlg.author.err_json"), str(exc))
             return
         errs = validate_problem_dict(raw)
         if errs:
-            QMessageBox.warning(self, "Validation Error", "\n• ".join([""] + errs))
+            QMessageBox.warning(self, tr("dlg.author.err_valid"), "\n• ".join([""] + errs))
             return
         prob = ProblemData.from_dict(raw)
         path = self.repo.save(prob)
@@ -684,16 +742,46 @@ class ProblemAuthorDialog(QDialog):
 
 class HistoryDialog(QDialog):
     def __init__(
-        self, records: List[HistoryRecord], topic_avgs: dict, parent=None
+        self,
+        records: List[HistoryRecord],
+        topic_avgs: dict,
+        problem_repo: Optional[ProblemRepository] = None,
+        parent=None,
     ) -> None:
         super().__init__(parent)
         self.setWindowTitle(tr("dlg.history.title"))
         self.setModal(True)
         self.resize(780, 440)
 
+        lang = i18n.language()
+
+        def _loc_title_topic(rec: HistoryRecord) -> tuple[str, str]:
+            if problem_repo is not None:
+                try:
+                    p = problem_repo.get(rec.problem_id)
+                    if p.id == rec.problem_id:
+                        return p.get_title(lang), p.get_topic(lang)
+                except Exception:
+                    pass
+            return rec.problem_title, rec.topic
+
         layout = QVBoxLayout(self)
 
-        if topic_avgs:
+        # Tính lại trung bình theo chủ đề đã dịch theo ngôn ngữ hiện tại
+        loc_scores: dict[str, list[int]] = {}
+        for rec in records:
+            _t, top = _loc_title_topic(rec)
+            loc_scores.setdefault(top, []).append(rec.score_percent)
+
+        if loc_scores:
+            summary = "  |  ".join(
+                f"{topic}: {int(round(sum(vals) / len(vals)))}%"
+                for topic, vals in loc_scores.items()
+            )
+            lbl = QLabel(tr("dlg.history.avg", summary=summary))
+            lbl.setStyleSheet("font-weight: 600;")
+            layout.addWidget(lbl)
+        elif topic_avgs:
             summary = "  |  ".join(
                 f"{topic}: {int(round(val * 100))}%"
                 for topic, val in topic_avgs.items()
@@ -723,10 +811,11 @@ class HistoryDialog(QDialog):
 
         for r, rec in enumerate(records):
             m, s = divmod(rec.elapsed_sec, 60)
+            loc_title, loc_topic = _loc_title_topic(rec)
             vals = [
                 rec.timestamp,
-                f"{rec.problem_title} ({rec.problem_id})",
-                rec.topic,
+                f"{loc_title} ({rec.problem_id})",
+                loc_topic,
                 f"{rec.score_percent}%",
                 tr("dlg.history.solved") if rec.solved else tr("dlg.history.unsolved"),
                 str(rec.hints_used),
@@ -743,6 +832,162 @@ class HistoryDialog(QDialog):
         table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.Stretch)
         layout.addWidget(table, 1)
 
-        buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        buttons = _localize_button_box(
+            QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        )
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
+
+
+# --------------------------------------------------------------------------
+# 7. Trình xem Suy luận Hệ chuyên gia (CLIPSpy + SymPy — Demo trực quan)
+# --------------------------------------------------------------------------
+
+class ExpertTraceDialog(QDialog):
+    """Hiển thị trực tiếp Facts đầu vào, Vết luật CLIPSpy, Nghiệm SymPy và Thử nghiệm đại số."""
+
+    def __init__(self, problem: ProblemData, graph, kb_rules_path=None, parent=None) -> None:
+        super().__init__(parent)
+        self.problem = problem
+        self.graph = graph
+        self.setWindowTitle(
+            tr("dlg.kb.title", title=problem.get_title(i18n.language()), id=problem.id)
+        )
+        self.setModal(True)
+        self.resize(840, 560)
+
+        root = QVBoxLayout(self)
+        tabs = QTabWidget()
+        root.addWidget(tabs, 1)
+
+        # ---- Tab 1: Vết suy luận CLIPSpy & SolutionGraph ----
+        tab1 = QWidget()
+        t1_layout = QVBoxLayout(tab1)
+
+        if graph is None or not graph.has_inferred_solution:
+            t1_layout.addWidget(QLabel(tr("dlg.kb.no_match")))
+        else:
+            info = QLabel(
+                tr(
+                    "dlg.kb.summary",
+                    scenario=graph.scenario_kind,
+                    rules=len(graph.trace),
+                    eqs=len(graph.equations),
+                )
+            )
+            t1_layout.addWidget(info)
+
+            t1_layout.addWidget(QLabel(tr("dlg.kb.sec1")))
+            facts_box = QPlainTextEdit("\n".join(graph.input_facts))
+            facts_box.setReadOnly(True)
+            facts_box.setFixedHeight(110)
+            facts_box.setStyleSheet('font-family: "Consolas", monospace;')
+            t1_layout.addWidget(facts_box)
+
+            t1_layout.addWidget(QLabel(tr("dlg.kb.sec2")))
+            trace_tbl = QTableWidget(len(graph.trace), 4)
+            trace_tbl.setHorizontalHeaderLabels([
+                tr("dlg.kb.col.step"),
+                tr("dlg.kb.col.rule"),
+                tr("dlg.kb.col.principle"),
+                tr("dlg.kb.col.detail"),
+            ])
+            trace_tbl.verticalHeader().setVisible(False)
+            trace_tbl.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+            for r, t in enumerate(graph.trace):
+                for c, val in enumerate([str(t.step_no), t.rule, t.principle, t.detail]):
+                    trace_tbl.setItem(r, c, QTableWidgetItem(val))
+            trace_tbl.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
+            trace_tbl.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
+            trace_tbl.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
+            t1_layout.addWidget(trace_tbl, 1)
+
+            sym_str = ",  ".join(f"{k} = {v}" for k, v in graph.symbolic_solutions.items())
+            ans_str = (
+                f"{problem.target} = {graph.derived_answer:.4g} {problem.unit}"
+                if graph.derived_answer is not None
+                else tr("dlg.kb.no_num")
+            )
+            sym_lbl = QLabel(
+                tr("dlg.kb.sec3", syms=sym_str, color=theme.CORRECT, ans=ans_str)
+            )
+            sym_lbl.setWordWrap(True)
+            t1_layout.addWidget(sym_lbl)
+
+        tabs.addTab(tab1, _qt_lit(tr("dlg.kb.tab.trace")))
+
+        # ---- Tab 2: Mã nguồn tập luật CLIPSpy (mechanics.clp) ----
+        tab2 = QWidget()
+        t2_layout = QVBoxLayout(tab2)
+        t2_layout.addWidget(QLabel(tr("dlg.kb.rules_desc")))
+        rules_view = QPlainTextEdit()
+        rules_view.setReadOnly(True)
+        rules_view.setStyleSheet('font-family: "Consolas", monospace;')
+        if kb_rules_path and kb_rules_path.exists():
+            rules_view.setPlainText(kb_rules_path.read_text(encoding="utf-8"))
+        else:
+            rules_view.setPlainText(tr("dlg.kb.rules_missing"))
+        t2_layout.addWidget(rules_view, 1)
+        tabs.addTab(tab2, _qt_lit(tr("dlg.kb.tab.rules")))
+
+        # ---- Tab 3: Thử nhanh SymPy tương đương đại số & chẩn đoán lỗi ----
+        tab3 = QWidget()
+        t3_layout = QVBoxLayout(tab3)
+        t3_layout.addWidget(QLabel(tr("dlg.kb.alg_desc")))
+        row = QHBoxLayout()
+        self.test_eq_edit = QLineEdit()
+        sample_eq = (
+            graph.equations[-1].expr if (graph and graph.equations) else "F = m * a"
+        )
+        self.test_eq_edit.setPlaceholderText(tr("dlg.kb.alg_ph", sample=sample_eq))
+        self.test_eq_edit.returnPressed.connect(self._run_algebra_test)
+        test_btn = QPushButton(tr("dlg.kb.alg_btn"))
+        test_btn.setObjectName("PrimaryButton")
+        test_btn.clicked.connect(self._run_algebra_test)
+        row.addWidget(self.test_eq_edit, 1)
+        row.addWidget(test_btn)
+        t3_layout.addLayout(row)
+
+        self.test_result_lbl = QLabel(tr("dlg.kb.alg_prompt"))
+        self.test_result_lbl.setWordWrap(True)
+        self.test_result_lbl.setStyleSheet("padding: 8px; background: #F8FAFC; border: 1px solid #CBD5E1;")
+        t3_layout.addWidget(self.test_result_lbl)
+        t3_layout.addStretch(1)
+        tabs.addTab(tab3, _qt_lit(tr("dlg.kb.tab.algebra")))
+
+        buttons = _localize_button_box(
+            QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
+        )
+        buttons.rejected.connect(self.reject)
+        root.addWidget(buttons)
+
+    def _run_algebra_test(self) -> None:
+        from ..engine.algebra import check_student_equation
+
+        raw = self.test_eq_edit.text().strip()
+        if not raw:
+            return
+        if not self.graph or not self.graph.has_inferred_solution:
+            self.test_result_lbl.setText(tr("dlg.kb.alg_no_kb"))
+            return
+        givens_map = {g.name: g.value for g in self.problem.givens}
+        units_map = {g.name: g.unit for g in self.problem.givens}
+        res = check_student_equation(
+            raw,
+            self.graph.equation_expressions(),
+            givens_map,
+            self.problem.target,
+            angle_units=units_map,
+            target_unit=self.problem.unit,
+        )
+        if res.valid:
+            self.test_result_lbl.setText(tr("dlg.kb.alg_ok", reason=res.reason))
+            self.test_result_lbl.setStyleSheet(
+                f"padding: 8px; background: #EFFAF3; color: {theme.CORRECT}; border: 1px solid {theme.CORRECT}; font-weight: 600;"
+            )
+        else:
+            tag = f" [{res.error_kind}]" if res.error_kind else ""
+            self.test_result_lbl.setText(tr("dlg.kb.alg_fail", tag=tag, reason=res.reason))
+            self.test_result_lbl.setStyleSheet(
+                f"padding: 8px; background: #FEF2F2; color: {theme.INCORRECT}; border: 1px solid {theme.INCORRECT}; font-weight: 600;"
+            )

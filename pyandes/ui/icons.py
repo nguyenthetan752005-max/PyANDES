@@ -93,6 +93,41 @@ def make_tool_icon(name: str) -> QIcon:
         p.setBrush(Qt.GlobalColor.transparent)
         p.setPen(Qt.PenStyle.NoPen)
         p.drawEllipse(QPointF(cx, cy), 3.3, 3.3)
+    elif name == "undo":
+        # Mũi tên cong quay lại bên trái (Undo)
+        p.setPen(QPen(ink, 2.0, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+        p.drawArc(QRectF(6, 7, 13, 12), 0 * 16, 155 * 16)
+        p.drawLine(QPointF(7, 9), QPointF(4, 12))
+        p.drawLine(QPointF(7, 9), QPointF(11, 10))
+        p.setBrush(ink)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.drawPolygon(QPolygonF([QPointF(4.2, 11.2), QPointF(9.5, 6.2), QPointF(10.5, 11.8)]))
+    elif name == "redo":
+        # Mũi tên cong tiến tới bên phải (Redo)
+        p.setPen(QPen(ink, 2.0, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+        p.drawArc(QRectF(5, 7, 13, 12), 25 * 16, 155 * 16)
+        p.setBrush(ink)
+        p.setPen(Qt.PenStyle.NoPen)
+        p.drawPolygon(QPolygonF([QPointF(19.8, 11.2), QPointF(14.5, 6.2), QPointF(13.5, 11.8)]))
+    elif name == "delete":
+        # Dấu X xoá đối tượng đang chọn
+        p.setPen(QPen(QColor("#B83232"), 2.1, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+        p.drawLine(QPointF(6.5, 6.5), QPointF(17.5, 17.5))
+        p.drawLine(QPointF(17.5, 6.5), QPointF(6.5, 17.5))
+    elif name == "clear":
+        # Thùng rác dọn sạch bảng vẽ (Clear Canvas)
+        p.setPen(QPen(ink, 1.7, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap, Qt.PenJoinStyle.RoundJoin))
+        p.drawLine(QPointF(5, 7), QPointF(19, 7))
+        p.drawRect(QRectF(9, 4.2, 6, 2.8))
+        p.drawPolygon(QPolygonF([QPointF(6.8, 7), QPointF(8.0, 19.5), QPointF(16.0, 19.5), QPointF(17.2, 7)]))
+        p.drawLine(QPointF(10.2, 10.2), QPointF(10.6, 16.5))
+        p.drawLine(QPointF(13.8, 10.2), QPointF(13.4, 16.5))
+    elif name == "grid":
+        # Lưới 3x3 (Toggle Grid)
+        p.setPen(QPen(ink, 1.5))
+        for c in (6, 12, 18):
+            p.drawLine(QPointF(c, 4.5), QPointF(c, 19.5))
+            p.drawLine(QPointF(4.5, c), QPointF(19.5, c))
 
     p.end()
     return QIcon(pm)
