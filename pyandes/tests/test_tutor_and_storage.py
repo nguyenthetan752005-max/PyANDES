@@ -81,11 +81,29 @@ def test_tutor_instant_entry_evaluation_and_hints():
     resp = tutor.evaluate_entry(bad_vec, WorkspaceSnapshot(vectors=[bad_vec]))
     assert resp.entry_updates[0].status == EntryStatus.INCORRECT
 
-    # Gợi ý tăng dần 3 mức
+    # Gợi ý tăng dần 3 mức và dừng sạch khi đã hết gợi ý (không spam, không trừ thêm điểm)
     h1 = tutor.request_hint(WorkspaceSnapshot())
     h2 = tutor.request_hint(WorkspaceSnapshot())
     h3 = tutor.request_hint(WorkspaceSnapshot())
     assert h1.level == 1 and h2.level == 2 and h3.level == 3
+    assert not h1.exhausted and not h2.exhausted and not h3.exhausted
+    assert tutor.hints_used() == 3
+
+    skills_before = tutor.current_skills()
+    h4 = tutor.request_hint(WorkspaceSnapshot())
+    assert h4.exhausted is True
+    assert h4.level == 3 and h4.max_level == 3
+    assert tutor.hints_used() == 3
+    assert tutor.current_skills() == skills_before
+
+    # Khi bài đã giải đúng hoàn toàn -> báo đã hoàn thành, không cấp thêm gợi ý
+    solved_snap = WorkspaceSnapshot(
+        vectors=[VectorEntry("v1", "F", 100.0, 0.0)],
+        equations=[EquationEntry("eq1", 1, "F = m * a")],
+        answer_text="5",
+    )
+    h_done = tutor.request_hint(solved_snap)
+    assert h_done.exhausted is True
     assert tutor.hints_used() == 3
 
 
@@ -97,4 +115,46 @@ def test_history_repository_sqlite(tmp_path: Path):
     assert recs[0].solved is True
     assert "fma" in hist.solved_problem_ids()
     assert hist.topic_averages()["Động lực học"] == 1.0
+
+
+def test_duplicate_check_workspace_guard_prevents_spam_and_fake_attempts():
+    repo = ProblemRepository()
+    tutor = LocalTutorService(repo)
+    tutor.open_problem("fma")
+
+    snap = WorkspaceSnapshot(
+        vectors=[VectorEntry("v1", "F", 100.0, 0.0)],
+        equations=[EquationEntry("eq1", 1, "F = m * a")],
+        answer_text="20",  # sai
+    )
+    # Lần 1: chấm bình thường
+    r1 = tutor.check_workspace(snap)
+    assert not r1.duplicate_submission
+    assert tutor.attempts_count() == 1
+    assert len(r1.messages) == 1
+    skills_after_1 = tutor.current_skills()
+
+    # Lần 2 cùng đầu vào: báo 1 thông báo nhẹ, không tăng attempts, không trừ thêm kỹ năng
+    r2 = tutor.check_workspace(snap)
+    assert r2.duplicate_submission is True
+    assert tutor.attempts_count() == 1
+    assert tutor.current_skills() == skills_after_1
+    assert len(r2.messages) == 1 and r2.messages[0].kind == "info"
+
+    # Lần 3+ cùng đầu vào: không in thêm dòng log nào nữa
+    r3 = tutor.check_workspace(snap)
+    assert r3.duplicate_submission is True
+    assert tutor.attempts_count() == 1
+    assert r3.messages == []
+
+    # Khi sinh viên sửa đáp án -> chấm lại bình thường
+    snap_fixed = WorkspaceSnapshot(
+        vectors=[VectorEntry("v1", "F", 100.0, 0.0)],
+        equations=[EquationEntry("eq1", 1, "F = m * a")],
+        answer_text="5",
+    )
+    r4 = tutor.check_workspace(snap_fixed)
+    assert not r4.duplicate_submission
+    assert r4.solved is True
+    assert tutor.attempts_count() == 2
 
