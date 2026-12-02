@@ -1,16 +1,23 @@
 # -*- coding: utf-8 -*-
-"""ExpertTutorService — Gia sư dựa trên Hệ chuyên gia CLIPSpy + Đại số ký hiệu SymPy.
+"""ExpertTutorService — Gia sư Hệ chuyên gia CLIPSpy + Đại số SymPy + Thứ nguyên SI.
 
-Cài đặt cùng hợp đồng `ITutorService` với `LocalTutorService`, nên cắm trực tiếp vào
-`MainWindow` mà không phải sửa một dòng giao diện nào.
+Kế thừa độc lập từ `BaseTutorService` (ngang hàng với `LocalTutorService`),
+cài đặt chuẩn `ITutorService` & `IInspectableTutor` và dùng 100% chuỗi i18n qua `tr(...)`.
 """
 from __future__ import annotations
 
-from typing import Dict, List, Optional
+from pathlib import Path
+from typing import List, Optional
 
-from ..core.i18n import i18n, tr
-from ..core.protocol import AnyEntry, EntryUpdate, FeedbackMessage, HintResponse, TutorResponse
-from ..core.units import parse_quantity_answer
+from ..core.i18n import tr
+from ..core.protocol import (
+    AnyEntry,
+    EntryUpdate,
+    EquationCheckSummary,
+    FeedbackMessage,
+    HintResponse,
+    TutorResponse,
+)
 from ..core.schemas import (
     AxesEntry,
     EntryStatus,
@@ -21,17 +28,17 @@ from ..core.schemas import (
     VectorSpec,
     WorkspaceSnapshot,
     norm_label,
-    parse_number,
     vector_matches_spec,
 )
+from ..core.units import parse_quantity_answer
 from ..engine.algebra import AlgebraCheckResult, check_student_equation
 from ..engine.inference import ClipsInferenceEngine
 from ..engine.solution_graph import SolutionGraph
 from ..storage.problem_repo import ProblemRepository
-from .service import LocalTutorService
+from .base import BaseTutorService
 
 
-class ExpertTutorService(LocalTutorService):
+class ExpertTutorService(BaseTutorService):
     """Bộ gia sư thông minh kết hợp CLIPSpy (suy luận luật) + SymPy (đại số ký hiệu)."""
 
     def __init__(
@@ -53,8 +60,21 @@ class ExpertTutorService(LocalTutorService):
         super().reload_problems()
         self._rebuild_solution_graph()
 
+    # -- IInspectableTutor (DIP/ISP) -------------------------------------
+
     def solution_graph(self) -> Optional[SolutionGraph]:
         return self._graph
+
+    def kb_rule_files(self) -> List[Path]:
+        return self.engine.rule_files()
+
+    def inspect_equation(self, raw_expr: str) -> EquationCheckSummary:
+        res = self._check_equation_symbolic(raw_expr)
+        return EquationCheckSummary(
+            valid=res.valid,
+            reason=res.reason,
+            error_kind=res.error_kind or "",
+        )
 
     def _rebuild_solution_graph(self) -> None:
         try:
@@ -62,7 +82,7 @@ class ExpertTutorService(LocalTutorService):
         except Exception:
             self._graph = None
 
-    # -- Helper lấy đặc tả hợp nhất giữa SolutionGraph (CLIPSpy) và JSON --
+    # -- Hợp nhất đặc tả giữa SolutionGraph (CLIPSpy) và JSON ------------
 
     def _effective_vector_specs(self) -> List[VectorSpec]:
         specs: List[VectorSpec] = []
@@ -99,14 +119,10 @@ class ExpertTutorService(LocalTutorService):
                 target_unit=self._problem.unit,
             )
         # Fallback cho bài tập tùy chỉnh chưa có luật trong KB
-        ok = self._equation_matches(raw_text, self._problem)
+        ok = self._equation_matches_patterns(raw_text, self._problem)
         return AlgebraCheckResult(
             valid=ok,
-            reason=(
-                "Phương trình khớp với mẫu bài tập."
-                if ok
-                else "Phương trình chưa đúng với mô hình bài toán."
-            ),
+            reason=tr("tutor.eq_valid_pattern" if ok else "tutor.eq_invalid_pattern"),
             error_kind=None if ok else "wrong",
         )
 
@@ -118,11 +134,11 @@ class ExpertTutorService(LocalTutorService):
             if norm_label(vec.label) == norm_label(spec.label):
                 if vector_matches_spec(vec, spec):
                     return True, tr("tutor.vec_ok", label=vec.label)
-                dir_hint = self._direction_vi(spec.direction, spec.angle_deg)
+                dir_hint = self._direction_text(spec.direction, spec.angle_deg)
                 return False, tr("tutor.vec_bad_dir", label=vec.label, dir=dir_hint)
         return False, tr("tutor.vec_unknown_name", label=vec.label)
 
-    # -- Ghi đè chấm tức thời (Instant mode) -----------------------------
+    # -- Chấm tức thời 1 entry (Instant mode) ----------------------------
 
     def evaluate_entry(
         self, entry: AnyEntry, snapshot: WorkspaceSnapshot
@@ -142,7 +158,7 @@ class ExpertTutorService(LocalTutorService):
                 )
             )
             messages.append(FeedbackMessage(msg, "correct" if ok else "error"))
-            self.student.record("Biểu diễn lực/vectơ", ok)
+            self.student.record(tr("tutor.skill.vectors"), ok)
             if not ok:
                 failed_step = "vectors"
 
@@ -156,7 +172,7 @@ class ExpertTutorService(LocalTutorService):
                         EntryUpdate(entry.entry_id, EntryStatus.INCORRECT, bug.message)
                     )
                     messages.append(FeedbackMessage(bug.message, "error"))
-                    self.student.record("Lập phương trình", False)
+                    self.student.record(tr("tutor.skill.equation"), False)
                     failed_step = "equation"
                 else:
                     res = self._check_equation_symbolic(entry.raw_text)
@@ -212,7 +228,7 @@ class ExpertTutorService(LocalTutorService):
             skills=self.student.snapshot(),
         )
 
-    # -- Ghi đè chấm tổng thể (Manual Check — mặc định) ------------------
+    # -- Chấm tổng thể (Template Method gọi `_evaluate_workspace`) -------
 
     def _evaluate_workspace(self, snapshot: WorkspaceSnapshot) -> TutorResponse:
         prob = self._problem
@@ -220,7 +236,6 @@ class ExpertTutorService(LocalTutorService):
         updates: List[EntryUpdate] = []
         messages: List[FeedbackMessage] = []
 
-        # 1) Chấm từng vectơ theo SolutionGraph (CLIPSpy)
         for vec in snapshot.vectors:
             ok, tip = self._check_single_vector_expert(vec)
             updates.append(
@@ -231,7 +246,6 @@ class ExpertTutorService(LocalTutorService):
                 )
             )
 
-        # 2) Chấm từng phương trình bằng SymPy
         eq_results: List[tuple[EquationEntry, AlgebraCheckResult]] = []
         for eq in snapshot.equations:
             if not eq.raw_text.strip():
@@ -255,7 +269,6 @@ class ExpertTutorService(LocalTutorService):
             elif var.symbol.strip():
                 updates.append(EntryUpdate(var.entry_id, EntryStatus.CORRECT))
 
-        # 3) Ưu tiên Buggy Rules khai báo trong bài
         bug = self._find_buggy_rule(snapshot, prob)
         if bug is not None:
             self._last_failed_step = bug.step_key
@@ -272,14 +285,13 @@ class ExpertTutorService(LocalTutorService):
                 skills=self.student.snapshot(),
             )
 
-        # 4) Kiểm tra vectơ bắt buộc từ CLIPSpy + JSON
         req_vecs = [s for s in self._effective_vector_specs() if not s.optional]
         for spec in req_vecs:
             if not any(vector_matches_spec(v, spec) for v in snapshot.vectors):
                 self._last_failed_step = "vectors"
                 self._record_step_skill("vectors", False)
                 score, _ = self._compute_expert_score(snapshot)
-                dir_hint = self._direction_vi(spec.direction, spec.angle_deg)
+                dir_hint = self._direction_text(spec.direction, spec.angle_deg)
                 messages.append(
                     FeedbackMessage(
                         tr("tutor.vec_missing", label=spec.label, dir=dir_hint),
@@ -297,7 +309,6 @@ class ExpertTutorService(LocalTutorService):
         if req_vecs:
             self._record_step_skill("vectors", True)
 
-        # 5) Kiểm tra phương trình qua SymPy + phản hồi chẩn đoán lỗi đại số
         has_eq_req = bool(
             (self._graph and self._graph.has_inferred_solution)
             or prob.equation_patterns
@@ -321,7 +332,6 @@ class ExpertTutorService(LocalTutorService):
                 self._last_failed_step = "equation"
                 self._record_step_skill("equation", False)
                 score, _ = self._compute_expert_score(snapshot)
-                # Lấy chẩn đoán cụ thể nhất (thứ nguyên / lượng giác / dấu / cú pháp)
                 diag = next(
                     (
                         r.reason
@@ -350,7 +360,6 @@ class ExpertTutorService(LocalTutorService):
                 )
             self._record_step_skill("equation", True)
 
-        # 6) Kiểm tra đáp số kèm quy đổi & kiểm tra thứ nguyên đơn vị
         expected_ans = self._effective_answer()
         qty_res = parse_quantity_answer(snapshot.answer_text, prob.unit)
         if not qty_res.ok or qty_res.value_in_expected_unit is None:
@@ -416,7 +425,7 @@ class ExpertTutorService(LocalTutorService):
             skills=self.student.snapshot(),
         )
 
-    # -- Gợi ý theo SolutionGraph (CLIPSpy) ------------------------------
+    # -- Gợi ý theo SolutionGraph (tự dịch VI/EN qua i18n keys) ----------
 
     def _detect_next_step(
         self, snapshot: WorkspaceSnapshot, prob: ProblemData
@@ -454,28 +463,20 @@ class ExpertTutorService(LocalTutorService):
                 text=tr("tutor.hint_already_solved"),
                 exhausted=True,
             )
-        # Nếu đang ở ngôn ngữ không phải 'vi' (vd 'en') và đề bài có bản dịch steps,
-        # ưu tiên lấy gợi ý đã dịch đúng ngôn ngữ hiện tại.
-        if i18n.language() != "vi" and self._problem.i18n.get(i18n.language(), {}).get("steps"):
-            return super().request_hint(snapshot)
         if self._graph and self._graph.has_inferred_solution:
-            # Ưu tiên gợi ý từ các nút chưa hoàn thành trên SolutionGraph
             req_vecs = [vn for vn in self._graph.vectors if not vn.spec.optional]
             for vn in req_vecs:
                 if not any(vector_matches_spec(v, vn.spec) for v in snapshot.vectors):
                     if vn.hints:
                         return self._deliver_hint(
-                            f"kb_vec_{vn.spec.label}", f"Vectơ {vn.spec.label}", vn.hints
+                            f"kb_vec_{vn.spec.label}",
+                            tr("tutor.hint_vec_title", label=vn.spec.label),
+                            vn.hints,
                         )
             non_empty = [e for e in snapshot.equations if e.raw_text.strip()]
             if not any(self._check_equation_symbolic(e.raw_text).valid for e in non_empty):
-                # Lấy phương trình chính (nút cuối chứa biến mục tiêu)
                 eq_node = next(
-                    (
-                        en
-                        for en in reversed(self._graph.equations)
-                        if en.hints
-                    ),
+                    (en for en in reversed(self._graph.equations) if en.hints),
                     None,
                 )
                 if eq_node is not None:
@@ -524,4 +525,3 @@ class ExpertTutorService(LocalTutorService):
         if total == 0:
             return 0, False
         return int(round(100.0 * passed / total)), passed == total
-

@@ -1,15 +1,17 @@
 # -*- coding: utf-8 -*-
-"""Hợp đồng giao tiếp chuẩn hóa giữa UI Workbench và Tutor Engine.
+"""Hợp đồng giao tiếp chuẩn hóa giữa UI Workbench và Tutor Engine (DIP + ISP).
 
-Lấy cảm hứng từ `web-UI/andes/andes3.smd` của Andes gốc:
-UI chỉ gọi qua `ITutorService`, nhận về danh sách `EntryUpdate`,
-`FeedbackMessage` và `score_percent`. Nhờ đó có thể thay `LocalTutorService`
-bằng `ExpertTutorService` (CLIPSpy + SymPy) mà không sửa tầng giao diện.
+Lấy cảm hứng từ `Help/API.cl` và `web-UI/andes/andes3.smd` của Andes gốc:
+- `ITutorService`: giao thức lõi cho làm bài, chấm điểm và xin gợi ý.
+- `IInspectableTutor`: giao thức tách riêng (ISP) cho công cụ soi vết suy diễn KB
+  và thử nghiệm phương trình (`ExpertTraceDialog`), giúp UI không bao giờ phải
+  `getattr` xuyên lớp hay import trực tiếp `pyandes.engine`.
 """
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import Dict, List, Optional, Protocol, Union
+from pathlib import Path
+from typing import Any, Dict, List, Optional, Protocol, Union, runtime_checkable
 
 from .schemas import (
     AxesEntry,
@@ -68,6 +70,15 @@ class HintResponse:
 
 
 @dataclass
+class EquationCheckSummary:
+    """Kết quả tóm tắt kiểm thử 1 biểu thức phương trình qua tầng Tutor (DIP)."""
+
+    valid: bool
+    reason: str
+    error_kind: str = ""
+
+
+@dataclass
 class HistoryRecord:
     record_id: Optional[int]
     problem_id: str
@@ -96,3 +107,11 @@ class ITutorService(Protocol):
     def hints_used(self) -> int: ...
     def attempts_count(self) -> int: ...
 
+
+@runtime_checkable
+class IInspectableTutor(Protocol):
+    """Giao thức phụ (ISP) cung cấp thông tin soi vết KB và kiểm thử biểu thức cho UI."""
+
+    def solution_graph(self) -> Optional[Any]: ...
+    def kb_rule_files(self) -> List[Path]: ...
+    def inspect_equation(self, raw_expr: str) -> EquationCheckSummary: ...
