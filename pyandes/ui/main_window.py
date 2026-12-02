@@ -27,7 +27,7 @@ from PyQt6.QtWidgets import (
 
 from ..core.catalog import rows_for
 from ..core.i18n import i18n, tr
-from ..core.protocol import FeedbackMessage, ITutorService, TutorResponse
+from ..core.protocol import FeedbackMessage, IInspectableTutor, ITutorService, TutorResponse
 from ..core.schemas import CheckMode, ProblemData, WorkspaceSnapshot
 from ..storage.history_repo import HistoryRepository
 from ..storage.problem_repo import ProblemRepository
@@ -731,18 +731,12 @@ class MainWindow(QMainWindow):
         dlg.exec()
 
     def _open_kb_trace(self) -> None:
-        graph = (
-            self.tutor.solution_graph()
-            if hasattr(self.tutor, "solution_graph")
-            else None
-        )
-        kb_rules = (
-            getattr(getattr(self.tutor, "engine", None), "rules_file", None)
+        inspectable = (
+            self.tutor if isinstance(self.tutor, IInspectableTutor) else None
         )
         ExpertTraceDialog(
             problem=self._problem,
-            graph=graph,
-            kb_rules_path=kb_rules,
+            tutor=inspectable,
             parent=self,
         ).exec()
 
