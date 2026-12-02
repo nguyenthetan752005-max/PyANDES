@@ -1,0 +1,122 @@
+# Bảng Ánh xạ Kiến trúc: Andes Physics Tutor (Gốc) → PyANDES
+
+Tài liệu này mô tả chi tiết cách các thành phần, mô-đun và cơ chế hoạt động của **Andes Physics Tutor** gốc (VanLehn et al., nguồn tham chiếu tại `bvds/andes`) được ánh xạ và tái thiết kế sang **PyANDES** (Python + PyQt6 + CLIPSpy + SymPy).
+
+---
+
+## 1. So sánh kiến trúc tổng thể
+
+```mermaid
+flowchart LR
+    subgraph ANDES["Andes gốc (Lisp + C++ + Web/MySQL)"]
+        A1["web-UI (Dojo/HTML/CSS)<br/>hoặc Desktop fbd-tcp.exe"]
+        A2["JSON-RPC / andes3.smd<br/>(Help/API.cl)"]
+        A3["Help System (SBCL Lisp)<br/>IEA.cl · grade.cl · NextStepHelp.cl"]
+        A4["KB/*.cl + Knowledge/*.cl<br/>SGG/GraphGenerator.cl"]
+        A5["Algebra/src (C++ Solver)"]
+        A6["MySQL (LogProcessing)"]
+        A1 <--> A2 <--> A3
+        A3 <--> A4
+        A3 <--> A5
+        A3 <--> A6
+    end
+
+    subgraph PYANDES["PyANDES (Python 3 + PyQt6 + CLIPSpy + SymPy)"]
+        P1["ui/ (PyQt6 Workbench)<br/>MainWindow · Canvas · Panels · Dialogs"]
+        P2["core/protocol.py<br/>ITutorService · TutorResponse"]
+        P3["tutor/ (Tutor Layer)<br/>LocalTutorService · ExpertTutorService"]
+        P4["kb/*.clp + engine/inference.py<br/>CLIPSpy → SolutionGraph"]
+        P5["engine/algebra.py + core/units.py<br/>SymPy + Phân tích thứ nguyên SI"]
+        P6["storage/ (JSON + SQLite)"]
+        P1 <--> P2 <--> P3
+        P3 <--> P4
+        P3 <--> P5
+        P3 <--> P6
+    end
+```
+
+---
+
+## 2. Ánh xạ công nghệ nền tảng
+
+| Lớp hệ thống | Andes gốc (`bvds/andes`) | PyANDES (`pyandes/`) | Lý do chuyển đổi |
+|---|---|---|---|
+| Ngôn ngữ lõi | Common Lisp (SBCL / Allegro CL) | **Python 3.12+** | Dễ triển khai, bảo trì, hệ sinh thái khoa học phong phú |
+| Giao diện người dùng | Dojo 1.12 (`web-UI/`) hoặc MFC 32-bit (`fbd-tcp.exe`) | **PyQt6** (`Fusion` style) | Ứng dụng desktop đa nền tảng, vẽ FBD mượt, không cần Apache/browser |
+| Máy suy diễn luật | Bộ suy diễn Lisp tùy biến (`SGG/` + `KB/*.cl`) | **CLIPSpy** (`kb/*.clp` + `engine/inference.py`) | Chuẩn hệ chuyên gia luật IF–THEN tốc độ cao (thuật toán Rete) |
+| Bộ giải đại số | Bộ giải C++ biên dịch rời (`Algebra/src/solver-program`) | **SymPy** (`engine/algebra.py`) | Tương đương đại số ký hiệu trong cùng tiến trình, chẩn đoán lỗi dấu/lượng giác |
+| Đơn vị & Thứ nguyên | `KB/Physics-Funcs.cl`, `Help/parse-andes.cl` | **`core/units.py`** | Phân tích thứ nguyên $[M, L, T]$ trên AST SymPy & quy đổi đơn vị SI |
+| Định dạng đề bài | `.prb` nhị phân/Lisp đóng (repo `problems/` bản quyền) | **JSON mở song ngữ** (`data/problems/*.json`) | Dễ đọc, dễ mở rộng, giảng viên tự biên soạn ngay trong app |
+| Lưu trữ lịch sử | MySQL + PHP (`Help/database.cl`, `LogProcessing/`) | **SQLite cục bộ** (`storage/history_repo.py`) | Không cần cài server CSDL rời, tự chứa 1 file `.db` |
+| Giao tiếp UI ↔ Tutor | JSON-RPC qua HTTP (`web-UI/andes/andes3.smd`) | **Giao thức nội bộ `ITutorService`** (`core/protocol.py`) | Tách rời UI khỏi engine; hoán đổi `LocalTutorService` ↔ `ExpertTutorService` không sửa UI |
+
+---
+
+## 3. Ánh xạ chi tiết từng mô-đun & tệp nguồn
+
+### 3.1. Cơ sở tri thức & Biểu diễn bài toán (`KB/`, `Knowledge/`)
+
+| Thành phần Andes gốc | Tệp / Lớp tương ứng trong PyANDES | Vai trò & ghi chú ánh xạ |
+|---|---|---|
+| `KB/Ontology.cl`, `Knowledge/Ontology.cl`, `Knowledge/qvar.cl`, `Knowledge/nlg.cl` | [`pyandes/kb/templates.clp`](../pyandes/kb/templates.clp), [`pyandes/core/schemas.py`](../pyandes/core/schemas.py), [`pyandes/data/i18n/`](../pyandes/data/i18n/) | Định nghĩa cấu trúc sự kiện (`deftemplate`) thuần ký hiệu tiếng Anh + mã khóa i18n; tách hoàn toàn văn bản hiển thị ra `vi.json`/`en.json` giống cách Andes tách `nlg.cl`. |
+| `KB/dynamics.cl`, `KB/kinematics.cl`, `KB/vectors.cl`, `KB/problem-solving.cl` | [`pyandes/kb/mechanics.clp`](../pyandes/kb/mechanics.clp) *(tự động nạp mọi `kb/*.clp`)* | Các luật sản xuất IF–THEN 100% thuần tiếng Anh + khóa i18n; thêm tệp luật chuyên đề mới (`work_energy.clp`, `optics.clp`…) tự chạy ngay không sửa code Python (OCP). |
+| `KB/principles.cl`, `KB/quantities.cl`, `KB/constants.cl` | [`pyandes/core/catalog.py`](../pyandes/core/catalog.py) | Danh mục tra cứu Nguyên lý/Định luật, Đại lượng, Đơn vị và Hằng số Vật lý song ngữ (hiển thị trong menu **Vật lý**). |
+| `KB/Physics-Funcs.cl` | [`pyandes/core/units.py`](../pyandes/core/units.py) | Biểu diễn thứ nguyên cơ bản $[M, L, T]$, bảng đơn vị SI và bộ quy đổi đơn vị cơ học. |
+| `KB/errors.cl`, `Knowledge/ErrorClass.cl` | `BuggyRuleSpec` trong [`pyandes/core/schemas.py`](../pyandes/core/schemas.py), chẩn đoán tự động trong [`pyandes/engine/algebra.py`](../pyandes/engine/algebra.py) & [`pyandes/core/units.py`](../pyandes/core/units.py) | Kết hợp lỗi đặc thù khai báo trong JSON (`use_cos`, `weight_up`…) với bộ tự bắt lỗi tổng quát (nhầm `sin`↔`cos`, ngược dấu `+`/`−`, sai thứ nguyên hai vế/cộng trừ/lượng giác). |
+| `Knowledge/Problem.cl`, `KB/makeprob.cl`, `solutions/*.prb` | [`pyandes/storage/problem_repo.py`](../pyandes/storage/problem_repo.py), [`pyandes/data/problems/`](../pyandes/data/problems/) | Nạp, kiểm tra hợp lệ và lưu bài tập JSON (`fma.json`, `incline.json`, `vec1ay.json`, `newton_friction.json`) kèm bản dịch `"i18n"`. |
+| `Knowledge/BubbleGraph.cl`, `Knowledge/Solution.cl`, `Help/SolutionGraph.cl` | [`pyandes/engine/solution_graph.py`](../pyandes/engine/solution_graph.py) | `SolutionGraph` chứa `VectorNode`, `EquationNode`, `RuleTrace`, `input_facts`, `symbolic_solutions` và `derived_answer`. |
+
+### 3.2. Bộ suy diễn & Đại số ký hiệu (`SGG/`, `Algebra/`)
+
+| Thành phần Andes gốc | Tệp / Lớp tương ứng trong PyANDES | Vai trò & ghi chú ánh xạ |
+|---|---|---|
+| `SGG/GraphGenerator.cl`, `SGG/ProblemSolver.cl`, `SGG/Exec.cl`, `SGG/Qsolver.cl` | [`pyandes/engine/inference.py`](../pyandes/engine/inference.py) (`ClipsInferenceEngine`) | Nạp bài toán thành các `fact` CLIPS, chạy suy diễn tiến (`env.run()`), ghi vết luật đã kích hoạt và dùng SymPy giải hệ phương trình để dựng `SolutionGraph`. |
+| `Algebra/src/*` (`solver-program` / `libSolver.so`), `Help/algebra.cl`, `Help/interpret-equation.cl`, `Help/physics-algebra-rules.cl`, `Help/parse-andes.cl` | [`pyandes/engine/algebra.py`](../pyandes/engine/algebra.py) (`check_student_equation`, `solve_equation_system`) | Phân tích biểu thức phương trình sinh viên nhập, kiểm tra tương đương đại số ký hiệu & kiểm tra gộp nhiều bước (ví dụ `a = (F - mu*m*g)/m`), kiểm tra thứ nguyên và phân loại lỗi. |
+
+### 3.3. Hệ thống Gia sư & Mô hình người học (`Help/`, `HelpStructs/`)
+
+| Thành phần Andes gốc | Tệp / Lớp tương ứng trong PyANDES | Vai trò & ghi chú ánh xạ |
+|---|---|---|
+| `Help/API.cl`, `Help/Entry-API.cl`, `Help/Commands.cl`, `web-UI/andes/andes3.smd` | [`pyandes/core/protocol.py`](../pyandes/core/protocol.py) (`ITutorService`, `IInspectableTutor`, `TutorResponse`, `HintResponse`) | Hợp đồng chuẩn giữa giao diện và bộ gia sư (DIP + ISP). UI không bao giờ import trực tiếp `pyandes/engine/`. |
+| `Help/IEA.cl`, `Help/grade.cl`, `Help/whatswrong.cl`, `Help/State.cl`, `Help/sessions.cl` | [`pyandes/tutor/base.py`](../pyandes/tutor/base.py) (`BaseTutorService`), [`service.py`](../pyandes/tutor/service.py) (`LocalTutorService`), [`expert_service.py`](../pyandes/tutor/expert_service.py) (`ExpertTutorService`) | `LocalTutorService` và `ExpertTutorService` kế thừa ngang hàng từ `BaseTutorService` (LSP), dùng chung Template Method chống chấm trùng & giới hạn gợi ý. |
+| `Help/NextStepHelp.cl`, `Help/HelpMessages.cl` | `BaseTutorService._deliver_hint()`, `ExpertTutorService.request_hint()` | Hệ thống gợi ý tăng dần 3 mức (định hướng nguyên lý → công thức → hướng dẫn cụ thể), có cờ `exhausted` để dừng sạch khi hết gợi ý. |
+| `Help/model.cl` | `StudentModel` trong [`pyandes/tutor/base.py`](../pyandes/tutor/base.py) | Theo dõi mức độ nắm vững kỹ năng (Skill Mastery) theo từng kỹ năng thành phần của bài tập. |
+
+### 3.4. Giao diện Workbench (`web-UI/` & Desktop Workbench)
+
+| Thành phần Andes gốc | Tệp / Lớp tương ứng trong PyANDES | Vai trò & ghi chú ánh xạ |
+|---|---|---|
+| `web-UI/index.html`, `web-UI/andes/main.js`, `web-UI/andes/menu.js`, `web-UI/css/andes.css` | [`pyandes/ui/main_window.py`](../pyandes/ui/main_window.py), [`pyandes/ui/theme.py`](../pyandes/ui/theme.py), [`pyandes/ui/icons.py`](../pyandes/ui/icons.py) | Cửa sổ chính Workbench, menu `Bài toán / Vật lý / Trợ giúp`, thanh công cụ vẽ dọc bên trái, bảng màu & QSS phong cách Andes cổ điển rõ nét. |
+| `web-UI/andes/drawing.js`, `web-UI/andes/Combo.js`, `web-UI/andes/defaults.js` (`zAxis`) | Gói [`pyandes/ui/canvas/`](../pyandes/ui/canvas/) (`base.py`, `physics_items.py`, `diagram_items.py`, `view.py`), [`commands.py`](../pyandes/ui/commands.py), [`zoom_bar.py`](../pyandes/ui/zoom_bar.py) | Bảng vẽ FBD tách mô-đun theo SRP (`VectorItem`, `AxesItem`, hình minh họa đổi kích thước trực tiếp), vectơ trục $z$ (`⊙`/`⊗`), Undo/Redo và thanh Zoom nổi. |
+| `web-UI/andes/help.js`, `web-UI/andes/variablename.js` | [`pyandes/ui/panels.py`](../pyandes/ui/panels.py) (`EquationPanel`, `VariablePanel`, `SkillPanel`, `TutorPanel`) | Cột phải 2 tầng gọn thoáng: cụm Tab (`Phương trình` \| `Biến số` \| `Kỹ năng`) ở trên và khung `Gia sư PyAndes` + ô đáp số ở dưới. |
+| `web-UI/andes/options.js`, `web-UI/andes/PreferenceRegistry.js`, `web-UI/andes/principles.js` | Gói [`pyandes/ui/dialogs/`](../pyandes/ui/dialogs/) (`options.py`, `properties.py`, `catalog.py`, `problem_browser.py`, `problem_author.py`, `history.py`, `expert_trace.py`), [`settings_repo.py`](../pyandes/storage/settings_repo.py) | 8 hộp thoại tách riêng từng tệp theo SRP, giao tiếp soi vết KB thuần qua `IInspectableTutor`. |
+| `web-UI/andes/timer.js` | `QTimer` trong [`pyandes/ui/main_window.py`](../pyandes/ui/main_window.py) | Đồng hồ đếm thời gian làm bài hiển thị trên thanh trên và lưu vào lịch sử SQLite. |
+
+### 3.5. Lưu trữ & Nhật ký học tập (`LogProcessing/`, `Help/database.cl`)
+
+| Thành phần Andes gốc | Tệp / Lớp tương ứng trong PyANDES | Vai trò & ghi chú ánh xạ |
+|---|---|---|
+| `Help/database.cl`, `LogProcessing/database/*.sql` | [`pyandes/storage/history_repo.py`](../pyandes/storage/history_repo.py) | Lưu lịch sử làm bài (`problem_id`, thời gian, điểm `%`, trạng thái hoàn thành, số gợi ý, số lần kiểm tra) và thống kê theo chủ đề bằng SQLite. |
+
+---
+
+## 4. Điểm cải tiến & mở rộng riêng của PyANDES
+
+So với Andes gốc, PyANDES bổ sung các cải tiến thiết thực cho giảng dạy và nghiên cứu:
+
+1. **Hai chế độ chấm linh hoạt:** Mặc định chấm khi bấm **Kiểm tra (Thủ công)** để sinh viên tự tư duy trọn vẹn bài toán; vẫn cho phép bật lại **Chấm tức thời từng bước** (chuẩn Andes gốc) trong Cài đặt.
+2. **Đa ngôn ngữ Việt – Anh tức thời (hot-switch):** Toàn bộ UI, đề bài JSON, phản hồi gia sư và nút chuẩn Qt (`ui/qt_translator.py`) đổi ngôn ngữ ngay lập tức không cần khởi động lại.
+3. **Trình soi vết suy diễn hệ chuyên gia (`ExpertTraceDialog`):** Cho phép giảng viên/sinh viên kiểm chứng trực tiếp sự kiện đầu vào, luật CLIPSpy kích hoạt, hệ phương trình chuẩn và thử nghiệm biểu thức SymPy ngay trong ứng dụng.
+4. **Trình biên soạn bài tập JSON tích hợp (`ProblemAuthorDialog`):** Khắc phục hạn chế đóng/bản quyền của kho `problems/` trong Andes gốc.
+5. **Trải nghiệm vẽ hiện đại & chống spam:** Đổi kích thước trực tiếp mọi đối tượng trên Canvas (có Undo/Redo), hệ trục $Oxy$ chữ `+` có chốt xoay **`↻`** tách ngoài, nhãn vectơ kéo tự do có nền mờ, giới hạn gợi ý (`exhausted`) và chống chấm trùng đầu vào (`duplicate_submission`).
+
+---
+
+## 5. Thành phần của Andes gốc chưa ánh xạ (Hướng phát triển)
+
+| Thành phần Andes gốc | Trạng thái tại PyANDES | Hướng mở rộng dự kiến |
+|---|---|---|
+| Mạng Bayes đánh giá xác suất nắm kiến thức (`Help/fade.cl` / Bayesian Network) | Chưa triển khai đầy đủ (hiện dùng `StudentModel` thống kê) | Tích hợp mô hình BKT / Bayesian Network bằng Python (`pgmpy` hoặc cài đặt gọn) |
+| Các miền Vật lý nâng cao (`KB/circuits.cl`, `KB/electromagnetism.cl`, `KB/optics.cl`, `KB/work-energy.cl`, `KB/momentum-impulse.cl`, `KB/waves.cl`, `KB/fluids.cl`) | Hiện tập trung miền **Cơ học** (`kb/mechanics.clp`) | Bổ sung từng tệp luật `.clp` độc lập theo từng chuyên đề mà không phải sửa UI |
+| Hệ thống đa người dùng / tích hợp LMS (`help-server/`, `lon-capa/`, `dashboard/`) | Ứng dụng desktop đơn người dùng cục bộ | Có thể bọc `ExpertTutorService` sau FastAPI/WebSocket nhờ đã tách chuẩn `ITutorService` |
+

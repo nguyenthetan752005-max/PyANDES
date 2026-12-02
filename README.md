@@ -39,24 +39,45 @@ python -m pyandes.main
 python -m pytest pyandes/tests -v
 ```
 
-*(Hiện có **22 test tự động** kiểm chứng suy diễn CLIPSpy, tương đương đại số SymPy, phân tích thứ nguyên & quy đổi đơn vị SI, chống spam gợi ý/kiểm tra trùng, lưu trữ JSON/SQLite và giao diện PyQt6 headless.)*
+*(Hiện có **27 test tự động** kiểm chứng suy diễn CLIPSpy, tương đương đại số SymPy, phân tích thứ nguyên & quy đổi đơn vị SI, chống spam gợi ý/kiểm tra trùng, lưu trữ JSON/SQLite, giao diện PyQt6 headless và rào chắn kiến trúc SOLID.)*
 
 ## Cấu trúc thư mục
 
 ```text
 pyandes/
 ├── main.py                      # Điểm khởi chạy ứng dụng (PyQt6 Fusion + ExpertTutorService)
-├── core/                        # Schemas, fingerprint, hợp đồng ITutorService, i18n, đơn vị & thứ nguyên SI, danh mục Vật lý
-├── kb/                          # Cơ sở tri thức CLIPS tách biệt (templates.clp, mechanics.clp)
-├── engine/                      # Bộ suy diễn CLIPSpy (inference.py), SolutionGraph, đại số SymPy (algebra.py)
-├── tutor/                       # LocalTutorService (Template Method) & ExpertTutorService (CLIPSpy + SymPy)
+├── core/                        # Schemas (QuantityKind chuẩn EN, fingerprint), ITutorService & IInspectableTutor, i18n, SI units, catalog
+├── kb/                          # Cơ sở tri thức CLIPS 100% thuần tiếng Anh + khóa i18n (templates.clp, mechanics.clp — tự nạp mọi *.clp)
+├── engine/                      # Bộ suy diễn CLIPSpy (inference.py), SolutionGraph (dịch động VI/EN), đại số SymPy (algebra.py)
+├── tutor/                       # BaseTutorService (Template Method & StudentModel), LocalTutorService, ExpertTutorService (ngang hàng LSP)
 ├── storage/                     # Kho bài tập JSON, lịch sử SQLite, lưu cấu hình settings.json
-├── ui/                          # PyQt6 Workbench (MainWindow, Canvas, Panels, Dialogs, ZoomBar, Undo Commands, Icons, QtTranslator)
+├── ui/
+│   ├── main_window.py           # Cửa sổ chính Workbench
+│   ├── canvas/                  # Gói bảng vẽ FBD (base, physics_items, diagram_items, view)
+│   ├── dialogs/                 # Gói 8 hộp thoại tách riêng theo SRP (options, properties, catalog, browser, author, history, expert_trace)
+│   ├── panels.py                # Cột phải 2 tầng (Tab Phương trình | Biến số | Kỹ năng + Gia sư)
+│   └── commands.py / zoom_bar.py / icons.py / theme.py / qt_translator.py
 ├── data/
-│   ├── i18n/                    # Từ điển đa ngôn ngữ vi.json / en.json (100% khớp khóa)
+│   ├── i18n/                    # Từ điển đa ngôn ngữ vi.json / en.json (gồm cả chuỗi KB & Tutor, 100% khớp khóa)
 │   └── problems/                # Bộ bài tập mẫu JSON song ngữ (fma, incline, vec1ay, newton_friction)
-└── tests/                       # 22 kiểm thử tự động (expert engine, units, tutor/storage, UI workbench)
+└── tests/                       # 27 kiểm thử tự động (expert engine, units, tutor/storage, UI workbench, SOLID architecture)
 ```
+
+## Ánh xạ kiến trúc Andes gốc → PyANDES
+
+PyANDES giữ nguyên tinh thần kiến trúc hệ chuyên gia của **Andes Physics Tutor** nhưng thay thế toàn bộ chuỗi công nghệ cũ (Common Lisp + C++ + Dojo + MySQL) bằng hệ sinh thái Python hiện đại:
+
+| Thành phần trong Andes gốc | Ánh xạ sang PyANDES |
+|---|---|
+| `KB/*.cl` + `Knowledge/Ontology.cl` (Luật & Bản thể luận Lisp) | `pyandes/kb/templates.clp`, `mechanics.clp` (CLIPS) + `pyandes/core/schemas.py` |
+| `SGG/GraphGenerator.cl`, `Knowledge/BubbleGraph.cl` (Sinh đồ thị lời giải) | `pyandes/engine/inference.py` (`ClipsInferenceEngine`) → `solution_graph.py` (`SolutionGraph`) |
+| `Algebra/src/*` (C++ Solver) + `Help/interpret-equation.cl` | `pyandes/engine/algebra.py` (**SymPy**) + `pyandes/core/units.py` (Thứ nguyên & đơn vị SI) |
+| `Help/API.cl`, `web-UI/andes/andes3.smd` (Giao thức UI ↔ Tutor) | `pyandes/core/protocol.py` (`ITutorService`, `TutorResponse`, `HintResponse`) |
+| `Help/IEA.cl`, `grade.cl`, `NextStepHelp.cl`, `model.cl` (Gia sư & Gợi ý) | `pyandes/tutor/service.py` (`LocalTutorService`, `StudentModel`) & `expert_service.py` (`ExpertTutorService`) |
+| `web-UI/` (Dojo/HTML) & `fbd-tcp.exe` (Workbench vẽ FBD) | `pyandes/ui/` (**PyQt6**: `main_window.py`, `canvas.py`, `panels.py`, `dialogs.py`, `zoom_bar.py`) |
+| `problems/*.prb` + `Help/database.cl` (Đề đóng & MySQL) | `pyandes/data/problems/*.json` (JSON mở song ngữ) + `pyandes/storage/history_repo.py` (**SQLite**) |
+
+> Xem bảng ánh xạ chi tiết từng tệp nguồn, sơ đồ kiến trúc đối chiếu và hướng phát triển tại **[`docs/ANDES_MAPPING.md`](docs/ANDES_MAPPING.md)**.
 
 ---
 
@@ -210,7 +231,7 @@ D:\ANDES\references\installer\Andes1311.exe   (26.5 MB)
 | Build solver C++ | ✅ `solver-program` + `libSolver.so` |
 | Help server + JSON-RPC | ✅ (Hunchentoot, port 8080) |
 | `open-problem` (mở đề + chạy solver) | ⚠️ Nạp `.prb`, chạy solver, dựng đồ thị → **lỗi `TYPE-ERROR: NIL not CONS`** |
-| PyANDES (PyQt6 + CLIPSpy + SymPy) | ✅ Chạy ngay (`python -m pyandes.main`), 22/22 test pass |
+| PyANDES (PyQt6 + CLIPSpy + SymPy) | ✅ Chạy ngay (`python -m pyandes.main`), 27/27 test pass |
 | Andes desktop 2011 | ⚠️ **Chưa kiểm chứng** (mới xác nhận installer tự chứa) |
 
 ## Còn thiếu / cần xử lý
