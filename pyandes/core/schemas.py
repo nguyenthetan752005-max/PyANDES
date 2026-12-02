@@ -29,14 +29,33 @@ class CheckMode(str, Enum):
 
 
 class QuantityKind(str, Enum):
-    """Loại đại lượng vectơ vật lý."""
+    """Canonical physical vector quantity kind (language-agnostic)."""
 
-    FORCE = "Lực"
-    VELOCITY = "Vận tốc"
-    ACCELERATION = "Gia tốc"
-    DISPLACEMENT = "Độ dời"
-    MOMENTUM = "Động lượng"
-    OTHER = "Khác"
+    FORCE = "force"
+    VELOCITY = "velocity"
+    ACCELERATION = "acceleration"
+    DISPLACEMENT = "displacement"
+    MOMENTUM = "momentum"
+    OTHER = "other"
+
+    @classmethod
+    def normalize(cls, raw: str) -> str:
+        key = (raw or "").strip().lower()
+        legacy_map = {
+            "lực": cls.FORCE.value,
+            "force": cls.FORCE.value,
+            "vận tốc": cls.VELOCITY.value,
+            "velocity": cls.VELOCITY.value,
+            "gia tốc": cls.ACCELERATION.value,
+            "acceleration": cls.ACCELERATION.value,
+            "độ dời": cls.DISPLACEMENT.value,
+            "displacement": cls.DISPLACEMENT.value,
+            "động lượng": cls.MOMENTUM.value,
+            "momentum": cls.MOMENTUM.value,
+            "khác": cls.OTHER.value,
+            "other": cls.OTHER.value,
+        }
+        return legacy_map.get(key, raw or cls.FORCE.value)
 
 
 # --------------------------------------------------------------------------
@@ -108,7 +127,9 @@ class VectorSpec:
                 else None
             ),
             angle_tolerance=float(data.get("angle_tolerance", 18.0)),
-            quantity_kind=str(data.get("quantity_kind", QuantityKind.FORCE.value)),
+            quantity_kind=QuantityKind.normalize(
+                str(data.get("quantity_kind", QuantityKind.FORCE.value))
+            ),
             min_mag=float(data.get("min_mag", 25.0)),
             optional=bool(data.get("optional", False)),
         )
@@ -184,6 +205,8 @@ class ProblemData:
     equation_patterns: List[str] = field(default_factory=list)
     equation_required_tokens: List[str] = field(default_factory=list)
     buggy_rules: List[BuggyRuleSpec] = field(default_factory=list)
+    scenario: Optional[str] = None
+    facts: List[str] = field(default_factory=list)
     i18n: Dict[str, Dict[str, Any]] = field(default_factory=dict)
 
     def _tr_block(self, lang: Optional[str]) -> Dict[str, Any]:
@@ -271,6 +294,10 @@ class ProblemData:
             "equation_required_tokens": list(self.equation_required_tokens),
             "buggy_rules": [b.to_dict() for b in self.buggy_rules],
         }
+        if self.scenario:
+            d["scenario"] = self.scenario
+        if self.facts:
+            d["facts"] = list(self.facts)
         if self.i18n:
             d["i18n"] = self.i18n
         return d
@@ -278,11 +305,12 @@ class ProblemData:
     @classmethod
     def from_dict(cls, data: Dict[str, Any]) -> "ProblemData":
         raw_i18n = data.get("i18n", {})
+        raw_facts = data.get("facts", [])
         return cls(
             id=str(data["id"]),
             title=str(data["title"]),
-            topic=str(data.get("topic", "Cơ học")),
-            difficulty=str(data.get("difficulty", "Cơ bản")),
+            topic=str(data.get("topic", "Mechanics")),
+            difficulty=str(data.get("difficulty", "Basic")),
             statement=str(data["statement"]),
             intro=str(data.get("intro", "")),
             givens=[GivenData.from_dict(g) for g in data.get("givens", [])],
@@ -299,6 +327,8 @@ class ProblemData:
             buggy_rules=[
                 BuggyRuleSpec.from_dict(b) for b in data.get("buggy_rules", [])
             ],
+            scenario=str(data["scenario"]) if data.get("scenario") else None,
+            facts=[str(f) for f in raw_facts] if isinstance(raw_facts, list) else [],
             i18n=dict(raw_i18n) if isinstance(raw_i18n, dict) else {},
         )
 
@@ -314,7 +344,7 @@ class VectorEntry:
     dx: float
     dy: float
     quantity_kind: str = QuantityKind.FORCE.value
-    body: str = "vật"
+    body: str = "block"
     z_axis: bool = False
     z_dir: str = "out"  # "out" (+z, ⊙) | "in" (-z, ⊗)
 

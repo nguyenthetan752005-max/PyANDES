@@ -1,6 +1,7 @@
 ;;; ============================================================================
-;;; PyAndes Knowledge Base — Fact Templates (CLIPSpy)
-;;; Ánh xạ tinh gọn từ `source/andes-master/Knowledge/Ontology.cl` & `Problem.cl`
+;;; PyAndes Knowledge Base -- Fact Templates (CLIPSpy)
+;;; Language-agnostic ontology mapped from Andes `Knowledge/Ontology.cl` & `Problem.cl`.
+;;; All user-facing prose lives in `pyandes/data/i18n/*.json` (Separation of Concerns).
 ;;; ============================================================================
 
 (deftemplate problem-scenario
@@ -8,7 +9,7 @@
    (slot kind (type SYMBOL))) ; horizontal-pull | inclined-plane | vector-projection | kinematics
 
 (deftemplate body
-   (slot name (type STRING) (default "vat"))
+   (slot name (type STRING) (default "block"))
    (slot mass-var (type STRING) (default "m")))
 
 (deftemplate surface
@@ -30,31 +31,29 @@
    (slot symbol (type STRING))
    (slot unit (type STRING) (default "")))
 
-;;; Kết quả suy diễn ra Đồ thị lời giải (SolutionGraph)
+;;; Inferred SolutionGraph nodes (pure symbols + i18n keys)
 (deftemplate vector-goal
    (slot symbol (type STRING))
-   (slot quantity-kind (type STRING) (default "Lực"))
+   (slot quantity-kind (type STRING) (default "force"))
    (slot direction (type STRING) (default "any")) ; right | left | up | down | angle
    (slot angle-deg (type FLOAT) (default -1.0))
    (slot angle-tol (type FLOAT) (default 20.0))
    (slot optional (type SYMBOL) (default no))
    (slot rule (type STRING))
-   (slot hint1 (type STRING) (default ""))
-   (slot hint2 (type STRING) (default ""))
-   (slot hint3 (type STRING) (default "")))
+   (slot hint-key (type STRING) (default ""))
+   (multislot hint-params))
 
 (deftemplate equation-derived
    (slot id (type STRING))
-   (slot principle (type STRING))
+   (slot principle-key (type STRING))
    (slot expr (type STRING))
    (slot rule (type STRING))
    (multislot deps)
-   (slot hint1 (type STRING) (default ""))
-   (slot hint2 (type STRING) (default ""))
-   (slot hint3 (type STRING) (default "")))
+   (slot hint-key (type STRING) (default ""))
+   (multislot hint-params))
 
 (deftemplate trace-step
    (slot rule (type STRING))
-   (slot principle (type STRING))
-   (slot detail (type STRING)))
-
+   (slot principle-key (type STRING))
+   (slot detail-key (type STRING))
+   (multislot detail-params))

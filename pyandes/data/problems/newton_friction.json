@@ -16,6 +16,12 @@
   "unit": "m/s²",
   "answer": 4.04,
   "tolerance": 0.05,
+  "scenario": "horizontal-pull",
+  "facts": [
+    "(body (name \"block\") (mass-var \"m\"))",
+    "(surface (kind horizontal) (has-friction yes) (mu-var \"mu\"))",
+    "(applied-force (symbol \"F\") (direction right))"
+  ],
   "steps": [
     {
       "key": "vectors",
