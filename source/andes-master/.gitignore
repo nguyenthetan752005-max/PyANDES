@@ -1,0 +1,12 @@
+#
+#  files to ignore globally in a repository
+#
+.DS_Store
+CVS
+.svn
+*~
+*.o
+*.fasl
+#*#
+db_user_password
+db_update_version

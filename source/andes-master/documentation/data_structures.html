@@ -1,0 +1,219 @@
+<!DOCTYPE html PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN">
+
+<html> <head>
+   <meta http-equiv="Content-Type" content="text/html; charset=iso-8859-1">
+<title>Data Structures</title>
+<STYLE type="text/css">
+  *.choice { color: green; }
+  table.struct { border: 1px solid black; margin: 2px;
+                 vertical-align: top; 
+                 display: inline-block;  /* this should work by itself */
+                 display: -moz-inline-box; /* firefox work-around */
+               }
+  * html table.struct { display: inline; } /* IE6 work-around */
+  * + html table.struct { display: inline; } /* IE7 work-around */
+</STYLE>
+</head>
+<body>
+
+<h1>Knowledge Base related structures</h1>
+
+<div class="wrap">
+<!-- add div as work-around for Firefox inline-block bug -->
+<table id="Problem" class="struct">
+<Caption><a href="../Knowledge/Problem.cl">Problem</a></caption>
+<tr> <td>Name  </td> </tr>
+<tr> <td>Statement  </td> </tr>
+<tr> <td>English  </td> <td> ((<span class="choice">prop</span> . 
+                        <a href="../Base/match.cl">model</a>)
+                             &#8230;)</td></tr>
+<tr> <td>Predefs  </td> <td> ((<span class="choice">prop</span>. 
+                               <span class="choice">alist</span>)
+                            &#8230;)</td></tr>
+<tr> <td>Graphic  </td> <td class="choice">string</td></tr>
+<tr> <td> &#8230; </td> </tr>
+<tr> <td id="Problem-Soughts"> Soughts</td><td>
+          (<span class="choice">prop</span> &#8230;)</td> </tr>
+<tr> <td>Graph </td> <td> ((<a href="#qnode">qnode</a>&#8230;)
+                            (<a href="#enode">enode</a> &#8230;))</td></tr>
+<tr> <td>VarIndex </td> <td> (<a href="#qvar">qvar</a> &#8230;)</td></tr>
+<tr> <td>EqnIndex  </td> <td> (<a href="#eqn">eqn</a> &#8230;)</td></tr>
+<tr> <td>Solutions  </td> <td> (<a href="#eqnset">Eqnset</a> &#8230;)</td> </tr>
+<tr> <td>wm  </td> </tr>
+</table>
+
+<table id="Qnode" class="struct">
+<Caption><a href="../Knowledge/BubbleGraph.cl">Qnode</a></caption>
+<tr> <td>Symbol</td> </tr>
+<tr> <td>Gindex</td> <td class="choice">integer</td></tr>
+<tr> <td>Vindex</td> </tr>
+<tr> <td id="Qnode-Exp">Exp</td> </tr>
+<tr> <td>Var</td> </tr>
+<tr> <td>Eqns</td> </tr>
+<tr> <td>Marks</td> </tr>
+<tr> <td>Path</td> </tr>
+<tr> <td>Assumptions</td> </tr>
+<tr> <td>Entries</td> </tr>
+</table>
+
+<table id="Enode" class="struct">
+<Caption><a href="../Knowledge/BubbleGraph.cl">Enode</a></caption>
+<tr> <td>Symbol</td> </tr>
+<tr> <td id="Enode-ID">ID</td> </tr>
+<tr> <td>Gindex </td> <td class="choice">integer</td></tr>
+<tr> <td>Eindex</td><td> <a href="#eqn">Eqn</a> or <code>nil</code></td> </tr>
+<tr> <td>Algebra</td> </tr>
+<tr> <td>Path</td> </tr>
+<tr> <td>Assumptions</td> </tr>
+<tr> <td>Qnodes</td> <td>(<a href="#Qnode">Qnode</a> &#8230;)</td> </tr>
+<tr> <td>Marks</td> </tr>
+<tr> <td>Subeqns</td> <td> (<a href="#eqn">eqn</a> &#8230;)</td></tr>
+<tr> <td>Subvars</td> </tr>
+<tr> <td>Entries</td> <td>(<a href="#SystemEntry">SystemEntry</a> &#8230;)
+       by <br> <a href="../Help/SolutionGraph.cl">sg-setup-systementries</a>
+</td></tr>
+</table>
+
+<table id="EqnSet" class="struct">
+<Caption><a href="../Knowledge/Solution.cl">EqnSet</a></caption>
+<tr> <td>Eqns</td> <td> (<a href="#Enode">Enode</a> &#8230;)</td> </tr>
+<tr> <td>Nodes</td> <td> (<a href="#Enode">Enode</a> or
+                                                 <a href="#Qnode">Qnode</a> &#8230;)</td></tr>
+<tr> <td>Assumpts</td> </tr>
+<tr> <td>Solutions</td> </tr>
+</table>
+
+<table id="eqn" class="struct">
+<Caption><a href="../Knowledge/eqn.cl">Eqn</a></caption>
+<tr> <td>index</td> </tr>
+<tr> <td>type</td> </tr>
+<tr> <td>Algebra</td> </tr>
+<tr> <td>Exp</td><td><span class="choice">prop</span></td> </tr>
+<tr> <td>nodes</td> <td> (<a href="#Enode">Enode</a> &#8230;)</td> </tr>
+<tr> <td>Solved</td> </tr>
+</table>
+
+<table id="Qvar" class="struct">
+<Caption><a href="../Knowledge/qvar.cl">Qvar</a></caption>
+<tr> <td>index</td> </tr>
+<tr> <td>var</td> </tr>
+<tr> <td id="Qvar-Exp">Exp</td><td><span class="choice">prop</span></td> </tr>
+<tr> <td>value</td> </tr>
+<tr> <td>units</td> </tr>
+<tr> <td>marks</td> </tr>
+<tr> <td>nodes</td> </tr>
+</table>
+</div>
+
+<h1>Help System related structures</h1>
+
+<p><span id="state1" class="choice">State1</span> can be <code>(Correct Dead-Path
+   Invalid Forbidden)</code> by <a href="../Help/SolutionGraph.cl">
+    <code>sg-Marks->State</code></a>
+<p><span id="state" class="choice">State</span> can be <code>(Correct Incorrect Forbidden Dead-Path nogood <em>premature-entry</em>)</code></p>
+<div class="wrap">
+<table id="SystemEntry" class="struct">
+<Caption><a href="../HelpStructs/SystemEntry.cl">SystemEntry</a></caption>
+<tr> <td>Index</td> <td class="choice">integer</td></tr>
+<tr> <td>Prop</td> </tr>
+<tr> <td>Children</td> <td>(<span class="choice">prop</span> &#8230;)</td></tr>
+<tr> <td>model</td><td><a href="../Base/match.cl">model</a></td> </tr>
+<tr> <td>Sources</td> <td>(<a href="#csdo">csdo</a> &#8230;)</td>  </tr>
+<tr> <td>State</td> <td><a href="#state1" class="choice">state1</a></td></tr>
+<tr> <td>Prereqs</td> <td>((<a href="#SystemEntry">SystemEntry</a> &#8230;) &#8230;)</td> </tr>
+<tr> <td>CogLoad</td> </tr>
+<tr> <td>optional</td> </tr>
+<tr> <td>Entered</td> <td>(<a href="#StudentEntry">StudentEntry</a> &#8230;)</td></tr>
+</table>
+
+<table id="StudentEntry" class="struct">
+<Caption><a href="../HelpStructs/StudentEntry.cl">StudentEntry</a></caption>
+<tr> <td>Id</td> </tr>
+<tr> <td>Prop</td> </tr>
+<tr> <td>State</td> <td><a href="#state" class="choice">state</a></td></tr>
+<tr> <td>CInterp</td> <td> (<a href="#SystemEntry">SystemEntry</a> &#8230;)</td> </tr>
+<tr> <td>PossibleCInterps</td> <td> ((<a href="#state" class="choice">state</a> <a href="#SystemEntry">SystemEntry</a>) &#8230;)</td> </tr>
+<tr> <td>Verbatim</td> </tr>
+<tr> <td>ParsedEqn</td> </tr>
+<tr> <td>ErrInterp</td> <td><a href="#ErrorInterp">ErrorInterp</a> or <code>nil</code> </td></tr>
+<tr> <td>ImplicitEqns</td> <td> (<a href="#StudentEntry">StudentEntry</a> &#8230;)</td>  </tr>
+<tr> <td>GivenEqns</td> <td> (<a href="#StudentEntry">StudentEntry</a> &#8230;)</td>  </tr>
+<tr> <td>Time</td> </tr>
+</table>
+
+<table id="ErrorInterp" class="struct">
+<Caption><a href="../HelpStructs/ErrorInterp.cl">ErrorInterp</a></caption>
+<tr> <td>test</td> </tr>
+<tr> <td>Intended</td> <td>(<a href="#SystemEntry">SystemEntry</a> &#8230;)
+      <!-- or <br>
+             (<a href="#state1" class="choice">state1</a> . 
+              (<a href="#SystemEntry">SystemEntry</a> &#8230;))-->
+        </td> </tr>
+<tr> <td>Remediation</td>  <td><a href="#turn">Turn</a></td></tr>
+<tr> <td>Diagnosis</td>  </tr>
+<tr> <td>Order</td> <td> ((class . rank) &#8230;)</td> </tr>
+<tr> <td>State</td> <td><a href="#state" class="choice">state</a>
+  or <span class="choice">done-already</span>
+</td></tr>
+</table>
+
+<table id="csdo" class="struct">
+<Caption><a href="../HelpStructs/PsmGraph.cl">csdo</a></caption>
+<tr> <td>op</td> </tr>
+<tr> <td id="csdo-effects">effects</td> </tr>
+<tr> <td>varvals</td> </tr>
+<tr> <td>entries</td><td> (<a href="#SystemEntry">SystemEntry</a> &#8230;)</td> </tr>
+</table>
+
+<table id="turn" class="struct">
+<Caption><a href="../HelpStructs/TutorTurn.cl">Turn</a></caption>
+<tr> <td>result</td><td>(<span class="choice">alist</span> &#8230;)</td> </tr>
+<tr> <td>id</td> </tr>
+<tr> <td>coloring</td> </tr>
+<tr> <td>assoc</td> <td><span class="choice">alist</span></td> </tr>
+<tr> <td>&#8230;</td> </tr>
+</table>
+
+<table id="sgsol" class="struct">
+<Caption><a href="../HelpStructs/SystemEntry.cl">sgsol</a></caption>
+<tr> <td>num</td><td class="choice">integer</td> </tr>
+<tr> <td>entries</td><td>(<a href="#SystemEntry">SystemEntry</a> &#8230;)</td></tr>
+</table>
+
+</div>
+
+<h1>Ontology  structures</h1>
+
+<div class="wrap">
+
+ <table id="ExpType" class="struct">
+<Caption><a href="../Knowledge/Ontology.cl">ExpType</a></caption>
+<tr> <td>form</td> <td>matches <a href="#Problem-Soughts">Problem-Soughts</a> <br> <a href="#Qnode-Exp">Qnode-Exp</a> <a href="#Qvar-Exp">Qvar-Exp</a></td></tr>
+<tr> <td>new-english</td><td><a href="../Base/match.cl">model</a> with
+                             <span class="choice">prop</span> </td></tr>
+<tr> <td>&#8230;</td> </tr>
+</table>
+
+
+<table id="EntryProp" class="struct">
+<Caption><a href="../Knowledge/Ontology.cl">EntryProp</a></caption>
+<tr> <td>kbform</td> <td>matches <a href="#csdo-effects">csdo-effects</a></td></tr>
+<tr> <td>&#8230;</td> </tr>
+</table>
+
+<table id="GoalProp" class="struct">
+<Caption><a href="../Knowledge/Ontology.cl">GoalProp</a></caption>
+<tr> <td>form</td> </tr>
+<tr> <td>&#8230;</td> </tr>
+</table>
+
+<table id="PSMclass" class="struct">
+<Caption><a href="../Knowledge/Ontology.cl">PSMclass</a></caption>
+<tr> <td>form</td> <td>matches <a href="#Enode-ID">Enode-ID</a>  qsolres-id</td></tr>
+<tr> <td>&#8230;</td> </tr>
+</table>
+
+</div>
+
+</body>
+</html>

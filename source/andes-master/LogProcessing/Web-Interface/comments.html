@@ -1,0 +1,58 @@
+<html lang="en">
+
+<head>
+    <title>Andes Admin Login</title>
+    <script type="text/javascript" src="formFields.js"></script>
+</head>
+
+<body>
+
+<h1>Querying for the Comments given by Students..</h1>
+<form name="queryForm" action="commentProcessing.php" method="post">
+<div class="loginbox">
+<p>For saving status and your comments:<br>
+<label>My section</label>:&nbsp;  <input name="adminSection" size="6" type="text" value="defaultSection" />
+and <label>user name</label>:&nbsp;  <input name="adminName" size="6" type="text" value="admin" />
+</p>
+<label>Order Results By: </label> 
+<select name="item">
+<option>startTime</option>
+<option>userName</option>
+<option>userProblem</option>
+<option>userSection</option>
+</select>
+<select name="order">
+<option>Descending</option>
+<option>Ascending</option>
+</select>
+<BR />
+<BR />
+Problem types:
+<select name="extra">
+<option>Original</option>
+<option>Reviewed</option>
+<option>Both</option>
+</select><br>
+Comment status:&nbsp;
+<select name="solved">
+<option>Unsolved</option>
+<option>Solved</option>
+<option>All</option>
+</select><br>
+<label>Optional dates (format 2010-06-11)</label>:&nbsp; 
+           from <input name="startDate" type="text" size="8"> to
+                <input name="endDate" type="text" size="8"><br>
+<label>DB Name</label>:&nbsp;
+<input name="dbname" type="text" value="andes3" size="6">
+<label>DB user</label>:&nbsp;
+<input name="dbuser" type="text" value="open" size="6"/>
+<label>DB password</label>:&nbsp;
+<input name="passwd" type="password" size="6"/><br>
+<BR />
+<BR />
+<input type="submit"/>
+</div> 
+</body>
+
+</form>
+</html>

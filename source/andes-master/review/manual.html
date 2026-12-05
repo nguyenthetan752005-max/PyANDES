@@ -1,0 +1,184 @@
+<!DOCTYPE HTML PUBLIC "-//W3C//DTD HTML 4.01 Transitional//EN"
+                      "http://www.w3.org/TR/html4/loose.dtd">
+<html>
+<head>
+   <meta http-equiv="Content-Type" content="text/html; charset=UTF-8">
+<TITLE>Using Andes</TITLE>
+
+
+   <style type="text/css">
+       img.button {
+             width: 2.0em; 
+             vertical-align: middle;
+       }
+       img.box {
+           height: 2ex;
+             vertical-align: middle;
+       }
+       li {
+            padding: 3px;
+       }
+       code.box {
+            white-space: nowrap;
+            border-style: dashed;
+            border-width: 1px;
+            padding: 3px;
+	    padding-right: 1.5em;
+       }      
+   </style>
+
+</head>
+<body>
+
+<h1>Drawing Tools</h1>
+<ul>
+
+<li id="axis-tool">  Define the coordinate system by using the Axis Tool
+      <img src="ui-images/axis-tool.png" class="button" alt="axes">
+      to draw axes.&nbsp;  Click on the tool and drag out the x-axis at
+      the desired angle.&nbsp;  The default axis
+      labels <code class="box">x and y</code> will be displayed; hit "Enter".
+
+<li id="body-tool">  Define bodies (objects) with either the Ellipse
+      <img src="ui-images/ellipse-tool.png" class="button" alt="ellipse">
+      or Rectangle
+      <img src="ui-images/rectangle-tool.png" class="button" alt="rectangle">
+      Tool. &nbsp;  Click on the tool, drag out the shape, and
+      <a href="#define-quantities">define a body</a>.
+
+<li id="text-tool">  Define scalar variables using the Text Tool 
+      <img src="ui-images/text-tool.png" class="button" alt="T">. &nbsp;
+      Click on the tool, drag out a box, and
+      <a href="#define-quantities">define a scalar variable</a>.
+
+<li id="vector-tool">  Define vector variables using the Vector Tool
+      <img src="ui-images/vector-tool.png" class="button" 
+                         alt="vector">. &nbsp;  Click on the tool,
+     drag out a vector at the appropriate angle, if known, and
+      <a href="#define-quantities">define the vector</a>.&nbsp;
+     Variables for the magnitude, components, and angle
+     are defined automatically.&nbsp;  So, for vector <var><b>F</b></var>, 
+     the magnitude <var>F</var>, 
+     components <var>F_x</var> <var>F_y</var>, and angle
+      <var>&theta;F</var> (type <code>\thetaF</code>) are defined.
+
+      <p id="z-axis-vector">If you want to draw a z-axis vector
+      (perpendicular to the screen), click on the
+      <img src="ui-images/z-axis.png" class="button" alt="z-axis">
+      button before drawing the vector.
+  
+<li id="equation-tool">  Write equations using the Equation Tool
+      <img src="ui-images/equation-tool.png" class="button" 
+                  alt="=">.&nbsp;  Click on the tool, drag out an
+       <code class="box">equation box</code>, and <a href="#write-equation">
+       write an equation</a>.
+
+  <li id="line-tool">  Define lines and rays using the Line Tool
+      <img src="ui-images/line-tool.png" class="button" 
+                         alt="line">. &nbsp;  Click on the tool,
+     drag out a line in the appropriate direction, if known, and
+      <a href="#define-quantities">define the line</a>.&nbsp;
+     Variables for the length and angle
+     are defined automatically.&nbsp;  So, for line <var>R</var>, 
+     the length <var>R</var> and angle <var>&theta;R</var>
+     (type <code>\thetaR</code>) are defined.
+
+  </ul>
+
+<div id="math-notation">
+<h1>Math notation</h1>
+  If you want to use a Greek letter, type a backslash, <code>\</code>, and
+  the name of the letter.  For instance, if you type <code>\alpha</code>,
+  the Greek letter &alpha; will appear when you enter the equation
+  or definition.
+
+  <p>Subscripts are written using the underscore, like
+  <code>F_x</code>, and exponents are expressed with the carat,
+  <code>x^2</code>.&nbsp;  Scientific notation for numbers
+  can be written as <code>3.06E-6</code> or as <code>3.06*10^-6</code>.
+</div>
+
+  <div id="define-quantities">
+ <h1>Defining Quantities</h1>
+  When you draw an object, you can use the text entry box to define
+  that object.&nbsp; (Or use the <a href="#text-tool">Text
+ Tool</a> to define a scalar quantity.)&nbsp;
+  If you wish to define a variable for that object or quantity,
+  possible forms include:
+      <ul>
+        <li>  <code class="box">m is the mass of the ball</code>
+        <li>  <code class="box">m: mass of the ball</code>
+        <li>  <code class="box">Let m be the mass of the ball</code>
+      </ul>
+   After defining a quantity, the text box will turn orange.&nbsp;
+      You can now place the box anywhere on the drawing area.&nbsp;
+      To make a correction, click twice on the text box, edit the text, 
+      then re-enter.
+
+    <p id="possessive">Andes does not understand possessive
+      apostrophes, for example:&nbsp; <code>the ball's velocity</code>.&nbsp;
+      Rather, use something like:&nbsp; <code>the velocity of the ball</code>.
+     </p>
+
+     <p id="comment">You can create an object that is not evaluated by the
+     Andes help system by entering text that starts with punctuation character like:&nbsp; 
+     <code>, ? ! # % : ;</code>.
+    <p>
+
+ </div>
+
+<div id="write-equation">
+<h1>Entering equations</h1>
+      Equations are entered with the <a href="#equation-tool">Equation
+      Tool</a>.
+  <ul>
+  <li id="solve-for">To find the numerical value of a quantity:
+      <ul>
+        <li>  Enter all equations required to solve 
+            for variable <var>V</var>.
+        <li>  In an equation box enter:&nbsp; <code class="box">V=?</code>
+      </ul>
+
+   <li> Enter the final answer in a text box in the form like 
+     <code class="box">answer:  1.23 m/s</code> or  <code class="box">answer: v1=1.23 m/s</code>.&nbsp;
+      Andes expects three siginificant digits of precision for final
+      answers.
+
+   <li> All variables used must  be previously defined.
+</ul>
+      
+</div>
+
+<div id="help">
+<h1>Getting Help</h1>
+<ul>
+<li id="help-button"> If you are stuck or confused, click on the hint button
+     <img src="ui-images/help-button.png" class="button" alt="hint button">
+    at the bottom of the Tutor pane.
+
+<li> If you have a comment or complaint, type it in the text box
+     <img src="ui-images/help-text.png" class="box" alt="text input">
+    at the bottom of the Tutor pane.&nbsp;  These are logged and will
+    be read by us later.
+
+</ul>
+</div>
+
+<div id="edit">
+  <h1>Editing</h1>
+  <ul>
+ <!--  <li>To move an object click and hold the mouse button.
+
+  <li> To resize or rotate and object, click once on an object to
+  select it and then select handles to modify the object. -->
+
+  <li>To change some text, click twice on a text box.
+
+  <li id="delete">To delete an object, click on the object to select it and
+    then hit the delete or backspace button to delete it.
+     
+    </ul>
+    </div>
+
+</body>
+</html>

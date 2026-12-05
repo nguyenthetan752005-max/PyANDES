@@ -1,0 +1,31 @@
+tr.open-problem {
+  background-color: #EFEFEF;
+}
+
+tr.solution-step {
+
+}
+
+tr.seek-help {
+  background-color: #ffe0ff;
+}
+
+tr.suggest-word {
+  background-color: #ffffe0;  
+}
+
+tr.record-action {
+  background-color: #e0ffff;  
+}
+
+tr.close-problem {
+  background-color: #EFEFEF;
+}
+
+tr.syntax {
+  background-color: #ff00ff;
+}
+
+tr.quit {
+  background-color: #e0e0e0;  
+}

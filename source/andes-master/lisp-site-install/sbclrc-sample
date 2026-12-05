@@ -1,0 +1,7 @@
+;;;; -*- Lisp -*-
+;;;; above sets emacs major mode to Lisp
+;;;;
+;;;;  initialization file for Andes
+;;;;
+
+(require :asdf)  ; asdf is built-in
