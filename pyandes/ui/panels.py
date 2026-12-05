@@ -108,6 +108,8 @@ class VariablePanel(QFrame):
         self.table.horizontalHeader().setSectionResizeMode(1, QHeaderView.ResizeMode.ResizeToContents)
         self.table.horizontalHeader().setSectionResizeMode(2, QHeaderView.ResizeMode.ResizeToContents)
         self.table.horizontalHeader().setSectionResizeMode(3, QHeaderView.ResizeMode.Stretch)
+        self.table.itemSelectionChanged.connect(self._update_del_btn_state)
+        self.del_btn.setEnabled(False)
         root.addWidget(self.table, 1)
 
         self.retranslate_ui()
@@ -151,6 +153,7 @@ class VariablePanel(QFrame):
             )
         )
         self._refresh_table()
+        self._update_del_btn_state()
 
     def update_given_descriptions(
         self, givens: List[GivenData], target: str
@@ -176,6 +179,25 @@ class VariablePanel(QFrame):
                     item.setForeground(QColor("#334155"))
                 self.table.setItem(r, c, item)
 
+    def add_user_variable(
+        self, symbol: str, description: str = "", unit: str = ""
+    ) -> VariableEntry:
+        """Thêm biến mới do sinh viên khai báo (dùng chung cho hộp thoại và kiểm thử)."""
+        self._counter += 1
+        entry = VariableEntry(
+            entry_id=f"var_{self._counter}",
+            symbol=symbol.strip(),
+            value=tr("panel.variables.unknown_val"),
+            unit=unit.strip(),
+            description=description.strip() or tr("panel.variables.user_default"),
+            is_given=False,
+        )
+        self._entries.append(entry)
+        self._refresh_table()
+        self._update_del_btn_state()
+        self.variable_committed.emit(entry)
+        return entry
+
     def _on_add_variable(self) -> None:
         symbol, ok = QInputDialog.getText(
             self,
@@ -195,24 +217,19 @@ class VariablePanel(QFrame):
             tr("panel.variables.dlg_unit_title"),
             tr("panel.variables.dlg_unit_prompt", symbol=sym),
         )
-        self._counter += 1
-        entry = VariableEntry(
-            entry_id=f"var_{self._counter}",
-            symbol=sym,
-            value=tr("panel.variables.unknown_val"),
-            unit=unit.strip(),
-            description=desc.strip() or tr("panel.variables.user_default"),
-            is_given=False,
-        )
-        self._entries.append(entry)
-        self._refresh_table()
-        self.variable_committed.emit(entry)
+        self.add_user_variable(sym, desc, unit)
+
+    def _update_del_btn_state(self) -> None:
+        row = self.table.currentRow()
+        can_del = 0 <= row < len(self._entries) and not self._entries[row].is_given
+        self.del_btn.setEnabled(can_del)
 
     def _on_delete_variable(self) -> None:
         row = self.table.currentRow()
         if 0 <= row < len(self._entries) and not self._entries[row].is_given:
             self._entries.pop(row)
             self._refresh_table()
+        self._update_del_btn_state()
 
     def variables(self) -> List[VariableEntry]:
         return list(self._entries)
@@ -249,26 +266,27 @@ class EquationPanel(QFrame):
 
         sym_bar = QFrame()
         sym_bar.setObjectName("TabSubBar")
-        sym_layout = QHBoxLayout(sym_bar)
-        sym_layout.setContentsMargins(10, 6, 10, 6)
-        sym_layout.setSpacing(4)
-        for label, insert_txt in (
-            ("α", "alpha"),
-            ("θ", "theta"),
-            ("·", " * "),
-            ("=", " = "),
-            ("sin", "sin("),
-            ("cos", "cos("),
-            ("√", "sqrt("),
-        ):
-            b = QPushButton(label)
-            b.setObjectName("SymbolBtn")
-            b.clicked.connect(lambda _c=False, t=insert_txt: self._insert_symbol(t))
-            sym_layout.addWidget(b)
-        sym_layout.addStretch(1)
+        self._sym_layout = QHBoxLayout(sym_bar)
+        self._sym_layout.setContentsMargins(10, 6, 10, 6)
+        self._sym_layout.setSpacing(4)
+        self._sym_buttons: List[QPushButton] = []
+        self._placeholder_key = "panel.equations.placeholder"
+        self._sym_layout.addStretch(1)
         if embedded:
-            sym_layout.addWidget(self.add_btn)
+            self._sym_layout.addWidget(self.add_btn)
         root.addWidget(sym_bar)
+        self.set_symbol_buttons(
+            (
+                ("α", "alpha"),
+                ("θ", "theta"),
+                ("·", " * "),
+                ("=", " = "),
+                ("sin", "sin("),
+                ("cos", "cos("),
+                ("√", "sqrt("),
+            ),
+            placeholder_key="panel.equations.placeholder",
+        )
 
         scroll = QScrollArea()
         scroll.setWidgetResizable(True)
@@ -286,12 +304,33 @@ class EquationPanel(QFrame):
         self.reset_lines(4)
         self.retranslate_ui()
 
+    def set_symbol_buttons(
+        self,
+        buttons: tuple[tuple[str, str], ...],
+        placeholder_key: str = "panel.equations.placeholder",
+    ) -> None:
+        """Cập nhật thanh ký hiệu nhanh & placeholder theo hồ sơ môn học (`SubjectProfile`)."""
+        self._placeholder_key = placeholder_key
+        for b in self._sym_buttons:
+            self._sym_layout.removeWidget(b)
+            b.setParent(None)
+            b.deleteLater()
+        self._sym_buttons.clear()
+        for idx, (label, insert_txt) in enumerate(buttons):
+            b = QPushButton(label)
+            b.setObjectName("SymbolBtn")
+            b.clicked.connect(lambda _c=False, t=insert_txt: self._insert_symbol(t))
+            self._sym_layout.insertWidget(idx, b)
+            self._sym_buttons.append(b)
+        if self._rows:
+            self._rows[0][1].setPlaceholderText(tr(self._placeholder_key))
+
     def retranslate_ui(self) -> None:
         if self._title_lbl is not None:
             self._title_lbl.setText(tr("panel.equations.title"))
         self.add_btn.setText(tr("panel.equations.add_line"))
         if self._rows:
-            self._rows[0][1].setPlaceholderText(tr("panel.equations.placeholder"))
+            self._rows[0][1].setPlaceholderText(tr(self._placeholder_key))
 
     def reset_lines(self, count: int = 4) -> None:
         while self._rows:
@@ -320,7 +359,7 @@ class EquationPanel(QFrame):
 
         edit = QLineEdit()
         if idx == 1:
-            edit.setPlaceholderText(tr("panel.equations.placeholder"))
+            edit.setPlaceholderText(tr(self._placeholder_key))
         edit.returnPressed.connect(lambda e=eid, i=idx, ed=edit: self._emit_line(e, i, ed))
 
         orig_focus = edit.focusInEvent
@@ -453,6 +492,7 @@ class SkillPanel(QFrame):
 class TutorPanel(QFrame):
     check_requested = pyqtSignal()
     hint_requested = pyqtSignal()
+    question_asked = pyqtSignal(str)
 
     def __init__(
         self,
@@ -466,6 +506,7 @@ class TutorPanel(QFrame):
         self.setObjectName("PaneFrame")
         self._last_score = 0
         self._last_skills: Dict[str, float] = {}
+        self._quick_buttons: List[QPushButton] = []
 
         root = QVBoxLayout(self)
         root.setContentsMargins(0, 0, 0, 0)
@@ -477,8 +518,36 @@ class TutorPanel(QFrame):
         root.addWidget(header)
 
         self.history = QTextBrowser()
-        self.history.setMinimumHeight(160)
+        self.history.setMinimumHeight(130)
         root.addWidget(self.history, 1)
+
+        # Hàng nút hỏi nhanh Socratic (giải thích đề / ý nghĩa biến / cách bắt đầu)
+        self._quick_bar = QFrame()
+        self._quick_bar.setObjectName("TabSubBar")
+        self._quick_layout = QHBoxLayout(self._quick_bar)
+        self._quick_layout.setContentsMargins(8, 4, 8, 4)
+        self._quick_layout.setSpacing(4)
+        self._quick_layout.addStretch(1)
+        self._quick_bar.setVisible(False)
+        root.addWidget(self._quick_bar)
+
+        # Ô người học tự đặt câu hỏi cho Gia sư Socratic (giới hạn trong bài hiện tại)
+        ask_bar = QFrame()
+        ask_bar.setObjectName("AskBar")
+        ask_bar.setStyleSheet(
+            f"QFrame#AskBar {{ border-top: 1px solid {theme.SUBTLE_BORDER}; background: #FAFBFD; }}"
+        )
+        ask_row = QHBoxLayout(ask_bar)
+        ask_row.setContentsMargins(10, 5, 10, 5)
+        ask_row.setSpacing(6)
+        self.ask_edit = QLineEdit()
+        self.ask_edit.returnPressed.connect(self._emit_question)
+        self.ask_button = QPushButton()
+        self.ask_button.setObjectName("SymbolBtn")
+        self.ask_button.clicked.connect(self._emit_question)
+        ask_row.addWidget(self.ask_edit, 1)
+        ask_row.addWidget(self.ask_button)
+        root.addWidget(ask_bar)
 
         bottom = QFrame()
         bottom.setObjectName("TutorBottom")
@@ -516,9 +585,40 @@ class TutorPanel(QFrame):
         root.addWidget(bottom)
         self.retranslate_ui()
 
+    def _emit_question(self) -> None:
+        q = self.ask_edit.text().strip()
+        if not q:
+            return
+        self.ask_edit.clear()
+        self.question_asked.emit(q)
+
+    def set_quick_prompts(self, prompts: List[str]) -> None:
+        for b in self._quick_buttons:
+            self._quick_layout.removeWidget(b)
+            b.setParent(None)
+            b.deleteLater()
+        self._quick_buttons.clear()
+        for idx, text in enumerate(prompts):
+            btn = QPushButton(text.replace("&", "&&"))
+            btn.setObjectName("SymbolBtn")
+            btn.clicked.connect(lambda _c=False, t=text: self.question_asked.emit(t))
+            self._quick_layout.insertWidget(idx, btn)
+            self._quick_buttons.append(btn)
+        self._quick_bar.setVisible(bool(prompts))
+
+    def say_student(self, text: str) -> None:
+        body = html.escape(text).replace("\n", "<br/>")
+        self.history.append(
+            f'<div style="margin:6px 0 3px 0; color:#1D5FB8;"><b>{html.escape(tr("panel.tutor.you"))}:</b> {body}</div>'
+        )
+        bar = self.history.verticalScrollBar()
+        bar.setValue(bar.maximum())
+
     def retranslate_ui(self) -> None:
         self._title_lbl.setText(tr("panel.tutor.title"))
         self.score_label.setText(tr("panel.tutor.score", score=self._last_score))
+        self.ask_edit.setPlaceholderText(tr("panel.tutor.ask_placeholder"))
+        self.ask_button.setText(tr("panel.tutor.ask_btn"))
         self.answer_edit.setPlaceholderText(tr("panel.tutor.answer_placeholder"))
         self.check_button.setText(tr("panel.tutor.check"))
         self.hint_button.setText(tr("panel.tutor.hint"))
@@ -548,11 +648,13 @@ class TutorPanel(QFrame):
 
     def reset(self, target: str, unit: str, intro: str = "") -> None:
         self.history.clear()
+        self.ask_edit.clear()
         self.answer_edit.clear()
         self.target_label.setText(f"{target} =")
         self.unit_label.setText(unit)
         self.set_score(0)
         self.set_skills({})
+        self.set_quick_prompts([])
         if intro:
             self.say(FeedbackMessage(intro, "info"))
 

@@ -200,6 +200,7 @@ class ProblemData:
     answer: float
     tolerance: float = 0.05
     intro: str = ""
+    subject: str = "physics"
     steps: List[StepSpec] = field(default_factory=list)
     vector_specs: List[VectorSpec] = field(default_factory=list)
     equation_patterns: List[str] = field(default_factory=list)
@@ -278,6 +279,7 @@ class ProblemData:
         d: Dict[str, Any] = {
             "schema_version": "1.0",
             "id": self.id,
+            "subject": self.subject,
             "title": self.title,
             "topic": self.topic,
             "difficulty": self.difficulty,
@@ -308,6 +310,7 @@ class ProblemData:
         raw_facts = data.get("facts", [])
         return cls(
             id=str(data["id"]),
+            subject=str(data.get("subject", "physics")).strip().lower() or "physics",
             title=str(data["title"]),
             topic=str(data.get("topic", "Mechanics")),
             difficulty=str(data.get("difficulty", "Basic")),

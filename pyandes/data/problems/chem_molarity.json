@@ -1,0 +1,96 @@
+{
+  "schema_version": "1.0",
+  "id": "chem_molarity",
+  "subject": "chemistry",
+  "title": "Tính nồng độ mol dung dịch (C_M)",
+  "topic": "Hóa học dung dịch",
+  "difficulty": "Cơ bản",
+  "statement": "Hòa tan m = 11.7 g muối ăn NaCl (khối lượng mol M = 58.5 g/mol) vào nước để thu được V = 0.5 L dung dịch. Hãy lập công thức tính số mol n và nồng độ mol C, sau đó tính giá trị C (mol/L).",
+  "intro": "Bài mẫu môn Hóa học chứng minh tách biệt tri thức: tập luật nạp từ kb/general/ + kb/chemistry/, không xung đột ký hiệu m hay C với Vật lý.",
+  "givens": [
+    {"name": "m", "value": 11.7, "unit": "g", "description": "Khối lượng chất tan NaCl"},
+    {"name": "M", "value": 58.5, "unit": "g/mol", "description": "Khối lượng mol của NaCl"},
+    {"name": "V", "value": 0.5, "unit": "L", "description": "Thể tích dung dịch"}
+  ],
+  "target": "C",
+  "unit": "mol/L",
+  "answer": 0.4,
+  "tolerance": 0.02,
+  "scenario": "molarity",
+  "steps": [
+    {
+      "key": "equation",
+      "title": "Lập công thức số mol & nồng độ mol",
+      "hints": [
+        "Để tìm nồng độ mol C, trước hết cần tính số mol chất tan n từ m và M như thế nào?",
+        "Ta có hai hệ thức: n = m / M và C = n / V (hoặc gộp C = m / (M * V)).",
+        "Nhập phương trình 'n = m / M' và 'C = n / V' (hoặc dạng gộp 'C = m / (M * V)')."
+      ]
+    },
+    {
+      "key": "answer",
+      "title": "Tính nồng độ mol C",
+      "hints": [
+        "Thay m = 11.7 g và M = 58.5 g/mol để tìm số mol n trước.",
+        "Sau khi có n, chia cho thể tích dung dịch V = 0.5 L.",
+        "Tính thương (11.7 / 58.5) / 0.5 rồi nhập kết quả thu được."
+      ]
+    }
+  ],
+  "vector_specs": [],
+  "equation_patterns": [],
+  "equation_required_tokens": [],
+  "buggy_rules": [
+    {
+      "key": "multiplied_v",
+      "step_key": "answer",
+      "kind": "answer_near",
+      "message": "Có vẻ em đang nhân n với V thay vì chia n cho V (C = n / V)!",
+      "params": {"value": 0.1, "tol": 0.015}
+    },
+    {
+      "key": "stopped_at_moles",
+      "step_key": "answer",
+      "kind": "answer_near",
+      "message": "0.2 là số mol chất tan n (mol), chưa chia cho thể tích V = 0.5 L để ra nồng độ mol C!",
+      "params": {"value": 0.2, "tol": 0.015}
+    }
+  ],
+  "i18n": {
+    "en": {
+      "title": "Solution Molarity Calculation",
+      "topic": "Stoichiometry",
+      "difficulty": "Basic",
+      "statement": "Dissolve m = 11.7 g of NaCl (molar mass M = 58.5 g/mol) in water to obtain V = 0.5 L of solution. Write the equations for moles n and molarity C, then compute C (mol/L).",
+      "intro": "Chemistry showcase proving subject isolation: loads rules from kb/general/ + kb/chemistry/ with zero symbol conflict with Physics.",
+      "givens": {
+        "m": "Mass of NaCl solute",
+        "M": "Molar mass of NaCl",
+        "V": "Volume of solution"
+      },
+      "steps": {
+        "equation": {
+          "title": "Write Moles & Molarity Equations",
+          "hints": [
+            "To find molarity C, how do you first determine moles n from solute mass m and molar mass M?",
+            "Use n = m / M and C = n / V (or combined: C = m / (M * V)).",
+            "Enter 'n = m / M' and 'C = n / V' (or the combined form 'C = m / (M * V)')."
+          ]
+        },
+        "answer": {
+          "title": "Compute Molarity C",
+          "hints": [
+            "First find moles n using m = 11.7 g and M = 58.5 g/mol.",
+            "Then divide the resulting moles n by the volume V = 0.5 L.",
+            "Evaluate (11.7 / 58.5) / 0.5 and enter your result."
+          ]
+        }
+      },
+      "buggy_rules": {
+        "multiplied_v": "It looks like you multiplied n by V instead of dividing n by V (C = n / V)!",
+        "stopped_at_moles": "0.2 is the number of moles n (mol) — remember to divide by V = 0.5 L to get molarity C!"
+      }
+    }
+  }
+}
+

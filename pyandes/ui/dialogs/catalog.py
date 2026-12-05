@@ -7,11 +7,13 @@ from PyQt6.QtWidgets import (
     QDialog,
     QDialogButtonBox,
     QHeaderView,
+    QLabel,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
 )
 
+from ...core.i18n import tr
 from .common import _localize_button_box
 
 class CatalogDialog(QDialog):

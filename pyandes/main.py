@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """Điểm khởi chạy ứng dụng PyAndes Workbench (dùng hệ chuyên gia CLIPSpy + SymPy).
 
-Chạy từ thư mục gốc `D:\ANDES`:
+Chạy từ thư mục gốc `D:/ANDES` (hoặc `py main.py` trong `pyandes/`):
     python -m pyandes.main
 hoặc:
     python pyandes/main.py
@@ -21,6 +21,7 @@ from pyandes.storage.history_repo import HistoryRepository
 from pyandes.storage.problem_repo import ProblemRepository
 from pyandes.storage.settings_repo import SettingsRepository
 from pyandes.tutor.expert_service import ExpertTutorService
+from pyandes.ui.error_handler import install_global_exception_hook
 from pyandes.ui.main_window import MainWindow
 
 
@@ -36,6 +37,10 @@ def main() -> int:
     problem_repo = ProblemRepository()
     history_repo = HistoryRepository()
     tutor = ExpertTutorService(problem_repo)
+    active_win: list[MainWindow] = []
+    install_global_exception_hook(
+        parent_provider=lambda: active_win[0] if active_win else None
+    )
 
     win = MainWindow(
         tutor=tutor,
@@ -44,6 +49,7 @@ def main() -> int:
         options=options,
         settings_repo=settings_repo,
     )
+    active_win.append(win)
     win.show()
     return app.exec()
 

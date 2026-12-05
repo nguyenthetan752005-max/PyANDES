@@ -45,9 +45,9 @@
       "key": "answer",
       "title": "Tính gia tốc a",
       "hints": [
-        "Tính lực ma sát f_ms = 0.2 * 2 * 9.8 = 3.92 N.",
-        "a = (12 - 3.92) / 2 = 8.08 / 2.",
-        "Đáp số là 4.04 m/s²."
+        "Trước hết tính độ lớn lực ma sát f_ms = μ · m · g với μ = 0.2, m = 2, g = 9.8.",
+        "Lấy hợp lực ngang F − f_ms rồi chia cho khối lượng m = 2 kg.",
+        "Thực hiện phép tính (12 − 0.2 × 2 × 9.8) / 2 và nhập kết quả (đơn vị m/s²)."
       ]
     }
   ],
@@ -103,9 +103,9 @@
         "answer": {
           "title": "Compute Acceleration a",
           "hints": [
-            "First find kinetic friction: f_ms = 0.2 * 2 * 9.8 = 3.92 N.",
-            "a = (12 - 3.92) / 2 = 8.08 / 2.",
-            "The answer is 4.04 m/s²."
+            "First calculate kinetic friction f_ms = μ · m · g with μ = 0.2, m = 2, g = 9.8.",
+            "Compute the horizontal net force F − f_ms, then divide by mass m = 2 kg.",
+            "Evaluate (12 − 0.2 × 2 × 9.8) / 2 and enter your result (in m/s²)."
           ]
         }
       },

@@ -1,0 +1,92 @@
+;;; ============================================================================
+;;; PyAndes Physics Knowledge Base -- DC Circuits & Ohm's Law Rules
+;;; Mapped directly from Andes `KB/circuits.cl` and `KB/circuit-ontology.cl`.
+;;; ============================================================================
+
+(defrule r-ohm-law-single
+   "Ohm's law for a single resistor: U = I * R"
+   (given (symbol "U"))
+   (given (symbol "R"))
+   (goal (symbol "I"))
+   (not (circuit-element (kind resistor) (connection series)))
+   (not (equation-derived (id "ohm_single")))
+   =>
+   (assert (equation-derived
+      (id "ohm_single")
+      (principle-key "kb.p.ohm_law")
+      (expr "U = I * R")
+      (rule "r-ohm-law-single")
+      (deps "U" "I" "R")
+      (hint-key "kb.hint.ohm_law")))
+   (assert (trace-step
+      (rule "r-ohm-law-single")
+      (principle-key "kb.p.ohm_law")
+      (detail-key "kb.trace.eq_derived")
+      (detail-params "eq=U = I * R"))))
+
+(defrule r-series-equivalent-resistance
+   "Equivalent resistance of two resistors connected in series: R_eq = R1 + R2"
+   (circuit-element (kind resistor) (name ?n1) (value-var ?r1) (connection series))
+   (circuit-element (kind resistor) (name ?n2&:(< (str-compare ?n1 ?n2) 0)) (value-var ?r2) (connection series))
+   (given (symbol ?r1))
+   (given (symbol ?r2))
+   (not (equation-derived (id "series_req")))
+   =>
+   (bind ?eq (str-cat "R_eq = " ?r1 " + " ?r2))
+   (assert (equation-derived
+      (id "series_req")
+      (principle-key "kb.p.series_resistance")
+      (expr ?eq)
+      (rule "r-series-equivalent-resistance")
+      (deps "R_eq" ?r1 ?r2)
+      (hint-key "kb.hint.series_resistance")
+      (hint-params (str-cat "r1=" ?r1) (str-cat "r2=" ?r2))))
+   (assert (trace-step
+      (rule "r-series-equivalent-resistance")
+      (principle-key "kb.p.series_resistance")
+      (detail-key "kb.trace.eq_derived")
+      (detail-params (str-cat "eq=" ?eq)))))
+
+(defrule r-series-circuit-current
+   "Ohm's law for total series circuit current: U = I * R_eq"
+   (circuit-element (kind source) (value-var ?u))
+   (given (symbol ?u))
+   (equation-derived (id "series_req"))
+   (goal (symbol ?i))
+   (not (equation-derived (id "series_ohm")))
+   =>
+   (bind ?eq (str-cat ?u " = " ?i " * R_eq"))
+   (assert (equation-derived
+      (id "series_ohm")
+      (principle-key "kb.p.ohm_law")
+      (expr ?eq)
+      (rule "r-series-circuit-current")
+      (deps ?u ?i "R_eq")
+      (hint-key "kb.hint.series_ohm")
+      (hint-params (str-cat "u=" ?u) (str-cat "i=" ?i))))
+   (assert (trace-step
+      (rule "r-series-circuit-current")
+      (principle-key "kb.p.ohm_law")
+      (detail-key "kb.trace.eq_derived")
+      (detail-params (str-cat "eq=" ?eq)))))
+
+(defrule r-electric-power
+   "Electric power dissipated in a circuit element: P_e = U * I"
+   (given (symbol "U"))
+   (given (symbol "I"))
+   (goal (symbol "P_e"))
+   (not (equation-derived (id "elec_power")))
+   =>
+   (assert (equation-derived
+      (id "elec_power")
+      (principle-key "kb.p.electric_power")
+      (expr "P_e = U * I")
+      (rule "r-electric-power")
+      (deps "P_e" "U" "I")
+      (hint-key "kb.hint.electric_power")))
+   (assert (trace-step
+      (rule "r-electric-power")
+      (principle-key "kb.p.electric_power")
+      (detail-key "kb.trace.eq_derived")
+      (detail-params "eq=P_e = U * I"))))
+

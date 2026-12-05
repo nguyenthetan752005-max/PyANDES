@@ -1,14 +1,15 @@
 # -*- coding: utf-8 -*-
-"""Kiểm tra Đơn vị đo & Thứ nguyên Vật lý (SI: M-L-T) thuần Python.
+"""Kiểm tra Đơn vị đo & Thứ nguyên khoa học 5 chiều SI `[M, L, T, I, N]` thuần Python.
 
-Thay thế gọn nhẹ cho `Algebra/src/dimenchk.cpp`, `parseunit.cpp`, `units.h` của Andes gốc:
-- Biểu diễn thứ nguyên cơ bản SI `[M, L, T]` (kg, m, s) với số mũ hữu tỉ (`Fraction`).
-- Phân tích và quy đổi đơn vị Cơ học phổ biến (`m/s²`, `cm/s²`, `km/h`, `N`, `kN`, `J`, `kJ`, `°`, `rad`...).
-- Kiểm tra đơn vị ngay trên ô Đáp số (`500 cm/s²` -> quy về `5 m/s²`; `5 N` -> báo sai thứ nguyên).
-- Phân tích cây biểu thức SymPy để phát hiện lỗi không đồng nhất thứ nguyên (vd `F = m + a`, `a = F * m`).
+Thay thế & mở rộng `Algebra/src/dimenchk.cpp`, `parseunit.cpp`, `units.h` và `KB/circuit-ontology.cl` của Andes gốc:
+- Biểu diễn 5 thứ nguyên cơ bản SI `[M, L, T, I, N]` (kg, m, s, A, mol) với số mũ hữu tỉ (`Fraction`).
+- Hỗ trợ đầy đủ Cơ học (`m/s²`, `N`, `J`, `W`...), Điện học (`A`, `mA`, `V`, `Ω`, `C`, `F`) và Hóa học (`mol`, `L`, `mL`, `g/mol`, `mol/L`).
+- Kiểm tra & quy đổi đơn vị trên ô Đáp số (`500 cm/s²` -> `5 m/s²`, `2000 mA` -> `2 A`, `500 mL` -> `0.5 L`).
+- Phân tích cây biểu thức SymPy để phát hiện lỗi không đồng nhất thứ nguyên (vd `F = m + a`, `U = I + R`, `C = m + V`).
 """
 from __future__ import annotations
 
+import math
 import re
 from dataclasses import dataclass
 from fractions import Fraction
@@ -21,24 +22,50 @@ from .i18n import tr
 
 @dataclass(frozen=True)
 class Dimension:
-    """Vector thứ nguyên SI cơ bản: M^m * L^l * T^t."""
+    """Vector thứ nguyên SI 5 chiều cơ bản: M^m * L^l * T^t * I^i * N^n."""
 
     m: Fraction = Fraction(0)
     l: Fraction = Fraction(0)
     t: Fraction = Fraction(0)
+    i: Fraction = Fraction(0)
+    n: Fraction = Fraction(0)
 
     def __mul__(self, other: "Dimension") -> "Dimension":
-        return Dimension(self.m + other.m, self.l + other.l, self.t + other.t)
+        return Dimension(
+            self.m + other.m,
+            self.l + other.l,
+            self.t + other.t,
+            self.i + other.i,
+            self.n + other.n,
+        )
 
     def __truediv__(self, other: "Dimension") -> "Dimension":
-        return Dimension(self.m - other.m, self.l - other.l, self.t - other.t)
+        return Dimension(
+            self.m - other.m,
+            self.l - other.l,
+            self.t - other.t,
+            self.i - other.i,
+            self.n - other.n,
+        )
 
     def power(self, exp: Fraction) -> "Dimension":
-        return Dimension(self.m * exp, self.l * exp, self.t * exp)
+        return Dimension(
+            self.m * exp,
+            self.l * exp,
+            self.t * exp,
+            self.i * exp,
+            self.n * exp,
+        )
 
     @property
     def is_dimensionless(self) -> bool:
-        return self.m == 0 and self.l == 0 and self.t == 0
+        return (
+            self.m == 0
+            and self.l == 0
+            and self.t == 0
+            and self.i == 0
+            and self.n == 0
+        )
 
     def format_si(self) -> str:
         """Trả chuỗi thứ nguyên SI gọn đẹp để hiển thị phản hồi cho người học."""
@@ -48,11 +75,20 @@ class Dimension:
             DIM_MASS: "kg",
             DIM_LENGTH: "m",
             DIM_TIME: "s",
+            DIM_CURRENT: "A",
+            DIM_AMOUNT: "mol",
             DIM_VELOCITY: "m/s",
             DIM_ACCEL: "m/s²",
             DIM_FORCE: "N (kg·m/s²)",
             DIM_ENERGY: "J (kg·m²/s²)",
             DIM_POWER: "W (kg·m²/s³)",
+            DIM_CHARGE: "C (A·s)",
+            DIM_VOLTAGE: "V (kg·m²/(s³·A))",
+            DIM_RESISTANCE: "Ω (V/A)",
+            DIM_CAPACITANCE: "F (C/V)",
+            DIM_VOLUME: "m³ (L)",
+            DIM_MOLAR_MASS: "kg/mol (g/mol)",
+            DIM_MOLARITY: "mol/m³ (mol/L)",
         }
         if self in named:
             return named[self]
@@ -66,7 +102,13 @@ class Dimension:
 
         num_parts = []
         den_parts = []
-        for sym, exp in (("kg", self.m), ("m", self.l), ("s", self.t)):
+        for sym, exp in (
+            ("kg", self.m),
+            ("m", self.l),
+            ("s", self.t),
+            ("A", self.i),
+            ("mol", self.n),
+        ):
             if exp > 0:
                 num_parts.append(_fmt_part(sym, exp))
             elif exp < 0:
@@ -77,15 +119,24 @@ class Dimension:
         return f"{num}/{'·'.join(den_parts)}"
 
 
-DIM_SCALAR = Dimension(Fraction(0), Fraction(0), Fraction(0))
-DIM_MASS = Dimension(Fraction(1), Fraction(0), Fraction(0))
-DIM_LENGTH = Dimension(Fraction(0), Fraction(1), Fraction(0))
-DIM_TIME = Dimension(Fraction(0), Fraction(0), Fraction(1))
-DIM_VELOCITY = Dimension(Fraction(0), Fraction(1), Fraction(-1))
-DIM_ACCEL = Dimension(Fraction(0), Fraction(1), Fraction(-2))
-DIM_FORCE = Dimension(Fraction(1), Fraction(1), Fraction(-2))
-DIM_ENERGY = Dimension(Fraction(1), Fraction(2), Fraction(-2))
-DIM_POWER = Dimension(Fraction(1), Fraction(2), Fraction(-3))
+DIM_SCALAR = Dimension()
+DIM_MASS = Dimension(m=Fraction(1))
+DIM_LENGTH = Dimension(l=Fraction(1))
+DIM_TIME = Dimension(t=Fraction(1))
+DIM_CURRENT = Dimension(i=Fraction(1))
+DIM_AMOUNT = Dimension(n=Fraction(1))
+DIM_VELOCITY = Dimension(l=Fraction(1), t=Fraction(-1))
+DIM_ACCEL = Dimension(l=Fraction(1), t=Fraction(-2))
+DIM_FORCE = Dimension(m=Fraction(1), l=Fraction(1), t=Fraction(-2))
+DIM_ENERGY = Dimension(m=Fraction(1), l=Fraction(2), t=Fraction(-2))
+DIM_POWER = Dimension(m=Fraction(1), l=Fraction(2), t=Fraction(-3))
+DIM_CHARGE = Dimension(t=Fraction(1), i=Fraction(1))
+DIM_VOLTAGE = Dimension(m=Fraction(1), l=Fraction(2), t=Fraction(-3), i=Fraction(-1))
+DIM_RESISTANCE = Dimension(m=Fraction(1), l=Fraction(2), t=Fraction(-3), i=Fraction(-2))
+DIM_CAPACITANCE = Dimension(m=Fraction(-1), l=Fraction(-2), t=Fraction(4), i=Fraction(2))
+DIM_VOLUME = Dimension(l=Fraction(3))
+DIM_MOLAR_MASS = Dimension(m=Fraction(1), n=Fraction(-1))
+DIM_MOLARITY = Dimension(l=Fraction(-3), n=Fraction(1))
 
 
 @dataclass(frozen=True)
@@ -145,6 +196,36 @@ _UNIT_TABLE: Dict[str, UnitSpec] = {
     # Công suất
     "w": UnitSpec("W", 1.0, DIM_POWER),
     "kw": UnitSpec("kW", 1e3, DIM_POWER),
+    # Điện học (ánh xạ KB/circuit-ontology.cl của Andes gốc: A, V, ohm, C, F)
+    "a": UnitSpec("A", 1.0, DIM_CURRENT),
+    "ma": UnitSpec("mA", 1e-3, DIM_CURRENT),
+    "ka": UnitSpec("kA", 1e3, DIM_CURRENT),
+    "v": UnitSpec("V", 1.0, DIM_VOLTAGE),
+    "mv": UnitSpec("mV", 1e-3, DIM_VOLTAGE),
+    "kv": UnitSpec("kV", 1e3, DIM_VOLTAGE),
+    "ohm": UnitSpec("Ω", 1.0, DIM_RESISTANCE),
+    "kohm": UnitSpec("kΩ", 1e3, DIM_RESISTANCE),
+    "mohm": UnitSpec("MΩ", 1e6, DIM_RESISTANCE),
+    "c": UnitSpec("C", 1.0, DIM_CHARGE),
+    "mc": UnitSpec("mC", 1e-3, DIM_CHARGE),
+    "uc": UnitSpec("µC", 1e-6, DIM_CHARGE),
+    "f": UnitSpec("F", 1.0, DIM_CAPACITANCE),
+    "mf": UnitSpec("mF", 1e-3, DIM_CAPACITANCE),
+    "uf": UnitSpec("µF", 1e-6, DIM_CAPACITANCE),
+    # Hóa học & Thể tích (mở rộng đa môn SI [N])
+    "mol": UnitSpec("mol", 1.0, DIM_AMOUNT),
+    "mmol": UnitSpec("mmol", 1e-3, DIM_AMOUNT),
+    "l": UnitSpec("L", 1e-3, DIM_VOLUME),
+    "ml": UnitSpec("mL", 1e-6, DIM_VOLUME),
+    "m^3": UnitSpec("m³", 1.0, DIM_VOLUME),
+    "m3": UnitSpec("m³", 1.0, DIM_VOLUME),
+    "cm^3": UnitSpec("cm³", 1e-6, DIM_VOLUME),
+    "cm3": UnitSpec("cm³", 1e-6, DIM_VOLUME),
+    "g/mol": UnitSpec("g/mol", 1e-3, DIM_MOLAR_MASS),
+    "kg/mol": UnitSpec("kg/mol", 1.0, DIM_MOLAR_MASS),
+    "mol/l": UnitSpec("mol/L", 1e3, DIM_MOLARITY),
+    "mol/m^3": UnitSpec("mol/m³", 1.0, DIM_MOLARITY),
+    "mol/m3": UnitSpec("mol/m³", 1.0, DIM_MOLARITY),
 }
 
 # Thứ nguyên mặc định cho các ký hiệu vật lý trung gian phổ biến (không cần khai báo trong givens)
@@ -172,21 +253,43 @@ DEFAULT_SYMBOL_DIMS: Dict[str, Dimension] = {
     "T": DIM_FORCE,
     "f_ms": DIM_FORCE,
     "F_ms": DIM_FORCE,
+    "f_k": DIM_FORCE,
     "f_dh": DIM_FORCE,
     "P_x": DIM_FORCE,
     "P_y": DIM_FORCE,
     "F_x": DIM_FORCE,
     "F_y": DIM_FORCE,
     "W": DIM_ENERGY,
-    "E": DIM_ENERGY,
     "K": DIM_ENERGY,
-    "U": DIM_ENERGY,
+    "U_g": DIM_ENERGY,
+    "E": DIM_ENERGY,
+    "I": DIM_CURRENT,
+    "I1": DIM_CURRENT,
+    "I2": DIM_CURRENT,
+    "U": DIM_VOLTAGE,
+    "U1": DIM_VOLTAGE,
+    "U2": DIM_VOLTAGE,
+    "R": DIM_RESISTANCE,
+    "R1": DIM_RESISTANCE,
+    "R2": DIM_RESISTANCE,
+    "R_eq": DIM_RESISTANCE,
+    "q": DIM_CHARGE,
+    "P_e": DIM_POWER,
     "alpha": DIM_SCALAR,
     "beta": DIM_SCALAR,
     "theta": DIM_SCALAR,
     "gamma": DIM_SCALAR,
     "phi": DIM_SCALAR,
     "mu": DIM_SCALAR,
+}
+
+CHEMISTRY_SYMBOL_DIMS: Dict[str, Dimension] = {
+    "m": DIM_MASS,
+    "M": DIM_MOLAR_MASS,
+    "n": DIM_AMOUNT,
+    "V": DIM_VOLUME,
+    "C": DIM_MOLARITY,
+    "C_M": DIM_MOLARITY,
 }
 
 
@@ -199,6 +302,10 @@ def normalize_unit_str(unit_str: str) -> str:
         ("³", "^3"),
         ("·", "*"),
         ("⋅", "*"),
+        ("Ω", "ohm"),
+        ("Ω", "ohm"),
+        ("µ", "u"),
+        ("μ", "u"),
         (" ", ""),
     ):
         s = s.replace(old, new)
@@ -265,6 +372,10 @@ def parse_quantity_answer(raw_text: str, expected_unit: str) -> QuantityAnswerRe
         return QuantityAnswerResult(
             ok=False, error_kind="invalid_number", message=tr("tutor.ans_missing")
         )
+    if math.isnan(raw_val) or math.isinf(raw_val):
+        return QuantityAnswerResult(
+            ok=False, error_kind="invalid_number", message=tr("tutor.ans_missing")
+        )
 
     # Không nhập đơn vị -> mặc định dùng đúng đơn vị đề bài hiển thị bên cạnh ô đáp số
     if not unit_part:
@@ -273,6 +384,16 @@ def parse_quantity_answer(raw_text: str, expected_unit: str) -> QuantityAnswerRe
             value_in_expected_unit=raw_val,
             raw_value=raw_val,
             entered_unit=expected_unit,
+            converted=False,
+        )
+
+    # Khớp trực tiếp chuỗi đơn vị mục tiêu (hỗ trợ cả đơn vị Hóa/Toán như mol/L, atm, ...)
+    if expected_unit and normalize_unit_str(unit_part) == normalize_unit_str(expected_unit):
+        return QuantityAnswerResult(
+            ok=True,
+            value_in_expected_unit=raw_val,
+            raw_value=raw_val,
+            entered_unit=unit_part,
             converted=False,
         )
 
@@ -360,9 +481,16 @@ def build_var_dimensions(
     given_units: Dict[str, str],
     target: str,
     target_unit: str,
+    subject: str = "physics",
 ) -> Dict[str, Dimension]:
-    """Xây bảng thứ nguyên cho các biến của bài toán từ đơn vị givens/target + bảng chuẩn."""
-    dims = dict(DEFAULT_SYMBOL_DIMS)
+    """Xây bảng thứ nguyên cho các biến của bài toán theo môn học + đơn vị givens/target."""
+    subj = (subject or "physics").strip().lower()
+    if subj == "chemistry":
+        dims = dict(CHEMISTRY_SYMBOL_DIMS)
+    elif subj == "physics":
+        dims = dict(DEFAULT_SYMBOL_DIMS)
+    else:
+        dims = {}
     for name, unit in given_units.items():
         if not (unit or "").strip() and name in dims:
             continue

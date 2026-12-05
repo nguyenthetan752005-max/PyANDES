@@ -1,24 +1,32 @@
 # -*- coding: utf-8 -*-
-"""Bộ máy suy luận dựa trên tập luật chuyên gia CLIPSpy + SymPy (tuân thủ OCP).
+"""Bộ máy suy luận dựa trên tập luật chuyên gia CLIPSpy + SymPy (Đa môn học & OCP).
 
-Quy trình (ánh xạ trực tiếp SGG của Andes gốc):
-1. Tự động nạp `kb/templates.clp` và toàn bộ các tệp luật `kb/*.clp` (Open/Closed:
-   thêm chuyên đề mới như `work_energy.clp`, `optics.clp` không cần sửa code Python).
-2. Nạp sự kiện đầu vào từ `ProblemData`: ưu tiên `problem.scenario` & `problem.facts`
-   tường minh (giống `Knowledge/Problem.cl`), chỉ dùng bộ suy đoán fallback cho bài cũ.
-3. Chạy suy diễn tiến `env.run()` và trích xuất `SolutionGraph` (lưu khóa i18n chuẩn).
-4. Dùng `engine/algebra.py` (SymPy) giải hệ phương trình suy diễn ra nghiệm ký hiệu & số.
+Quy trình (ánh xạ trực tiếp SGG của Andes gốc, mở rộng đa môn):
+1. Tự động nạp tầng `kb/general/` (templates & luật chung) + tầng `kb/<subject>/`
+   (templates & luật riêng của môn: `physics`, `math`, `chemistry`, ...).
+   Nhờ tách theo thư mục môn học, các ký hiệu trùng tên giữa các môn (vd `m`, `P`, `c`)
+   không bao giờ xung đột nhau. Hỗ trợ tương thích ngược với thư mục `kb_dir` phẳng.
+2. Cache danh sách tệp & nội dung `.clp` theo chữ ký mtime để chuyển bài mượt hơn.
+3. Nạp sự kiện đầu vào từ `ProblemData` có bọc chống crash khi gặp fact JSON lỗi cú pháp.
+4. Chạy suy diễn tiến `env.run()`, trích xuất `SolutionGraph` (khóa i18n chuẩn)
+   và dùng SymPy giải nghiệm ký hiệu & đáp số số học.
 """
 from __future__ import annotations
 
 from pathlib import Path
-from typing import Dict, List
+from typing import Dict, List, Tuple
 
 import clips
 
 from ..core.schemas import ProblemData, QuantityKind, VectorSpec, norm_label
 from .algebra import solve_numeric_target, solve_symbolic_system
-from .solution_graph import EquationNode, SolutionGraph, TraceEntry, VectorNode
+from .solution_graph import (
+    EquationNode,
+    ErrorRuleNode,
+    SolutionGraph,
+    TraceEntry,
+    VectorNode,
+)
 
 
 def default_kb_dir() -> Path:
@@ -36,40 +44,92 @@ def _parse_kv_params(items) -> Dict[str, str]:
     return params
 
 
+def _order_clp_files(directory: Path) -> List[Path]:
+    """Đảm bảo mọi tệp `*templates*.clp` trong 1 thư mục luôn được nạp trước các tệp luật."""
+    if not directory.exists():
+        return []
+    files = sorted(directory.glob("*.clp"))
+    templates = [p for p in files if "template" in p.stem.lower()]
+    rules = [p for p in files if "template" not in p.stem.lower()]
+    return templates + rules
+
+
 class ClipsInferenceEngine:
-    """Bộ suy luận hệ chuyên gia dùng CLIPSpy + SymPy, tự động nạp mọi file luật `*.clp`."""
+    """Bộ suy luận hệ chuyên gia CLIPSpy + SymPy hỗ trợ KB phân tầng theo môn học."""
 
     def __init__(self, kb_dir: Path | None = None) -> None:
         self.kb_dir = Path(kb_dir) if kb_dir else default_kb_dir()
-        self.templates_file = self.kb_dir / "templates.clp"
+        # Cache (subject -> (mtime_sig, ordered_paths)) để tránh quét đĩa lặp lại
+        self._file_cache: Dict[str, Tuple[Tuple[Tuple[str, int], ...], List[Path]]] = {}
 
-    def rule_files(self) -> List[Path]:
-        """Tự động khám phá tất cả tệp luật `*.clp` trong `kb_dir` (trừ `templates.clp`)."""
+    @property
+    def templates_file(self) -> Path:
+        """Trả về tệp template gốc (`kb/general/templates.clp` hoặc `kb/templates.clp`)."""
+        gen = self.kb_dir / "general" / "templates.clp"
+        return gen if gen.exists() else (self.kb_dir / "templates.clp")
+
+    def _discover_ordered_files(self, subject: str = "physics") -> List[Path]:
+        """Khám phá thứ tự nạp: `general/*` -> `<subject>/*` (hoặc phẳng nếu `kb_dir` tùy biến)."""
         if not self.kb_dir.exists():
             return []
-        return sorted(
-            p for p in self.kb_dir.glob("*.clp") if p.name != "templates.clp"
-        )
+        subj = (subject or "physics").strip().lower()
+        gen_dir = self.kb_dir / "general"
+        if gen_dir.is_dir():
+            ordered: List[Path] = []
+            ordered.extend(_order_clp_files(gen_dir))
+            subj_dir = self.kb_dir / subj
+            if subj_dir.is_dir() and subj_dir != gen_dir:
+                ordered.extend(_order_clp_files(subj_dir))
+            return ordered
+        # Tương thích ngược với thư mục phẳng (dùng trong test tạm)
+        return _order_clp_files(self.kb_dir)
+
+    def loaded_files_for(self, subject: str = "physics") -> List[Path]:
+        subj = (subject or "physics").strip().lower()
+        files = self._discover_ordered_files(subj)
+        sig = tuple((str(p), p.stat().st_mtime_ns) for p in files if p.exists())
+        cached = self._file_cache.get(subj)
+        if cached is not None and cached[0] == sig:
+            return list(cached[1])
+        self._file_cache[subj] = (sig, files)
+        return list(files)
+
+    def rule_files(self, subject: str = "physics") -> List[Path]:
+        """Trả về các tệp luật (không tính `*templates*.clp`) nạp cho môn `subject`."""
+        return [
+            p
+            for p in self.loaded_files_for(subject)
+            if "template" not in p.stem.lower()
+        ]
 
     @property
     def rules_file(self) -> Path:
-        """Giữ tương thích ngược: trả về tệp luật đầu tiên (thường là `mechanics.clp`)."""
-        files = self.rule_files()
-        return files[0] if files else (self.kb_dir / "mechanics.clp")
+        """Tương thích ngược: trả về tệp luật đầu tiên của môn mặc định (`physics`)."""
+        files = self.rule_files("physics")
+        return files[0] if files else (self.kb_dir / "physics" / "mechanics.clp")
 
     def solve(self, problem: ProblemData) -> SolutionGraph:
+        subject = (problem.subject or "physics").strip().lower()
         env = clips.Environment()
-        env.load(str(self.templates_file))
-        for rf in self.rule_files():
-            env.load(str(rf))
+        for clp_path in self.loaded_files_for(subject):
+            env.load(str(clp_path))
         env.reset()
 
         scenario = problem.scenario or self._infer_scenario(problem)
-        asserted_facts = self._assert_problem_facts(env, problem, scenario)
+        asserted_facts, warnings = self._assert_problem_facts(env, problem, scenario, subject)
         env.run()
 
         graph = self._extract_graph(env, problem, scenario)
         graph.input_facts = asserted_facts
+        for w in warnings:
+            graph.trace.append(
+                TraceEntry(
+                    step_no=len(graph.trace) + 1,
+                    rule="fact-validator",
+                    principle_key="kb.p.warning",
+                    detail_key=w,
+                )
+            )
 
         # Dùng SymPy giải hệ phương trình mà CLIPSpy vừa suy diễn ra
         if graph.equations:
@@ -87,9 +147,25 @@ class ClipsInferenceEngine:
     @staticmethod
     def _infer_scenario(problem: ProblemData) -> str:
         """Fallback nhẹ cho các bài JSON cũ chưa khai báo tường minh `scenario`/`facts`."""
+        subject = (problem.subject or "physics").strip().lower()
         given_names = {norm_label(g.name) for g in problem.givens}
+        raw_names = {g.name.strip() for g in problem.givens}
         target = norm_label(problem.target)
         text = f"{problem.id} {problem.title} {problem.statement}".lower()
+
+        if subject == "math":
+            if {"a", "b"} <= given_names and target == "c":
+                return "right-triangle"
+            if {"a", "b", "c"} <= given_names and target == "x":
+                return "linear-equation"
+            return "generic"
+
+        if subject == "chemistry":
+            if {"m", "M", "V"} <= raw_names and problem.target.strip() == "C":
+                return "molarity"
+            if {"m", "M"} <= raw_names and problem.target.strip() == "n":
+                return "stoichiometry"
+            return "generic"
 
         if "d" in given_names and "theta" in given_names and target in ("dy", "dx"):
             return "vector-projection"
@@ -103,24 +179,40 @@ class ClipsInferenceEngine:
 
     @staticmethod
     def _assert_problem_facts(
-        env: clips.Environment, problem: ProblemData, scenario: str
-    ) -> List[str]:
+        env: clips.Environment,
+        problem: ProblemData,
+        scenario: str,
+        subject: str,
+    ) -> Tuple[List[str], List[str]]:
         facts_out: List[str] = []
+        warnings: List[str] = []
 
         def _add(fact_str: str) -> None:
-            env.assert_string(fact_str)
-            facts_out.append(fact_str)
+            try:
+                env.assert_string(fact_str)
+                facts_out.append(fact_str)
+            except Exception as exc:
+                warnings.append(f"Skipped invalid fact '{fact_str}': {exc}")
 
-        _add(f'(problem-scenario (id "{problem.id}") (kind {scenario}))')
+        # Kiểm tra template `problem-scenario` có slot `subject` không (tương thích KB phẳng cũ)
+        has_subj_slot = False
+        try:
+            tpl = env.find_template("problem-scenario")
+            has_subj_slot = "subject" in [s.name for s in tpl.slots]
+        except Exception:
+            has_subj_slot = False
+
+        if has_subj_slot:
+            _add(f'(problem-scenario (id "{problem.id}") (subject {subject}) (kind {scenario}))')
+        else:
+            _add(f'(problem-scenario (id "{problem.id}") (kind {scenario}))')
 
         if problem.facts:
-            # Ưu tiên sự kiện tri thức tường minh khai báo trong đề bài (giống Andes Problem.cl)
             for raw_fact in problem.facts:
                 cleaned = raw_fact.strip()
                 if cleaned:
                     _add(cleaned)
-        else:
-            # Fallback sinh sự kiện mặc định cho các bài JSON cơ bản không khai báo `facts`
+        elif subject == "physics":
             given_names = {norm_label(g.name) for g in problem.givens}
             has_mu = "mu" in given_names
 
@@ -146,11 +238,13 @@ class ClipsInferenceEngine:
 
         for g in problem.givens:
             unit = (g.unit or "").replace('"', "")
-            _add(f'(given (symbol "{g.name}") (value {float(g.value)}) (unit "{unit}"))')
+            sym = (g.name or "").replace('"', "")
+            _add(f'(given (symbol "{sym}") (value {float(g.value)}) (unit "{unit}"))')
 
         t_unit = (problem.unit or "").replace('"', "")
-        _add(f'(goal (symbol "{problem.target}") (unit "{t_unit}"))')
-        return facts_out
+        t_sym = (problem.target or "").replace('"', "")
+        _add(f'(goal (symbol "{t_sym}") (unit "{t_unit}"))')
+        return facts_out, warnings
 
     @staticmethod
     def _extract_graph(
@@ -200,6 +294,18 @@ class ClipsInferenceEngine:
                         principle_key=str(fact["principle-key"]),
                         detail_key=str(fact["detail-key"]),
                         detail_params=_parse_kv_params(fact["detail-params"]),
+                    )
+                )
+            elif tpl == "error-diagnosis":
+                graph.error_rules.append(
+                    ErrorRuleNode(
+                        id=str(fact["id"]),
+                        step_key=str(fact["step-key"]),
+                        kind=str(fact["kind"]),
+                        needle=str(fact["needle"]),
+                        msg_key=str(fact["msg-key"]),
+                        msg_params=_parse_kv_params(fact["msg-params"]),
+                        rule=str(fact["rule"]),
                     )
                 )
 

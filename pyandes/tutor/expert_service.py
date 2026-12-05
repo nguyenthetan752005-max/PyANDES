@@ -20,6 +20,7 @@ from ..core.protocol import (
 )
 from ..core.schemas import (
     AxesEntry,
+    BuggyRuleSpec,
     EntryStatus,
     EquationEntry,
     ProblemData,
@@ -27,6 +28,7 @@ from ..core.schemas import (
     VectorEntry,
     VectorSpec,
     WorkspaceSnapshot,
+    norm_equation,
     norm_label,
     vector_matches_spec,
 )
@@ -66,7 +68,7 @@ class ExpertTutorService(BaseTutorService):
         return self._graph
 
     def kb_rule_files(self) -> List[Path]:
-        return self.engine.rule_files()
+        return self.engine.rule_files(self._problem.subject)
 
     def inspect_equation(self, raw_expr: str) -> EquationCheckSummary:
         res = self._check_equation_symbolic(raw_expr)
@@ -105,6 +107,50 @@ class ExpertTutorService(BaseTutorService):
             return self._graph.derived_answer
         return self._problem.answer
 
+    def _kb_buggy_rules(self) -> List[BuggyRuleSpec]:
+        """Chuyển các sự kiện `error-diagnosis` từ KB (`error_rules.clp`) sang `BuggyRuleSpec`."""
+        if not self._graph or not self._graph.error_rules:
+            return []
+        return [
+            BuggyRuleSpec(
+                key=er.id,
+                step_key=er.step_key,
+                kind=er.kind,
+                params={"needle": er.needle},
+                message=er.message,
+            )
+            for er in self._graph.error_rules
+        ]
+
+    def _match_equation_buggy(
+        self, raw_text: str, prob: ProblemData
+    ) -> Optional[BuggyRuleSpec]:
+        hit = super()._match_equation_buggy(raw_text, prob)
+        if hit is not None:
+            return hit
+        norm = norm_equation(raw_text)
+        for rule in self._kb_buggy_rules():
+            if rule.kind == "eq_contains":
+                needle = norm_equation(str(rule.params.get("needle", "")))
+                if needle and needle in norm:
+                    return rule
+        return None
+
+    def _find_buggy_rule(
+        self, snapshot: WorkspaceSnapshot, prob: ProblemData
+    ) -> Optional[BuggyRuleSpec]:
+        hit = super()._find_buggy_rule(snapshot, prob)
+        if hit is not None:
+            return hit
+        for rule in self._kb_buggy_rules():
+            if rule.kind == "eq_contains":
+                needle = norm_equation(str(rule.params.get("needle", "")))
+                if needle and any(
+                    needle in norm_equation(e.raw_text) for e in snapshot.equations
+                ):
+                    return rule
+        return None
+
     def _check_equation_symbolic(self, raw_text: str) -> AlgebraCheckResult:
         """Kiểm tra phương trình bằng SymPy trên hệ phương trình CLIPSpy suy diễn."""
         if self._graph and self._graph.has_inferred_solution:
@@ -117,6 +163,8 @@ class ExpertTutorService(BaseTutorService):
                 target=self._problem.target,
                 angle_units=units_map,
                 target_unit=self._problem.unit,
+                check_dimensions=(self._problem.subject in ("physics", "chemistry")),
+                subject=self._problem.subject,
             )
         # Fallback cho bài tập tùy chỉnh chưa có luật trong KB
         ok = self._equation_matches_patterns(raw_text, self._problem)

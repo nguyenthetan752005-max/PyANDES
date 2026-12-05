@@ -27,8 +27,15 @@ from PyQt6.QtWidgets import (
 
 from ..core.catalog import rows_for
 from ..core.i18n import i18n, tr
-from ..core.protocol import FeedbackMessage, IInspectableTutor, ITutorService, TutorResponse
+from ..core.protocol import (
+    FeedbackMessage,
+    IConversationalTutor,
+    IInspectableTutor,
+    ITutorService,
+    TutorResponse,
+)
 from ..core.schemas import CheckMode, ProblemData, WorkspaceSnapshot
+from ..core.subject_profile import SubjectProfile, get_subject_profile
 from ..storage.history_repo import HistoryRepository
 from ..storage.problem_repo import ProblemRepository
 from ..storage.settings_repo import SettingsRepository
@@ -257,16 +264,6 @@ class MainWindow(QMainWindow):
         self.help_menu = bar.addMenu("")
 
         self._physics_actions: Dict[str, QAction] = {}
-        for key in ("Principles", "Quantities", "Units", "Constants"):
-            act = QAction("", self)
-            act.triggered.connect(lambda _c=False, k=key: self._show_catalog(k))
-            self.physics_menu.addAction(act)
-            self._physics_actions[key] = act
-
-        self.hint_act = QAction("", self)
-        self.hint_act.setShortcut("F1")
-        self.hint_act.triggered.connect(self._request_hint)
-        self.help_menu.addAction(self.hint_act)
 
         self.about_act = QAction("", self)
         self.about_act.triggered.connect(self._show_about)
@@ -389,6 +386,8 @@ class MainWindow(QMainWindow):
 
         self.tutor_panel.check_requested.connect(self._check_all)
         self.tutor_panel.hint_requested.connect(self._request_hint)
+        self.tutor_panel.question_asked.connect(self._on_question_asked)
+        self.tutor_panel.hint_button.setShortcut("F1")
 
     # ------------------------------------------------------------------
     # Hot-switch Đa ngôn ngữ toàn hệ thống (`retranslate_ui`)
@@ -399,14 +398,9 @@ class MainWindow(QMainWindow):
 
         # Menus
         self.problem_menu.setTitle(tr("menu.problem"))
-        self.physics_menu.setTitle(tr("menu.physics"))
         self.help_menu.setTitle(tr("menu.help"))
-        self._physics_actions["Principles"].setText(tr("menu.physics.principles"))
-        self._physics_actions["Quantities"].setText(tr("menu.physics.quantities"))
-        self._physics_actions["Units"].setText(tr("menu.physics.units"))
-        self._physics_actions["Constants"].setText(tr("menu.physics.constants"))
-        self.hint_act.setText(tr("menu.help.hint"))
         self.about_act.setText(tr("menu.help.about"))
+        self._apply_subject_profile(get_subject_profile(self._problem.subject))
         self._rebuild_problem_menu()
 
         # Top bar
@@ -487,6 +481,26 @@ class MainWindow(QMainWindow):
     # Luồng làm bài & 2 chế độ chấm
     # ------------------------------------------------------------------
 
+    def _apply_subject_profile(self, profile: SubjectProfile) -> None:
+        """Thích ứng UI tổng quát theo môn học (công cụ vẽ, ký hiệu nhanh, menu tra cứu)."""
+        self._active_profile = profile
+        # 1) Bật/ẩn công cụ vẽ theo môn trên thanh dọc bên trái
+        for tool, act in self._tool_actions.items():
+            act.setVisible(tool.value in profile.enabled_tools)
+        # 2) Cập nhật thanh ký hiệu nhanh & placeholder của khung Phương trình
+        self.eq_panel.set_symbol_buttons(
+            profile.symbol_buttons, placeholder_key=profile.equation_placeholder_key
+        )
+        # 3) Cập nhật menu tra cứu chuyên ngành
+        self.physics_menu.setTitle(tr(profile.menu_title_key).replace("&", "&&"))
+        self.physics_menu.clear()
+        self._physics_actions.clear()
+        for sec_id, key in profile.catalog_sections:
+            act = QAction(tr(key).replace("&", "&&"), self)
+            act.triggered.connect(lambda _c=False, k=sec_id: self._show_catalog(k))
+            self.physics_menu.addAction(act)
+            self._physics_actions[sec_id] = act
+
     def _load_problem(self, problem_id: str) -> None:
         self._problem = self.tutor.open_problem(problem_id)
         lang = i18n.language()
@@ -495,6 +509,7 @@ class MainWindow(QMainWindow):
         self.timer_label.setText("00:00")
 
         self.code_badge.setText(self._problem.id)
+        self._apply_subject_profile(get_subject_profile(self._problem.subject))
         self._refresh_problem_header()
 
         self.canvas.clear_all()
@@ -505,10 +520,24 @@ class MainWindow(QMainWindow):
         self.tutor_panel.reset(
             self._problem.target, self._problem.unit, self._problem.get_intro(lang)
         )
+        # Hỏi mức độ hiểu đề ban đầu (Socratic Onboarding) qua IConversationalTutor
+        if isinstance(self.tutor, IConversationalTutor):
+            onboard = self.tutor.onboarding_prompt()
+            self.tutor_panel.say(FeedbackMessage(onboard.text, "info"))
+            self.tutor_panel.set_quick_prompts(onboard.quick_prompts)
 
         if self._problem.id in self._problem_menu_actions:
             self._problem_menu_actions[self._problem.id].setChecked(True)
         self._select_tool(Tool.SELECT)
+
+    def _on_question_asked(self, question: str) -> None:
+        if not isinstance(self.tutor, IConversationalTutor):
+            return
+        self.tutor_panel.say_student(question)
+        resp = self.tutor.ask_question(question, self._snapshot())
+        kind = "warning" if resp.spoiler_blocked else "hint"
+        self.tutor_panel.say(FeedbackMessage(resp.text, kind))
+        self.tutor_panel.set_quick_prompts(resp.quick_prompts)
 
     def _reset_current(self) -> None:
         self._load_problem(self._problem.id)

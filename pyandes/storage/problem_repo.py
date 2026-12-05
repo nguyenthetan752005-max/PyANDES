@@ -58,6 +58,12 @@ def validate_problem_dict(data: dict) -> List[str]:
     if not isinstance(steps, list):
         errors.append("Trường 'steps' phải là danh sách.")
 
+    facts = data.get("facts", [])
+    if facts is not None and (
+        not isinstance(facts, list) or not all(isinstance(f, str) for f in facts)
+    ):
+        errors.append("Trường 'facts' phải là danh sách chuỗi CLIPS hợp lệ.")
+
     return errors
 
 
@@ -96,6 +102,7 @@ class ProblemRepository:
                 topic=p.get_topic(lang),
                 difficulty=p.get_difficulty(lang),
                 statement=p.get_statement(lang),
+                subject=p.subject,
             )
             for p in self._cache.values()
         ]

@@ -93,6 +93,25 @@ class TraceEntry:
 
 
 @dataclass
+class ErrorRuleNode:
+    """Luật chẩn đoán lỗi sai suy diễn từ KB (ánh xạ `KB/errors.cl` của Andes)."""
+
+    id: str
+    step_key: str
+    kind: str
+    needle: str
+    msg_key: str
+    msg_params: Dict[str, str] = field(default_factory=dict)
+    rule: str = ""
+
+    @property
+    def message(self) -> str:
+        if not self.msg_key:
+            return ""
+        return tr(self.msg_key, **_resolve_params(self.msg_params))
+
+
+@dataclass
 class SolutionGraph:
     """Kết quả suy luận từ CLIPSpy + SymPy cho một bài toán cụ thể."""
 
@@ -101,6 +120,7 @@ class SolutionGraph:
     input_facts: List[str] = field(default_factory=list)
     vectors: List[VectorNode] = field(default_factory=list)
     equations: List[EquationNode] = field(default_factory=list)
+    error_rules: List[ErrorRuleNode] = field(default_factory=list)
     trace: List[TraceEntry] = field(default_factory=list)
     symbolic_solutions: Dict[str, str] = field(default_factory=dict)
     derived_answer: Optional[float] = None

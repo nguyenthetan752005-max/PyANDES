@@ -38,8 +38,8 @@
       "title": "Tính thành phần d_y",
       "hints": [
         "Thay d = 200 m và θ = 35° vào công thức d_y = d·cos(θ).",
-        "d_y = 200 · cos(35°) ≈ 200 · 0.8192.",
-        "Đáp số ≈ 163.8 m."
+        "Tính cos(35°) ≈ 0.8192 rồi nhân với độ lớn d = 200 m.",
+        "Thực hiện phép nhân 200 × cos(35°) (làm tròn 1 chữ số thập phân) và nhập kết quả."
       ]
     }
   ],
@@ -110,8 +110,8 @@
           "title": "Compute dy",
           "hints": [
             "Substitute d = 200 m and θ = 35° into dy = d·cos(θ).",
-            "dy = 200 · cos(35°) ≈ 200 · 0.8192.",
-            "The answer is ≈ 163.8 m."
+            "Use cos(35°) ≈ 0.8192 and multiply by d = 200 m.",
+            "Compute 200 × cos(35°) (rounded to 1 decimal place) and enter your result."
           ]
         }
       },

@@ -113,11 +113,34 @@ def _build_local_dict(extra_names: Iterable[str] = ()) -> Dict[str, sp.Basic]:
     return local
 
 
+_MAX_EXPR_LEN = 240
+_FORBIDDEN_EXPR_RE = re.compile(
+    r"(__|;|\[|\]|\{|\}|\"|'|\\|\b(?:import|eval|exec|lambda|open|getattr|setattr|delattr|compile|globals|locals)\b)",
+    re.IGNORECASE,
+)
+_HUGE_EXP_RE = re.compile(r"(?:\*\*|\^)\s*\(?\s*\d{3,}")
+
+
+def _is_safe_expression(text: str) -> bool:
+    """Chặn biểu thức quá dài, ký tự nguy hiểm hoặc số mũ khổng lồ dễ gây treo CPU."""
+    if not text or len(text) > _MAX_EXPR_LEN:
+        return False
+    if _FORBIDDEN_EXPR_RE.search(text):
+        return False
+    if _HUGE_EXP_RE.search(text):
+        return False
+    return True
+
+
 def parse_equation(
     raw: str, known_vars: Iterable[str] = ()
 ) -> Optional[Tuple[sp.Expr, sp.Expr]]:
-    """Tách và parse phương trình `LHS = RHS` thành cặp biểu thức SymPy."""
+    """Tách và parse phương trình `LHS = RHS` thành cặp biểu thức SymPy (có rào chắn bảo mật)."""
+    if not _is_safe_expression(raw or ""):
+        return None
     cleaned = preprocess_expression(raw)
+    if not _is_safe_expression(cleaned):
+        return None
     if cleaned.count("=") != 1:
         return None
     lhs_str, rhs_str = (part.strip() for part in cleaned.split("=", 1))
@@ -127,9 +150,33 @@ def parse_equation(
     try:
         lhs = parse_expr(lhs_str, local_dict=local, transformations=_TRANSFORMS)
         rhs = parse_expr(rhs_str, local_dict=local, transformations=_TRANSFORMS)
+        if not isinstance(lhs, sp.Expr) or not isinstance(rhs, sp.Expr):
+            return None
         return lhs, rhs
-    except Exception:
+    except (Exception, RecursionError, MemoryError):
         return None
+
+
+def _pick_preferred_solution(
+    sols: List[Dict[sp.Symbol, sp.Expr]],
+) -> Dict[sp.Symbol, sp.Expr]:
+    """Khi hệ bậc hai có nhiều nhánh nghiệm (±sqrt), ưu tiên nhánh dương vật lý/hình học."""
+    if len(sols) == 1:
+        return {k: sp.simplify(v) for k, v in sols[0].items()}
+
+    def _score(sol: Dict[sp.Symbol, sp.Expr]) -> int:
+        # Ưu tiên nghiệm không mang dấu '-' ở đầu chuỗi (vd `+sqrt(a**2 + b**2)`)
+        s_val = 0
+        for v in sol.values():
+            sv = str(sp.simplify(v)).strip()
+            if sv.startswith("-"):
+                s_val -= 1
+            else:
+                s_val += 1
+        return s_val
+
+    best = max(sols, key=_score)
+    return {k: sp.simplify(v) for k, v in best.items()}
 
 
 def solve_symbolic_system(
@@ -160,7 +207,7 @@ def solve_symbolic_system(
     try:
         sols = sp.solve(parsed_eqs, unknowns, dict=True)
         if sols:
-            return {k: sp.simplify(v) for k, v in sols[0].items()}
+            return _pick_preferred_solution(sols)
     except Exception:
         pass
     return {}
@@ -258,8 +305,10 @@ def check_student_equation(
     target: str,
     angle_units: Optional[Dict[str, str]] = None,
     target_unit: str = "",
+    check_dimensions: bool = True,
+    subject: str = "physics",
 ) -> AlgebraCheckResult:
-    """Kiểm tra phương trình sinh viên nhập bằng đại số ký hiệu SymPy + thứ nguyên SI."""
+    """Kiểm tra phương trình sinh viên nhập bằng đại số ký hiệu SymPy (+ thứ nguyên SI cho Vật lý)."""
     known = set(givens.keys()) | {target}
     sym_solution = solve_symbolic_system(canonical_eqs, givens.keys())
     known |= {s.name for s in sym_solution.keys()}
@@ -273,11 +322,18 @@ def check_student_equation(
         )
 
     lhs, rhs = pair
-    if sp.simplify(lhs - rhs) == 0:
+    try:
+        if sp.simplify(lhs - rhs) == 0:
+            return AlgebraCheckResult(
+                valid=False,
+                reason=tr("alg.trivial"),
+                error_kind="trivial",
+            )
+    except Exception:
         return AlgebraCheckResult(
             valid=False,
-            reason=tr("alg.trivial"),
-            error_kind="trivial",
+            reason=tr("alg.syntax"),
+            error_kind="syntax",
         )
 
     # 1) Kiểm tra tương đương ký hiệu đầy đủ (hỗ trợ biến đổi vế & gộp nhiều bước)
@@ -296,15 +352,18 @@ def check_student_equation(
             reason=tr("alg.valid_num"),
         )
 
-    # 3) Kiểm tra đồng nhất thứ nguyên SI (vd `F = m + a`, `a = F * m`, `sin(m)`)
-    var_dims = build_var_dimensions(angle_units or {}, target, target_unit)
-    dim_res = check_equation_dimensions(lhs, rhs, var_dims)
-    if not dim_res.ok:
-        return AlgebraCheckResult(
-            valid=False,
-            reason=dim_res.message,
-            error_kind=dim_res.error_kind,
+    # 3) Kiểm tra đồng nhất thứ nguyên SI 5 chiều [M, L, T, I, N] (Vật lý & Hóa học)
+    if check_dimensions:
+        var_dims = build_var_dimensions(
+            angle_units or {}, target, target_unit, subject=subject
         )
+        dim_res = check_equation_dimensions(lhs, rhs, var_dims)
+        if not dim_res.ok:
+            return AlgebraCheckResult(
+                valid=False,
+                reason=dim_res.message,
+                error_kind=dim_res.error_kind,
+            )
 
     # 3) Chẩn đoán lỗi đại số kinh điển (lấy cảm hứng từ KB/errors.cl của Andes)
     if sym_solution:

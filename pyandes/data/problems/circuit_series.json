@@ -1,0 +1,82 @@
+{
+  "schema_version": "1.0",
+  "id": "circuit_series",
+  "subject": "physics",
+  "scenario": "series-circuit",
+  "facts": [
+    "(circuit-element (kind source) (name \"E1\") (value-var \"U\") (connection series))",
+    "(circuit-element (kind resistor) (name \"R1\") (value-var \"R1\") (connection series))",
+    "(circuit-element (kind resistor) (name \"R2\") (value-var \"R2\") (connection series))"
+  ],
+  "title": "Mạch điện nối tiếp (Định luật Ôm)",
+  "topic": "Điện học — Mạch điện",
+  "difficulty": "Cơ bản",
+  "intro": "Bài toán mạch điện 100% suy diễn từ tập luật circuits.clp (ánh xạ từ KB/circuit-ontology.cl của Andes gốc).",
+  "statement": "Một mạch điện gồm hai điện trở R1 = 4 Ω và R2 = 2 Ω mắc nối tiếp vào nguồn hiệu điện thế U = 12 V. Hãy lập hệ phương trình (hoặc phương trình gộp) tìm cường độ dòng điện I trong mạch.",
+  "givens": [
+    {"name": "U", "value": 12.0, "unit": "V", "description": "Hiệu điện thế nguồn điện"},
+    {"name": "R1", "value": 4.0, "unit": "Ω", "description": "Điện trở thứ nhất"},
+    {"name": "R2", "value": 2.0, "unit": "Ω", "description": "Điện trở thứ hai"}
+  ],
+  "target": "I",
+  "unit": "A",
+  "answer": 2.0,
+  "tolerance": 0.05,
+  "steps": [
+    {
+      "key": "equation",
+      "title": "Lập phương trình mạch điện",
+      "hints": [
+        "Hai điện trở mắc nối tiếp có điện trở tương đương R_eq tính theo R1, R2 như thế nào?",
+        "Áp dụng R_eq = R1 + R2 và định luật Ôm U = I * R_eq (hoặc gộp I = U / (R1 + R2)).",
+        "Nhập 'R_eq = R1 + R2' và 'U = I * R_eq' (hoặc viết gộp 'I = U / (R1 + R2)')."
+      ]
+    },
+    {
+      "key": "answer",
+      "title": "Tính cường độ dòng điện I",
+      "hints": [
+        "Thay các giá trị U, R1, R2 đã cho vào biểu thức của I.",
+        "Tính tổng R1 + R2 trước rồi lấy U chia cho điện trở tương đương.",
+        "Kiểm tra đơn vị đầu ra theo Ampe (A) hoặc miliampe (mA) và nhập kết quả vào ô đáp số."
+      ]
+    }
+  ],
+  "vector_specs": [],
+  "equation_patterns": [],
+  "equation_required_tokens": [],
+  "buggy_rules": [],
+  "i18n": {
+    "en": {
+      "title": "Series DC Circuit (Ohm's Law)",
+      "topic": "Electricity — DC Circuits",
+      "difficulty": "Basic",
+      "intro": "Inferred 100% from circuits.clp (mapped from original Andes KB/circuit-ontology.cl & KB/circuits.cl).",
+      "statement": "Two resistors R1 = 4 Ω and R2 = 2 Ω are connected in series across a voltage source U = 12 V. Formulate the circuit equations (or a combined equation) and find the current I.",
+      "givens": {
+        "U": "Source voltage",
+        "R1": "First resistance",
+        "R2": "Second resistance"
+      },
+      "steps": {
+        "equation": {
+          "title": "Formulate Circuit Equations",
+          "hints": [
+            "How is the equivalent resistance R_eq of two series resistors related to R1 and R2?",
+            "Apply R_eq = R1 + R2 and Ohm's law U = I * R_eq (or combined I = U / (R1 + R2)).",
+            "Enter 'R_eq = R1 + R2' and 'U = I * R_eq' (or combined 'I = U / (R1 + R2)')."
+          ]
+        },
+        "answer": {
+          "title": "Compute Current I",
+          "hints": [
+            "Substitute the given values of U, R1, and R2 into your expression for I.",
+            "Sum R1 + R2 first, then divide U by the equivalent resistance.",
+            "Check units in amperes (A) or milliamperes (mA) and enter your final value."
+          ]
+        }
+      }
+    }
+  }
+}
+

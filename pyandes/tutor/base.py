@@ -15,6 +15,8 @@ from typing import Any, Dict, List, Optional
 from ..core.i18n import i18n, tr
 from ..core.protocol import (
     AnyEntry,
+    DialogueResponse,
+    DialogueTurn,
     EquationCheckSummary,
     FeedbackMessage,
     HintResponse,
@@ -32,6 +34,11 @@ from ..core.schemas import (
     parse_number,
 )
 from ..storage.problem_repo import ProblemRepository
+from .socratic import (
+    DialogueContext,
+    IConversationalAdvisor,
+    RuleBasedSocraticAdvisor,
+)
 
 
 class StudentModel:
@@ -62,9 +69,14 @@ class StudentModel:
 class BaseTutorService(ABC):
     """Lớp nền chung cho mọi dịch vụ gia sư cài đặt `ITutorService` & `IInspectableTutor`."""
 
-    def __init__(self, repo: ProblemRepository) -> None:
+    def __init__(
+        self,
+        repo: ProblemRepository,
+        advisor: Optional[IConversationalAdvisor] = None,
+    ) -> None:
         self.repo = repo
         self.student = StudentModel()
+        self.advisor: IConversationalAdvisor = advisor or RuleBasedSocraticAdvisor()
         self._problem: ProblemData = self._first_problem()
         self._hint_levels: Dict[str, int] = {}
         self._hints_used = 0
@@ -73,11 +85,15 @@ class BaseTutorService(ABC):
         self._last_checked_fp: Optional[tuple] = None
         self._last_checked_response: Optional[TutorResponse] = None
         self._duplicate_check_count = 0
+        self._dialogue_history: List[DialogueTurn] = []
 
     def _first_problem(self) -> ProblemData:
         summaries = self.repo.list_summaries()
         if not summaries:
             raise RuntimeError("No JSON problem files found in data/problems.")
+        for s in summaries:
+            if s.id == "fma":
+                return self.repo.get(s.id)
         return self.repo.get(summaries[0].id)
 
     # -- Vòng đời phiên làm bài (ITutorService) --------------------------
@@ -106,6 +122,32 @@ class BaseTutorService(ABC):
         self._last_checked_fp = None
         self._last_checked_response = None
         self._duplicate_check_count = 0
+        self._dialogue_history.clear()
+
+    # -- Đối thoại Socratic theo ngữ cảnh bài hiện tại (IConversationalTutor) --
+
+    def onboarding_prompt(self) -> DialogueResponse:
+        return self.advisor.onboarding_prompt(self._problem)
+
+    def ask_question(
+        self, question: str, snapshot: WorkspaceSnapshot
+    ) -> DialogueResponse:
+        clean_q = (question or "").strip()
+        ctx = DialogueContext(
+            problem=self._problem,
+            snapshot=snapshot,
+            graph=self.solution_graph(),
+            history=list(self._dialogue_history),
+            solved=self._is_workspace_solved(snapshot),
+        )
+        resp = self.advisor.respond(clean_q, ctx)
+        if clean_q:
+            self._dialogue_history.append(DialogueTurn("student", clean_q))
+            self._dialogue_history.append(DialogueTurn("tutor", resp.text))
+        return resp
+
+    def dialogue_history(self) -> List[DialogueTurn]:
+        return list(self._dialogue_history)
 
     def current_skills(self) -> Dict[str, float]:
         return self.student.snapshot()

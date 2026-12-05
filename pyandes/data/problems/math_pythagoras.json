@@ -1,0 +1,94 @@
+{
+  "schema_version": "1.0",
+  "id": "math_pythagoras",
+  "subject": "math",
+  "title": "Định lý Pytago — Tính cạnh huyền tam giác vuông",
+  "topic": "Hình học",
+  "difficulty": "Cơ bản",
+  "statement": "Cho tam giác vuông có hai cạnh góc vuông lần lượt là a = 3 cm và b = 4 cm. Hãy thiết lập phương trình liên hệ theo định lý Pytago và tính độ dài cạnh huyền c.",
+  "intro": "Bài mẫu môn Toán học chứng minh kiến trúc đa môn: UI tự đổi công cụ & ký hiệu sang Toán học, tập luật nạp từ kb/general/ + kb/math/.",
+  "givens": [
+    {"name": "a", "value": 3.0, "unit": "cm", "description": "Cạnh góc vuông thứ nhất"},
+    {"name": "b", "value": 4.0, "unit": "cm", "description": "Cạnh góc vuông thứ hai"}
+  ],
+  "target": "c",
+  "unit": "cm",
+  "answer": 5.0,
+  "tolerance": 0.05,
+  "scenario": "right-triangle",
+  "steps": [
+    {
+      "key": "equation",
+      "title": "Lập hệ thức Pytago",
+      "hints": [
+        "Trong tam giác vuông, bình phương cạnh huyền liên hệ thế nào với hai cạnh góc vuông?",
+        "Định lý Pytago phát biểu: c² = a² + b².",
+        "Hãy nhập phương trình 'c^2 = a^2 + b^2' (hoặc 'c = sqrt(a^2 + b^2)')."
+      ]
+    },
+    {
+      "key": "answer",
+      "title": "Tính độ dài cạnh huyền c",
+      "hints": [
+        "Thay a = 3 và b = 4 vào hệ thức Pytago.",
+        "Tính tổng bình phương a² + b² rồi lấy căn bậc hai.",
+        "Thực hiện phép tính √(3² + 4²) và nhập kết quả dương thu được."
+      ]
+    }
+  ],
+  "vector_specs": [],
+  "equation_patterns": [],
+  "equation_required_tokens": [],
+  "buggy_rules": [
+    {
+      "key": "sum_sides",
+      "step_key": "answer",
+      "kind": "answer_near",
+      "message": "Em đang cộng thẳng a + b (= 7) thay vì tính căn bậc hai của tổng bình phương!",
+      "params": {"value": 7.0, "tol": 0.2}
+    },
+    {
+      "key": "forgot_sqrt",
+      "step_key": "answer",
+      "kind": "answer_near",
+      "message": "Em vừa tính c² (= 25) chứ chưa lấy căn bậc hai để tìm c!",
+      "params": {"value": 25.0, "tol": 0.3}
+    }
+  ],
+  "i18n": {
+    "en": {
+      "title": "Pythagorean Theorem — Right Triangle Hypotenuse",
+      "topic": "Geometry",
+      "difficulty": "Basic",
+      "statement": "A right triangle has perpendicular legs a = 3 cm and b = 4 cm. Write the Pythagorean equation relating a, b, and c, then compute the hypotenuse length c.",
+      "intro": "Mathematics showcase proving multi-subject architecture: the UI adapts its toolbar & symbols to Math and loads rules from kb/general/ + kb/math/.",
+      "givens": {
+        "a": "First perpendicular leg",
+        "b": "Second perpendicular leg"
+      },
+      "steps": {
+        "equation": {
+          "title": "Write Pythagorean Equation",
+          "hints": [
+            "In a right triangle, how is the square of the hypotenuse related to the two legs?",
+            "The Pythagorean theorem states: c² = a² + b².",
+            "Enter 'c^2 = a^2 + b^2' (or 'c = sqrt(a^2 + b^2)')."
+          ]
+        },
+        "answer": {
+          "title": "Compute Hypotenuse c",
+          "hints": [
+            "Substitute a = 3 and b = 4 into the Pythagorean relation.",
+            "Sum the squares a² + b² and take the positive square root.",
+            "Evaluate √(3² + 4²) and enter the positive result."
+          ]
+        }
+      },
+      "buggy_rules": {
+        "sum_sides": "You added a + b (= 7) directly instead of taking the square root of the sum of squares!",
+        "forgot_sqrt": "You computed c² (= 25) — remember to take the square root to find c!"
+      }
+    }
+  }
+}
+

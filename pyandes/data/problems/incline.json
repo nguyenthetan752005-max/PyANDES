@@ -39,8 +39,8 @@
       "title": "Tính gia tốc a",
       "hints": [
         "Thay g = 9.8 m/s² và α = 30° vào công thức.",
-        "a = 9.8 · sin(30°) = 9.8 · 0.5.",
-        "Đáp số là 4.9 m/s²."
+        "Biết sin(30°) = 0.5, hãy thế vào a = g · sin(30°).",
+        "Tính tích 9.8 × 0.5 rồi nhập kết quả (đơn vị m/s²)."
       ]
     }
   ],
@@ -125,8 +125,8 @@
           "title": "Compute Acceleration a",
           "hints": [
             "Substitute g = 9.8 m/s² and α = 30° into the equation.",
-            "a = 9.8 · sin(30°) = 9.8 · 0.5.",
-            "The answer is 4.9 m/s²."
+            "Using sin(30°) = 0.5, substitute into a = g · sin(30°).",
+            "Evaluate 9.8 × 0.5 and enter your result (in m/s²)."
           ]
         }
       },

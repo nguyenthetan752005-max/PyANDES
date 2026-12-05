@@ -86,6 +86,62 @@ CONSTANTS_EN = [
     ("Pi", "π", "3.14159", "rad"),
 ]
 
+MATH_THEOREMS_VI = [
+    ("Định lý Pytago", "c² = a² + b²", "Bình phương cạnh huyền bằng tổng bình phương hai cạnh góc vuông."),
+    ("Phương trình bậc nhất", "a·x + b = c ⇒ x = (c − b) / a", "Nghiệm duy nhất khi a ≠ 0."),
+    ("Hằng đẳng thức (a+b)²", "(a + b)² = a² + 2ab + b²", "Khai triển bình phương của một tổng."),
+    ("Diện tích tam giác", "S = ½ · a · h", "Nửa tích cạnh đáy và chiều cao tương ứng."),
+]
+
+MATH_THEOREMS_EN = [
+    ("Pythagorean Theorem", "c² = a² + b²", "Square of hypotenuse equals sum of squares of the two legs."),
+    ("Linear Equation", "a·x + b = c ⇒ x = (c − b) / a", "Unique solution when a ≠ 0."),
+    ("Binomial Square", "(a + b)² = a² + 2ab + b²", "Expansion of the square of a sum."),
+    ("Triangle Area", "A = ½ · b · h", "Half the product of base and altitude."),
+]
+
+MATH_FORMULAS_VI = [
+    ("Chu vi đường tròn", "C = 2·π·r", "r là bán kính"),
+    ("Diện tích hình tròn", "S = π·r²", "r là bán kính"),
+    ("Khoảng cách 2 điểm", "d = √((x₂−x₁)² + (y₂−y₁)²)", "Hệ tọa độ Oxy"),
+]
+
+MATH_FORMULAS_EN = [
+    ("Circle Circumference", "C = 2·π·r", "r is radius"),
+    ("Circle Area", "A = π·r²", "r is radius"),
+    ("Euclidean Distance", "d = √((x₂−x₁)² + (y₂−y₁)²)", "Cartesian Oxy plane"),
+]
+
+CHEM_LAWS_VI = [
+    ("Số mol theo khối lượng", "n = m / M", "m: khối lượng chất tan (g), M: khối lượng mol (g/mol)."),
+    ("Nồng độ mol dung dịch", "C_M = n / V", "n: số mol chất tan (mol), V: thể tích dung dịch (L)."),
+    ("Nồng độ phần trăm", "C% = (m_ct / m_dd) · 100%", "Tỉ lệ phần trăm khối lượng chất tan trong dung dịch."),
+    ("Phương trình khí lý tưởng", "P·V = n·R·T", "R = 0.082 L·atm/(mol·K) = 8.314 J/(mol·K)."),
+]
+
+CHEM_LAWS_EN = [
+    ("Moles from Mass", "n = m / M", "m: solute mass (g), M: molar mass (g/mol)."),
+    ("Molarity", "C = n / V", "n: moles of solute (mol), V: solution volume (L)."),
+    ("Mass Percent", "w% = (m_solute / m_solution) · 100%", "Percentage of solute mass in total solution mass."),
+    ("Ideal Gas Law", "P·V = n·R·T", "R = 0.082 L·atm/(mol·K) = 8.314 J/(mol·K)."),
+]
+
+CHEM_MOLAR_VI = [
+    ("Nước", "H₂O", "18.0", "g/mol"),
+    ("Natri clorua (muối ăn)", "NaCl", "58.5", "g/mol"),
+    ("Axit clohidric", "HCl", "36.5", "g/mol"),
+    ("Natri hidroxit", "NaOH", "40.0", "g/mol"),
+    ("Axit sunfuric", "H₂SO₄", "98.0", "g/mol"),
+]
+
+CHEM_MOLAR_EN = [
+    ("Water", "H₂O", "18.0", "g/mol"),
+    ("Sodium chloride", "NaCl", "58.5", "g/mol"),
+    ("Hydrochloric acid", "HCl", "36.5", "g/mol"),
+    ("Sodium hydroxide", "NaOH", "40.0", "g/mol"),
+    ("Sulfuric acid", "H₂SO₄", "98.0", "g/mol"),
+]
+
 
 def rows_for(section: str, lang: str | None = None):
     code = (lang or i18n.language()).lower()
@@ -105,5 +161,21 @@ def rows_for(section: str, lang: str | None = None):
     if section == "Constants":
         if is_en:
             return ("Constants", ("Constant", "Symbol", "Value", "Unit"), CONSTANTS_EN)
-        return ("Hằng số Vật lý", ("Hằng số", "Ký hiệu", "Giá trị", "Đơn vị"), CONSTANTS_VI)
+        return ("Hằng số khoa học", ("Hằng số", "Ký hiệu", "Giá trị", "Đơn vị"), CONSTANTS_VI)
+    if section == "MathTheorems":
+        if is_en:
+            return ("Math Theorems", ("Theorem", "Formula", "Description"), MATH_THEOREMS_EN)
+        return ("Định lý Toán học", ("Định lý", "Hệ thức", "Mô tả"), MATH_THEOREMS_VI)
+    if section == "MathFormulas":
+        if is_en:
+            return ("Math Formulas", ("Topic", "Formula", "Notes"), MATH_FORMULAS_EN)
+        return ("Công thức Toán", ("Nội dung", "Công thức", "Ghi chú"), MATH_FORMULAS_VI)
+    if section == "ChemLaws":
+        if is_en:
+            return ("Stoichiometry Laws", ("Law / Formula", "Equation", "Description"), CHEM_LAWS_EN)
+        return ("Định luật & Công thức Hóa", ("Tên công thức", "Biểu thức", "Giải thích"), CHEM_LAWS_VI)
+    if section == "ChemMolarMasses":
+        if is_en:
+            return ("Common Molar Masses", ("Substance", "Formula", "M", "Unit"), CHEM_MOLAR_EN)
+        return ("Khối lượng mol thường gặp", ("Chất", "Công thức", "M", "Đơn vị"), CHEM_MOLAR_VI)
     return (section, ("Item", "Value"), [])

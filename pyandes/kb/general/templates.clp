@@ -1,26 +1,13 @@
 ;;; ============================================================================
-;;; PyAndes Knowledge Base -- Fact Templates (CLIPSpy)
-;;; Language-agnostic ontology mapped from Andes `Knowledge/Ontology.cl` & `Problem.cl`.
-;;; All user-facing prose lives in `pyandes/data/i18n/*.json` (Separation of Concerns).
+;;; PyAndes General Knowledge Base -- Universal Fact Templates (CLIPSpy)
+;;; Domain-agnostic ontology shared across Physics, Mathematics, Chemistry, etc.
+;;; All user-facing prose lives in `pyandes/data/i18n/*.json`.
 ;;; ============================================================================
 
 (deftemplate problem-scenario
    (slot id (type STRING))
-   (slot kind (type SYMBOL))) ; horizontal-pull | inclined-plane | vector-projection | kinematics
-
-(deftemplate body
-   (slot name (type STRING) (default "block"))
-   (slot mass-var (type STRING) (default "m")))
-
-(deftemplate surface
-   (slot kind (type SYMBOL)) ; horizontal | inclined
-   (slot has-friction (type SYMBOL) (default no)) ; yes | no
-   (slot angle-var (type STRING) (default "alpha"))
-   (slot mu-var (type STRING) (default "mu")))
-
-(deftemplate applied-force
-   (slot symbol (type STRING))
-   (slot direction (type SYMBOL) (default right))) ; right | left | up | down
+   (slot subject (type SYMBOL) (default physics))
+   (slot kind (type SYMBOL)))
 
 (deftemplate given
    (slot symbol (type STRING))
@@ -57,3 +44,14 @@
    (slot principle-key (type STRING))
    (slot detail-key (type STRING))
    (multislot detail-params))
+
+;;; Declarative KB error diagnosis rules (mapped from Andes `KB/errors.cl`)
+(deftemplate error-diagnosis
+   (slot id (type STRING))
+   (slot step-key (type STRING) (default "equation"))
+   (slot kind (type STRING) (default "eq_contains"))
+   (slot needle (type STRING) (default ""))
+   (slot msg-key (type STRING))
+   (multislot msg-params)
+   (slot rule (type STRING)))
+

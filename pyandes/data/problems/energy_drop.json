@@ -1,0 +1,80 @@
+{
+  "schema_version": "1.0",
+  "id": "energy_drop",
+  "subject": "physics",
+  "scenario": "mechanical-energy-drop",
+  "facts": [
+    "(body (name \"ball\") (mass-var \"m\"))"
+  ],
+  "title": "Bảo toàn cơ năng (Thả rơi tự do)",
+  "topic": "Công & Năng lượng",
+  "difficulty": "Trung bình",
+  "intro": "Bài toán bảo toàn cơ năng suy diễn 100% từ tập luật work_energy.clp (ánh xạ từ KB/work-energy.cl của Andes gốc).",
+  "statement": "Một vật khối lượng m = 2 kg được thả rơi không vận tốc đầu từ độ cao h = 5 m so với mặt đất. Lấy g = 9.8 m/s², bỏ qua sức cản không khí. Lập phương trình bảo toàn cơ năng và tính vận tốc v của vật ngay khi chạm đất.",
+  "givens": [
+    {"name": "m", "value": 2.0, "unit": "kg", "description": "Khối lượng vật"},
+    {"name": "h", "value": 5.0, "unit": "m", "description": "Độ cao thả vật"},
+    {"name": "g", "value": 9.8, "unit": "m/s²", "description": "Gia tốc trọng trường"}
+  ],
+  "target": "v",
+  "unit": "m/s",
+  "answer": 9.9,
+  "tolerance": 0.05,
+  "steps": [
+    {
+      "key": "equation",
+      "title": "Lập phương trình bảo toàn cơ năng",
+      "hints": [
+        "Khi vật rơi không ma sát từ trạng thái nghỉ, thế năng ban đầu U_g chuyển hóa thành dạng năng lượng nào khi chạm đất?",
+        "Đặt động năng chạm đất K = 0.5 * m * v^2 bằng thế năng ban đầu U_g = m * g * h.",
+        "Nhập '0.5 * m * v^2 = m * g * h' (hoặc 'v = sqrt(2 * g * h)')."
+      ]
+    },
+    {
+      "key": "answer",
+      "title": "Tính vận tốc chạm đất v",
+      "hints": [
+        "Rút gọn m ở hai vế và lấy căn bậc hai để tìm v.",
+        "Thay giá trị g và h đã cho vào biểu thức sqrt(2 * g * h).",
+        "Tính kết quả làm tròn 2 chữ số thập phân kèm đơn vị m/s và nhập vào ô đáp số."
+      ]
+    }
+  ],
+  "vector_specs": [],
+  "equation_patterns": [],
+  "equation_required_tokens": [],
+  "buggy_rules": [],
+  "i18n": {
+    "en": {
+      "title": "Conservation of Mechanical Energy (Free Drop)",
+      "topic": "Work & Energy",
+      "difficulty": "Intermediate",
+      "intro": "Inferred 100% from work_energy.clp (mapped from original Andes KB/work-energy.cl).",
+      "statement": "A body of mass m = 2 kg is released from rest at height h = 5 m above the ground. Taking g = 9.8 m/s² and ignoring air resistance, formulate conservation of mechanical energy and find the impact speed v.",
+      "givens": {
+        "m": "Mass of the body",
+        "h": "Initial drop height",
+        "g": "Gravitational acceleration"
+      },
+      "steps": {
+        "equation": {
+          "title": "Apply Conservation of Mechanical Energy",
+          "hints": [
+            "As the body falls from rest without drag, what form of energy does initial potential energy U_g convert into?",
+            "Equate final kinetic energy K = 0.5 * m * v^2 to initial gravitational potential energy U_g = m * g * h.",
+            "Enter '0.5 * m * v^2 = m * g * h' (or 'v = sqrt(2 * g * h)')."
+          ]
+        },
+        "answer": {
+          "title": "Compute Impact Speed v",
+          "hints": [
+            "Cancel mass m from both sides and take the square root to isolate v.",
+            "Substitute the given g and h into sqrt(2 * g * h).",
+            "Round to two decimal places in m/s and enter your final result."
+          ]
+        }
+      }
+    }
+  }
+}
+

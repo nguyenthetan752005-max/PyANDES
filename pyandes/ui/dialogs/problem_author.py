@@ -3,11 +3,12 @@
 from __future__ import annotations
 
 import json
-from typing import Optional
+from typing import List, Optional
 
 from PyQt6.QtWidgets import (
     QComboBox,
     QDialog,
+    QDoubleSpinBox,
     QFormLayout,
     QHBoxLayout,
     QLabel,
@@ -21,7 +22,7 @@ from PyQt6.QtWidgets import (
     QWidget,
 )
 
-from ...core.i18n import tr
+from ...core.i18n import i18n, tr
 from ...core.schemas import GivenData, ProblemData, QuantityKind, StepSpec, VectorSpec
 from ...storage.problem_repo import ProblemRepository, validate_problem_dict
 from .common import _qt_lit

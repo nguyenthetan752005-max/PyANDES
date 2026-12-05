@@ -38,8 +38,8 @@
       "title": "Tính gia tốc",
       "hints": [
         "Thay các giá trị đã cho vào công thức vừa lập.",
-        "a = F / m = 10 / 2.",
-        "Đáp số là 5 m/s²."
+        "Áp dụng a = F / m với F = 10 N và m = 2 kg.",
+        "Hãy thực hiện phép chia 10 / 2 và nhập kết quả thu được (đơn vị m/s²)."
       ]
     }
   ],
@@ -130,8 +130,8 @@
           "title": "Compute Acceleration",
           "hints": [
             "Substitute the given values into your equation.",
-            "a = F / m = 10 / 2.",
-            "The answer is 5 m/s²."
+            "Apply a = F / m with F = 10 N and m = 2 kg.",
+            "Compute the ratio 10 / 2 and enter your result (in m/s²)."
           ]
         }
       },

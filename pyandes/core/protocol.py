@@ -33,6 +33,7 @@ class ProblemSummary:
     topic: str
     difficulty: str
     statement: str
+    subject: str = "physics"
 
 
 @dataclass
@@ -79,6 +80,23 @@ class EquationCheckSummary:
 
 
 @dataclass
+class DialogueTurn:
+    """Một lượt hội thoại (student | tutor) giới hạn trong phiên của bài tập hiện tại."""
+
+    role: str  # "student" | "tutor"
+    text: str
+
+
+@dataclass
+class DialogueResponse:
+    """Phản hồi đối thoại Socratic có kèm gợi ý câu hỏi tiếp theo và cờ chống lộ đáp án."""
+
+    text: str
+    spoiler_blocked: bool = False
+    quick_prompts: List[str] = field(default_factory=list)
+
+
+@dataclass
 class HistoryRecord:
     record_id: Optional[int]
     problem_id: str
@@ -115,3 +133,12 @@ class IInspectableTutor(Protocol):
     def solution_graph(self) -> Optional[Any]: ...
     def kb_rule_files(self) -> List[Path]: ...
     def inspect_equation(self, raw_expr: str) -> EquationCheckSummary: ...
+
+
+@runtime_checkable
+class IConversationalTutor(Protocol):
+    """Giao thức phụ (ISP) cho đối thoại Socratic theo ngữ cảnh bài tập hiện tại."""
+
+    def onboarding_prompt(self) -> DialogueResponse: ...
+    def ask_question(self, question: str, snapshot: WorkspaceSnapshot) -> DialogueResponse: ...
+    def dialogue_history(self) -> List[DialogueTurn]: ...
