@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "id": "momentum_collision",
+  "subject": "physics",
+  "scenario": "inelastic-collision",
+  "facts": [],
+  "title": "Va chạm mềm (bảo toàn động lượng)",
+  "topic": "Động lượng — Va chạm",
+  "difficulty": "Cơ bản",
+  "intro": "Áp dụng bảo toàn động lượng cho va chạm mềm.",
+  "statement": "Hai vật khối lượng m1 = 2 kg và m2 = 4 kg. Vật 1 chuyển động với v1 = 3 m/s, vật 2 đứng yên (v2 = 0). Sau va chạm mềm hai vật dính vào nhau. Tính vận tốc chung vf.",
+  "givens": [
+    {"name": "m1", "value": 2.0, "unit": "kg", "description": "Khối lượng vật 1"},
+    {"name": "v1", "value": 3.0, "unit": "m/s", "description": "Vận tốc vật 1"},
+    {"name": "m2", "value": 4.0, "unit": "kg", "description": "Khối lượng vật 2"},
+    {"name": "v2", "value": 0.0, "unit": "m/s", "description": "Vận tốc vật 2"}
+  ],
+  "target": "vf",
+  "unit": "m/s",
+  "answer": 1.0,
+  "tolerance": 0.05,
+  "steps": [
+    {"key": "equation", "title": "Lập phương trình bảo toàn động lượng", "hints": [
+      "Tổng động lượng trước và sau va chạm thế nào?",
+      "Dùng m1.v1 + m2.v2 = (m1 + m2).vf.",
+      "Nhập phương trình bảo toàn động lượng vào khung phương trình."
+    ]},
+    {"key": "answer", "title": "Tính vận tốc chung", "hints": [
+      "Thay số vào phương trình.",
+      "Tính (m1.v1 + m2.v2)/(m1 + m2).",
+      "Nhập kết quả theo m/s."
+    ]}
+  ],
+  "vector_specs": [],
+  "equation_patterns": [],
+  "equation_required_tokens": [],
+  "buggy_rules": []
+}

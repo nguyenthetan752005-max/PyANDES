@@ -1,13 +1,16 @@
 # KHÔNG đưa lên Git: tài nguyên có bản quyền và rất nặng
 references/
 source/
+# Ngoại lệ: mã nguồn Andes gốc vẫn được track tại ANDES_Origin/source
+# (tránh bị coi là deleted sau khi tái cấu trúc thư mục).
+!/ANDES_Origin/source/
 
 # Không đẩy đơn đăng ký NCKH cục bộ (chứa thông tin cá nhân)
 Đơn đăng ký*.docx
 
 # Dữ liệu runtime cục bộ của người dùng
-pyandes/data/*.db
-pyandes/data/settings.json
+PyANDES/pyandes/data/*.db
+PyANDES/pyandes/data/settings.json
 
 # Python
 __pycache__/

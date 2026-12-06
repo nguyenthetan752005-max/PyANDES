@@ -1,0 +1,71 @@
+# Danh mục tập luật KB / Knowledge Base Rule Catalog
+
+Tài liệu song ngữ mô tả từng tệp luật trong `pyandes/kb/`. Header trong chính các tệp `.clp` **chỉ dùng tiếng Anh (ASCII)** vì test `test_kb_clp_files_are_strictly_english_language_agnostic` quét toàn bộ nội dung `.clp` để đảm bảo mã luật không lẫn ngôn ngữ hiển thị; phần giải thích tiếng Việt được đặt ở đây.
+
+Bilingual catalog of the rule files under `pyandes/kb/`. The `.clp` headers are **English-only (ASCII)** by design; Vietnamese explanations live here.
+
+---
+
+## 1. Quy ước nạp / Load order
+
+- `general/templates.clp` → `general/general_rules.clp`
+- `physics/physics_templates.clp` (mọi `*template*.clp` nạp trước luật)
+- `physics/**/<rules>.clp` (đệ quy, theo thư mục chuyên đề)
+- `math/**/*.clp`, `chemistry/**/*.clp` (nạp theo `problem.subject`)
+
+Bộ nạp quét đệ quy (`rglob`) và luôn nạp tệp `*template*` trước tệp luật. Fact mặc định theo kịch bản nằm trong `data/scenarios.json` (scenario → facts), không hardcode trong Python.
+
+---
+
+## 2. Bảng danh mục / Catalog table
+
+| Tệp / File | Môn / Subject | Mục đích (VI) | Purpose (EN) | Rules | Nguồn Andes |
+|---|---|---|---|---|---|
+| `general/templates.clp` | all | Khai báo khuôn mẫu sự kiện dùng chung: tình huống, dữ kiện, mục tiêu, vectơ, phương trình suy ra, vết suy diễn, chẩn đoán lỗi. | Shared `deftemplate`s: scenario, given, goal, vector, derived equation, trace, error diagnosis. | — | `Knowledge/Ontology.cl` |
+| `general/general_rules.clp` | all | Luật suy luận độc lập môn (tỉ lệ thuận...). | Subject-independent rules (direct proportionality). | `r-general-direct-proportion` | solver/algebra helpers |
+| `physics/physics_templates.clp` | physics | Khuôn mẫu riêng Vật lý: vật, mặt phẳng, lực tác dụng, trường trọng lực, phần tử mạch. | Physics templates: body, surface, applied force, gravity field, circuit element. | — | `KB/Ontology.cl`, `KB/dynamics.cl`, `KB/circuit-ontology.cl` |
+| `physics/mechanics/vectors.clp` | physics | Biểu diễn/phân tích vectơ, chọn trục và chiếu. | Vector representation and projection onto axes. | `r-vector-projection-west-of-north` | `KB/vectors.cl` |
+| `physics/mechanics/kinematics.clp` | physics | Động học gia tốc không đổi: v–t, s–t, v–s. | Constant-acceleration kinematics relations. | `r-kinematics-velocity-time`, `r-kinematics-displacement-time`, `r-kinematics-velocity-displacement` | `KB/kinematics.cl` |
+| `physics/mechanics/dynamics.clp` | physics | Định luật Newton, trọng lực, phản lực, ma sát, mặt phẳng nghiêng. | Newton's laws, gravity, weight, normal force, friction, inclined plane. | `r-default-gravity-field`, `r-applied-force-vector`, `r-newton2-horizontal-frictionless`, `r-weight-force`, `r-normal-and-friction-horizontal`, `r-newton2-horizontal-with-friction`, `r-incline-frictionless`, `r-incline-with-friction` | `KB/dynamics.cl` |
+| `physics/mechanics/work_energy.clp` | physics | Công, động năng, thế năng, bảo toàn cơ năng. | Work, kinetic/potential energy, conservation of mechanical energy. | `r-work-constant-force`, `r-kinetic-energy`, `r-mechanical-energy-drop` | `KB/work-energy.cl` |
+| `physics/mechanics/error_rules.clp` | physics | Chẩn đoán lỗi cơ học (cộng thay vì trừ ma sát...). | Mechanics misconception diagnosis. | `r-err-friction-added-instead-of-subtracted` | `KB/errors.cl` |
+| `physics/electricity/circuits.clp` | physics | Mạch DC: định luật Ôm, điện trở nối tiếp, dòng mạch nối tiếp, công suất. | DC circuits: Ohm's law, series resistance, series current, power. | `r-ohm-law-single`, `r-series-equivalent-resistance`, `r-series-circuit-current`, `r-electric-power` | `KB/circuits.cl`, `KB/circuit-ontology.cl` |
+| `physics/mechanics/momentum_impulse.clp` | physics | Động lượng, xung lượng, bảo toàn động lượng, va chạm. | Momentum, impulse, conservation, collisions. | `r-momentum-definition`, `r-impulse-definition`, `r-inelastic-collision`, `r-elastic-collision-v1f`, `r-elastic-collision-v2f` | `KB/momentum-impulse.cl` |
+| `physics/fluids/fluids.clp` | physics | Áp suất, thủy tĩnh, Archimedes, liên tục, Bernoulli. | Pressure, hydrostatics, buoyancy, continuity, Bernoulli. | `r-pressure-definition`, `r-hydrostatic-gauge`, `r-absolute-pressure`, `r-buoyancy`, `r-continuity`, `r-bernoulli-horizontal` | `KB/fluids.cl` |
+| `physics/fluids/error_rules.clp` | physics | Lỗi chất lưu (quên g trong lực đẩy). | Fluid misconception diagnosis. | `r-err-buoyancy-missing-g` | `KB/errors.cl` |
+| `physics/electricity/electrostatics.clp` | physics | Coulomb, điện trường, điện thế, điện dung. | Coulomb, field, potential, capacitance. | `r-coulomb-force`, `r-electric-field-point`, `r-electric-potential`, `r-capacitor-charge`, `r-capacitance-parallel-plate` | `KB/electromagnetism.cl` |
+| `physics/electricity/magnetism.clp` | physics | Lực từ, từ trường dây dẫn, từ thông, cảm ứng Faraday. | Magnetic force/field, flux, induction. | `r-magnetic-force-wire`, `r-magnetic-field-wire`, `r-magnetic-flux`, `r-faraday-law` | `KB/electromagnetism.cl` |
+| `physics/electricity/error_rules.clp` | physics | Chẩn đoán lỗi điện–từ (nhầm nối tiếp/song song; dùng cos thay sin). | Electricity/magnetism misconception diagnosis. | `r-err-series-resistor-parallel-formula`, `r-err-magnetic-force-uses-cos` | `KB/errors.cl` |
+| `physics/waves/waves.clp` | physics | Vận tốc sóng, chu kỳ, con lắc đơn, sóng trên dây. | Wave speed, period, pendulum, string wave. | `r-wave-speed`, `r-wave-period`, `r-pendulum-period`, `r-string-wave-speed` | `KB/waves.cl` |
+| `physics/waves/error_rules.clp` | physics | Lỗi sóng (công thức vận tốc ngược). | Wave misconception diagnosis. | `r-err-wave-speed-inverted` | `KB/errors.cl` |
+| `physics/optics/optics.clp` | physics | Khúc xạ Snell, thấu kính mỏng, phóng đại. | Snell, thin lens, magnification. | `r-snell-law`, `r-thin-lens`, `r-magnification` | `KB/optics.cl` |
+| `physics/optics/error_rules.clp` | physics | Lỗi quang học (đảo tỉ số chiết suất). | Optics misconception diagnosis. | `r-err-snell-index-inverted` | `KB/errors.cl` |
+| `math/geometry_algebra.clp` | math | Hình học & đại số: Pytago, phương trình bậc nhất. | Geometry/algebra: Pythagoras, linear equation. | `r-math-pythagoras-hypotenuse`, `r-math-linear-equation` | PyANDES extension |
+| `chemistry/stoichiometry.clp` | chemistry | Tỉ lượng & nồng độ: số mol từ khối lượng, nồng độ mol. | Stoichiometry and molarity. | `r-chem-moles-from-mass`, `r-chem-molarity` | PyANDES extension |
+
+---
+
+## 3. Trạng thái chuyên đề / Topic status
+
+Đã hoàn tất toàn bộ chuyên đề Vật lý theo cấu trúc: `mechanics/` (vectors, kinematics, dynamics, work_energy, momentum_impulse, error_rules), `fluids/`, `electricity/` (circuits, electrostatics, magnetism, error_rules), `waves/`, `optics/`. Tổng cộng **52 luật Vật lý** (46 luật suy diễn + 6 luật chẩn đoán lỗi), chưa kể `physics_templates.clp`.
+
+Mở rộng tiếp theo (ngoài Vật lý): thêm chuyên đề Toán/Hóa theo cùng khuôn, không cần sửa engine.
+
+---
+
+## 4. Quy ước header / Header convention
+
+Mỗi `.clp` mở đầu bằng block comment tiếng Anh:
+
+```clips
+;;; ============================================================================
+;;; PyANDES KB -- <Topic> rule set (CLIPSpy IF-THEN)
+;;; Purpose : <what problems this set solves>
+;;; Source  : mapped from Andes `KB/<file>.cl`
+;;; Rules   : <rule ids / principles covered>
+;;; Order   : loaded after `general/` + `physics_templates.clp`
+;;; Notes   : variable-agnostic; prose via `data/i18n/*.json`
+;;; ============================================================================
+```
+
+Lý do chỉ tiếng Anh: test i18n-clean quét toàn bộ `.clp` để chặn ký tự tiếng Việt, tránh lẫn ngôn ngữ hiển thị vào mã luật.

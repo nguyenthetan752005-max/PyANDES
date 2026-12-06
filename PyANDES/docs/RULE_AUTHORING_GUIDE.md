@@ -1,0 +1,246 @@
+# Hướng dẫn thêm và bảo trì tập luật — PyANDES
+
+Tài liệu này hướng dẫn cách thêm/sửa tập luật CLIPS trong `pyandes/kb/`. Nội dung bám theo quy trình gốc của Andes (*Adding new knowledge to Andes*), đặc tả `docs/KNOWLEDGE_BASE_SPEC.md` và bảng ánh xạ `docs/ANDES_MAPPING.md`, đã điều chỉnh cho PyANDES (CLIPS + SymPy + Python).
+
+---
+
+## 1. "Tập luật" là gì
+
+- **Một luật** = một `defrule`.
+- **Một tập luật** = nhóm `defrule` cùng phục vụ một chủ đề, thường gói trong **một tệp `.clp`** (ví dụ `physics/mechanics/dynamics.clp`).
+- **Cơ sở tri thức (KB)** = toàn bộ cây `pyandes/kb/`.
+
+Tiêu chí chất lượng được xét ở cả ba mức: luật → tập luật → toàn KB.
+
+---
+
+## 2. Cấu trúc KB
+
+```text
+pyandes/kb/
+├── general/                 # dùng chung mọi môn, nạp trước
+│   ├── templates.clp        # khuôn mẫu sự kiện chung
+│   └── general_rules.clp    # luật suy luận/đại số chung
+├── physics/
+│   ├── physics_templates.clp    # nạp trước mọi chuyên đề
+│   ├── mechanics/
+│   │   ├── vectors.clp
+│   │   ├── kinematics.clp
+│   │   ├── dynamics.clp
+│   │   ├── work_energy.clp
+│   │   └── error_rules.clp
+│   └── electricity/
+│       ├── circuits.clp
+│       └── error_rules.clp
+├── math/
+│   └── geometry_algebra.clp
+└── chemistry/
+    └── stoichiometry.clp
+```
+
+Nguyên tắc:
+
+- Hai tầng: `general/` (luôn nạp) + `<subject>/` (nạp theo `problem.subject`).
+- Tách *template* khỏi *rule*.
+- Tách ngôn ngữ hiển thị khỏi logic (chỉ ký hiệu + khóa i18n).
+- Hướng mở (OCP): thêm tệp `.clp` mới chỉ cần đặt đúng thư mục, không sửa engine.
+
+> Bộ nạp đã quét **đệ quy** `physics/` và mọi thư mục con: mọi tệp `*template*.clp` nạp trước, rồi tới các tệp luật. Có thể mở rộng thêm `fluids/`, `waves/`, `optics/`, `electromagnetism/` mà không phải sửa engine.
+
+---
+
+## 3. Cách biểu diễn luật
+
+### 3.1. Khuôn mẫu sự kiện (`deftemplate`)
+
+Các sự kiện chuẩn: `problem-scenario`, `given`, `goal`, `equation-derived`, `vector-goal`, `trace-step`, `error-diagnosis`.
+
+```clips
+(deftemplate equation-derived
+   (slot id (type STRING))            ; định danh duy nhất, chống sinh trùng
+   (slot principle-key (type STRING)) ; khóa i18n tên định luật
+   (slot expr (type STRING))          ; biểu thức cho SymPy
+   (slot rule (type STRING))          ; tên luật đã kích hoạt
+   (multislot deps)                   ; biến phụ thuộc
+   (slot hint-key (type STRING))      ; khóa gốc cho thang gợi ý
+   (multislot hint-params))
+```
+
+### 3.2. Luật (`defrule`)
+
+Mỗi luật sinh kết luận **phải** kèm điều kiện chống lặp (`not`) để suy diễn dừng và mỗi nút chỉ sinh một lần.
+
+```clips
+(defrule r-mech-newton2-horizontal
+   "Newton II: a = F / m"
+   (problem-scenario (subject physics) (kind horizontal-pull))
+   (given (symbol "F"))
+   (given (symbol "m"))
+   (goal  (symbol "a"))
+   (not (equation-derived (id "mech_newton2_h")))
+   =>
+   (assert (equation-derived
+      (id "mech_newton2_h")
+      (principle-key "kb.p.newton2")
+      (expr "a = F / m")
+      (rule "r-mech-newton2-horizontal")
+      (deps "a" "F" "m")
+      (hint-key "kb.hint.newton2")))
+   (assert (trace-step
+      (rule "r-mech-newton2-horizontal")
+      (principle-key "kb.p.newton2")
+      (detail-key "kb.trace.eq_derived")
+      (detail-params "eq=a = F / m"))))
+```
+
+- Không có văn bản tiếng Việt/Anh trong `.clp`; chỉ ký hiệu và khóa `kb.*`.
+- CLIPS lo chọn nguyên lý/lập phương trình; **SymPy** lo giải và kiểm tra tương đương.
+
+---
+
+## 4. Quy trình thêm kiến thức (5 bước)
+
+### Bước 1 — Thêm tệp luật
+
+- Đặt tệp `.clp` vào đúng thư mục môn/chuyên đề.
+- Ưu tiên **mỗi chủ đề một tệp** (theo khuyến nghị của Andes), khai báo template gần luật dùng nó.
+- Không cần sửa engine: `ClipsInferenceEngine` tự quét `general/` rồi `<subject>/`.
+
+### Bước 2 — Thêm đại lượng
+
+- Bổ sung mục vào `pyandes/core/catalog.py` (tên, đơn vị, mô tả, khóa i18n).
+- Thêm khóa vào `pyandes/data/i18n/vi.json` và `en.json` (phải khớp khóa).
+- Nếu có ràng buộc vật lý (dương/không âm, thứ nguyên), khai báo trong `core/units.py`/catalog để SymPy và bộ kiểm tra thứ nguyên dùng.
+
+> Tương ứng Andes: `def-qexp` (`:units`, `:restrictions`, `:english`, `:fromWorkbench`). PyANDES biểu diễn qua catalog + i18n thay vì macro Lisp.
+
+### Bước 3 — Thêm phương trình
+
+PyANDES hiện gộp "đề xuất" và "sinh phương trình" vào một `defrule`. Nếu cần lọc sớm như Andes, có thể tách 2 luật:
+
+- Luật **đề xuất** (`eqn-contains`-tương đương): kiểm tra PSM có thể áp dụng cho đại lượng cần tìm.
+- Luật **sinh phương trình** (`eqn`-tương đương): dựng biểu thức cụ thể.
+
+Việc cần làm:
+
+1. Viết `defrule` sinh `equation-derived` (kèm `principle-key`, `expr`, `rule`, `deps`, `hint-key`).
+2. Thêm khóa `kb.p.*` (tên định luật) và `kb.hint.*` vào `vi.json`/`en.json`.
+3. Đăng ký nguyên lý trong `core/catalog.py` để hiện trong menu tra cứu.
+
+> Tương ứng Andes: `def-psmclass` (`:complexity major/minor`, `:english`, `:ExpFormat`, `:EqnFormat`) + luật `eqn-contains` + luật `eqn`.
+
+### Bước 4 — Thêm bài toán
+
+- Thêm tệp JSON vào `pyandes/data/problems/` với các trường: `id`, `subject`, `scenario`, `statement`, `givens`, `target`, `unit`, `i18n`.
+- Đăng ký/kiểm tra qua `storage/problem_repo.py` (`validate_problem_dict`).
+- Thêm bài mẫu vào test để kiểm chứng suy diễn.
+
+> Tương ứng Andes: `defproblem` (`:statement`, `:times`, `:choices`, `:graphic`, `:features`) và `.prb`/autolayout.
+
+### Bước 5 — Thêm gợi ý
+
+- Mỗi luật gắn `hint-key`, với 3 mức trong PyANDES (mở rộng từ 4 mức Andes: Point/Teach/Apply/Bottom-Out).
+- Thêm chuỗi gợi ý vào `vi.json`/`en.json` theo khóa `kb.hint.<ten>`.
+
+---
+
+## 5. Quy ước
+
+- **id duy nhất**: `equation-derived.id`, `principle-key`, `rule` không trùng; psm-id (nếu có) phải đủ tham số xác định một instance.
+- **i18n**: mọi chuỗi hiển thị nằm trong `vi.json`/`en.json`; `.clp` chỉ chứa khóa.
+- **Comment đầu tệp**: mô tả chủ đề, phạm vi, ràng buộc, thứ tự nạp nếu đặc biệt.
+- **Tắt gợi ý**: có thể giữ luật trong KB nhưng loại khỏi gợi ý (ghi chú trong comment).
+- **Không hardcode đáp án** trong luật.
+
+---
+
+## 6. Thành phần đi kèm tập luật
+
+- **Schema/khuôn mẫu** (`core/schemas.py`, `templates.clp`): kiểu dữ liệu dùng chung.
+- **Assumptions/nogood** (tương ứng `NewtonsNogoods.cl`): ràng buộc cấm tổ hợp không hợp lệ (ví dụ hai hệ trục, dạng phương trình trùng). Ở PyANDES thể hiện bằng điều kiện `(not ...)` trong luật và kiểm tra ở `engine/algebra.py`.
+- **Chẩn đoán lỗi** (`error_rules.clp`): sinh `error-diagnosis`, được `tutor`/`engine` diễn giải.
+- **Catalog/registries** (`core/catalog.py`): đăng ký nguyên lý, đại lượng, hằng số, đơn vị để hiển thị.
+- **Bài toán mẫu** (`data/problems/*.json`): dùng cho kiểm thử và đối chiếu.
+
+---
+
+## 7. Đánh giá chất lượng và kiểm thử
+
+Xem chi tiết 5 tiêu chí trong `docs/KNOWLEDGE_BASE_SPEC.md`. Tóm tắt:
+
+1. **Đúng đắn** — kết luận đúng vật lý/thứ nguyên; đáp số khớp trong sai số.
+2. **Độ phủ** — tự giải được mọi dạng bài trong phạm vi chủ đề.
+3. **Nhất quán & dừng** — không sinh phương trình mâu thuẫn; suy diễn hữu hạn.
+4. **Không dư thừa** — không luật chết, không trùng kết luận.
+5. **Mô-đun & tách ngôn ngữ** — thêm tệp không sửa engine; `.clp` không chứa chuỗi hiển thị.
+
+Chạy kiểm thử:
+
+```powershell
+cd D:\ANDES\PyANDES
+python -m pytest pyandes/tests -q
+```
+
+---
+
+## 8. Checklist trước khi hợp nhất một tập luật
+
+- [ ] Tệp đặt đúng thư mục môn/chuyên đề; nạp không lỗi.
+- [ ] Mỗi luật sinh kết luận có guard chống lặp.
+- [ ] `id`/`principle-key`/`rule` duy nhất.
+- [ ] Có khóa i18n cho tên nguyên lý, gợi ý, vết suy diễn (đủ cả `vi` và `en`).
+- [ ] Có ít nhất một bài test phủ luật mới.
+- [ ] Chạy toàn bộ test, không hồi quy.
+- [ ] Cập nhật `docs/KB_CATALOG.md` (nếu có) và `docs/KB_CHANGELOG.md`.
+
+---
+
+## 9. Ánh xạ với Andes gốc
+
+| Andes gốc | PyANDES |
+|---|---|
+| `def-qexp` | mục trong `core/catalog.py` + khóa i18n |
+| `def-psmclass` (`:complexity`, `:english`, `:ExpFormat`, `:EqnFormat`) | `principle-key` + mục catalog + `defrule` |
+| `eqn-contains` operator | điều kiện "đề xuất" trong `defrule` (hoặc luật riêng) |
+| `eqn` operator | `assert (equation-derived ...)` |
+| `def-error-class` / `EntryTest` | `error_rules.clp` → `error-diagnosis` |
+| `defnogood` | điều kiện `(not ...)` + kiểm tra trong `engine/algebra.py` |
+| `scalars.tsv`, `features.tsv`, `principles.tsv` | `core/catalog.py` + menu UI |
+| `defproblem` / `.prb` | `data/problems/*.json` |
+| `AMFile.cl` (đăng ký tệp) | tự động nạp theo thư mục (OCP) |
+
+---
+
+## 10. Registry scenario và quality gates
+
+### 10.1. `data/scenarios.json` — scenario → facts
+
+Fact mặc định theo kịch bản nằm ở **dữ liệu**, không hardcode trong Python:
+
+```json
+{
+  "defaults": { "physics": [ { "when_given": "m", "fact": "(body (name \"block\") (mass-var \"m\"))" } ] },
+  "scenarios": {
+    "horizontal-pull": [
+      { "fact": "(surface (kind horizontal) (has-friction {fric}))" },
+      { "fact": "(applied-force (symbol \"F\") (direction {direction}))" }
+    ]
+  }
+}
+```
+
+- Placeholder: `{fric}` (yes/no theo có `mu`), `{direction}` (theo `vector_specs`).
+- `when_given`: chỉ thêm fact nếu bài có đại lượng đó.
+- Thêm chuyên đề mới = thêm entry + tệp `.clp` + template + khóa i18n; **không sửa engine**.
+- Bài có `facts` riêng trong JSON sẽ bỏ qua registry.
+
+### 10.2. Quality gates tự động (`tests/test_kb_quality.py`)
+
+- `test_clp_i18n_keys_present_in_vi_and_en`: mọi khóa `kb.*` trong `.clp` phải có ở VI + EN (hint dùng `<key>.1`).
+- `test_defrule_names_and_equation_ids_are_unique`: tên `defrule` và `assert (equation-derived (id ...))` không trùng.
+- `test_all_subject_kb_files_load_in_clips`: nạp toàn bộ KB từng môn (bắt lỗi cú pháp / thiếu template).
+- `test_scenario_registry_is_valid`: `data/scenarios.json` đúng cấu trúc.
+
+---
+
+*Cập nhật lần cuối: bổ sung registry scenario + quality gates; tái cấu trúc repo `PyANDES/` + `ANDES_Origin/`.*
