@@ -4,7 +4,9 @@
 ;;;           electric power.
 ;;; Source  : mapped from Andes `KB/circuits.cl`, `KB/circuit-ontology.cl`.
 ;;; Rules   : r-ohm-law-single, r-series-equivalent-resistance,
-;;;           r-series-circuit-current, r-electric-power.
+;;;           r-series-circuit-current, r-electric-power,
+;;;           r-parallel-equivalent-resistance, r-parallel-circuit-current,
+;;;           r-kirchhoff-junction.
 ;;; Order   : after `general/` and `physics_templates.clp`.
 ;;; Notes   : variable-agnostic; prose via `data/i18n/*.json`.
 ;;; ============================================================================
@@ -95,4 +97,70 @@
       (principle-key "kb.p.electric_power")
       (detail-key "kb.trace.eq_derived")
       (detail-params "eq=P_e = U * I"))))
+
+(defrule r-parallel-equivalent-resistance
+   "Equivalent resistance of two parallel resistors: 1/R_eq = 1/R1 + 1/R2"
+   (circuit-element (kind resistor) (name ?n1) (value-var ?r1) (connection parallel))
+   (circuit-element (kind resistor) (name ?n2&:(< (str-compare ?n1 ?n2) 0)) (value-var ?r2) (connection parallel))
+   (given (symbol ?r1))
+   (given (symbol ?r2))
+   (not (equation-derived (id "parallel_req")))
+   =>
+   (bind ?eq (str-cat "1/R_eq = 1/" ?r1 " + 1/" ?r2))
+   (assert (equation-derived
+      (id "parallel_req")
+      (principle-key "kb.p.parallel_resistance")
+      (expr ?eq)
+      (rule "r-parallel-equivalent-resistance")
+      (deps "R_eq" ?r1 ?r2)
+      (hint-key "kb.hint.parallel_resistance")
+      (hint-params (str-cat "r1=" ?r1) (str-cat "r2=" ?r2))))
+   (assert (trace-step
+      (rule "r-parallel-equivalent-resistance")
+      (principle-key "kb.p.parallel_resistance")
+      (detail-key "kb.trace.eq_derived")
+      (detail-params (str-cat "eq=" ?eq)))))
+
+(defrule r-parallel-circuit-current
+   "Ohm's law for total parallel circuit current: U = I * R_eq"
+   (circuit-element (kind source) (value-var ?u))
+   (given (symbol ?u))
+   (equation-derived (id "parallel_req"))
+   (goal (symbol ?i))
+   (not (equation-derived (id "parallel_ohm")))
+   =>
+   (bind ?eq (str-cat ?u " = " ?i " * R_eq"))
+   (assert (equation-derived
+      (id "parallel_ohm")
+      (principle-key "kb.p.ohm_law")
+      (expr ?eq)
+      (rule "r-parallel-circuit-current")
+      (deps ?u ?i "R_eq")
+      (hint-key "kb.hint.parallel_ohm")
+      (hint-params (str-cat "u=" ?u) (str-cat "i=" ?i))))
+   (assert (trace-step
+      (rule "r-parallel-circuit-current")
+      (principle-key "kb.p.ohm_law")
+      (detail-key "kb.trace.eq_derived")
+      (detail-params (str-cat "eq=" ?eq)))))
+
+(defrule r-kirchhoff-junction
+   "Kirchhoff's junction rule: I = I1 + I2"
+   (given (symbol "I1"))
+   (given (symbol "I2"))
+   (goal (symbol "I"))
+   (not (equation-derived (id "junction")))
+   =>
+   (assert (equation-derived
+      (id "junction")
+      (principle-key "kb.p.kirchhoff")
+      (expr "I = I1 + I2")
+      (rule "r-kirchhoff-junction")
+      (deps "I" "I1" "I2")
+      (hint-key "kb.hint.kirchhoff")))
+   (assert (trace-step
+      (rule "r-kirchhoff-junction")
+      (principle-key "kb.p.kirchhoff")
+      (detail-key "kb.trace.eq_derived")
+      (detail-params "eq=I = I1 + I2"))))
 

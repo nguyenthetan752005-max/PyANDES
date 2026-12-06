@@ -85,3 +85,64 @@
       (detail-key "kb.trace.eq_derived")
       (detail-params "eq=0.5 * m * v^2 = m * g * h"))))
 
+
+(defrule r-spring-potential-energy
+   "Elastic potential energy: U_s = 0.5 * k * x^2"
+   (given (symbol "k"))
+   (given (symbol "x"))
+   (goal (symbol "U_s"))
+   (not (equation-derived (id "elastic_pe")))
+   =>
+   (assert (equation-derived
+      (id "elastic_pe")
+      (principle-key "kb.p.elastic_pe")
+      (expr "U_s = 0.5 * k * x^2")
+      (rule "r-spring-potential-energy")
+      (deps "U_s" "k" "x")
+      (hint-key "kb.hint.elastic_pe")))
+   (assert (trace-step
+      (rule "r-spring-potential-energy")
+      (principle-key "kb.p.elastic_pe")
+      (detail-key "kb.trace.eq_derived")
+      (detail-params "eq=U_s = 0.5 * k * x^2"))))
+
+(defrule r-mechanical-power
+   "Mechanical power: P = F * v"
+   (given (symbol "F"))
+   (given (symbol "v"))
+   (goal (symbol "P"))
+   (not (equation-derived (id "mech_power")))
+   =>
+   (assert (equation-derived
+      (id "mech_power")
+      (principle-key "kb.p.mech_power")
+      (expr "P = F * v")
+      (rule "r-mechanical-power")
+      (deps "P" "F" "v")
+      (hint-key "kb.hint.mech_power")))
+   (assert (trace-step
+      (rule "r-mechanical-power")
+      (principle-key "kb.p.mech_power")
+      (detail-key "kb.trace.eq_derived")
+      (detail-params "eq=P = F * v"))))
+
+(defrule r-work-energy-theorem
+   "Work-energy theorem: W_net = 0.5*m*v2^2 - 0.5*m*v1^2"
+   (given (symbol "m"))
+   (given (symbol "v1"))
+   (given (symbol "v2"))
+   (goal (symbol "W_net"))
+   (not (equation-derived (id "we_theorem")))
+   =>
+   (assert (equation-derived
+      (id "we_theorem")
+      (principle-key "kb.p.work_energy_theorem")
+      (expr "W_net = 0.5*m*v2^2 - 0.5*m*v1^2")
+      (rule "r-work-energy-theorem")
+      (deps "W_net" "m" "v1" "v2")
+      (hint-key "kb.hint.work_energy_theorem")))
+   (assert (trace-step
+      (rule "r-work-energy-theorem")
+      (principle-key "kb.p.work_energy_theorem")
+      (detail-key "kb.trace.eq_derived")
+      (detail-params "eq=W_net = 0.5*m*v2^2 - 0.5*m*v1^2"))))

@@ -32,7 +32,7 @@ _TRANSFORMS = standard_transformations + (
 )
 
 # Danh sách biến góc thường dùng (đơn vị độ trong bài tập Vật lý phổ thông/đại cương)
-_ANGLE_VARS = {"alpha", "beta", "gamma", "theta", "phi", "theta1", "theta2"}
+_ANGLE_VARS = {"alpha", "beta", "gamma", "theta", "phi", "theta1", "theta2", "theta_c"}
 
 # Các tên đại lượng vật lý (gồm cả chữ cái đơn trùng built-in SymPy như N, S, E, I, Q, O)
 _PROTECTED_MULTI_VARS = (
@@ -91,6 +91,34 @@ _PROTECTED_MULTI_VARS = (
     "mag",
     "wl",
     "Ft",
+    "a_c",
+    "F_c",
+    "F_g",
+    "F_s",
+    "W_e",
+    "omega",
+    "v0x",
+    "v0y",
+    "U_s",
+    "K_rot",
+    "L_ang",
+    "tau",
+    "alpha_ang",
+    "v_orb",
+    "U_g",
+    "v_esc",
+    "Q_flow",
+    "U_e",
+    "C1",
+    "C2",
+    "C_s",
+    "C_p",
+    "f_prime",
+    "theta_c",
+    "P_lens",
+    "vo",
+    "d1",
+    "d2",
 )
 
 

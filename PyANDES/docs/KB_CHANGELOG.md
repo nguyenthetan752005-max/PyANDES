@@ -47,6 +47,26 @@
 - Thêm `tests/test_physics_extended_rules.py`: 27 ca vàng phủ toàn bộ luật mới.
 - Kết quả: **69 test pass**.
 
+**Bổ sung chiều sâu Vật lý**
+- `electricity/circuits.clp`: thêm `r-parallel-equivalent-resistance`, `r-parallel-circuit-current`, `r-kirchhoff-junction` (song song + Kirchhoff nút).
+- `electricity/electrostatics.clp`: thêm `r-capacitor-energy` (năng lượng tụ).
+- Thêm `mechanics/circular_motion.clp` (gia tốc/lực hướng tâm, tốc độ góc), `mechanics/gravitation.clp` (hấp dẫn), `mechanics/hooke.clp` (Hooke).
+- `engine/algebra.py`: bảo vệ thêm `a_c`, `F_c`, `F_g`, `F_s`, `W_e`, `omega`.
+- Thêm bài mẫu `circuit_parallel.json` và golden test `tests/test_problems_golden.py` (mọi bài phải suy diễn đúng `answer`).
+- Tổng: **61 luật Vật lý** (55 suy diễn + 6 lỗi); **79 test pass**.
+
+**Hoàn tất toàn bộ Vật lý (depth pass)**
+- Cơ học: projectile components; Atwood (a, T); thế năng đàn hồi, công suất, định lý động năng; `rotational.clp` (torque, α, K_rot, L_ang); quỹ đạo/thế năng hấp dẫn/vận tốc thoát; tốc độ tròn và lực hướng tâm theo ω.
+- Chất lưu: lưu lượng `Q=Av`; Bernoulli đầy đủ có độ cao (bản ngang được guard để không trùng).
+- Điện–từ: thế năng điện, `U=E.d`, tụ nối tiếp/song song; lực từ lên điện tích, motional emf, từ trường ống dây (có guard tránh trùng).
+- Sóng: khoảng vân Young, tần số sóng dừng, Doppler (người quan sát), hiệu đường đi.
+- Quang: góc tới hạn, độ tụ, gương cầu (scenario `mirror`, guard để không trùng thấu kính).
+- `engine/algebra.py`: bảo vệ thêm nhiều ký hiệu (`v0x`, `v0y`, `U_s`, `K_rot`, `L_ang`, `tau`, `alpha_ang`, `v_orb`, `U_g`, `v_esc`, `Q_flow`, `U_e`, `C1/2`, `C_s/p`, `f_prime`, `theta_c`, `P_lens`, `vo`, `d1/2`); `theta_c` xử lý như góc.
+- Tổng: **93 luật Vật lý** (87 suy diễn + 6 lỗi); **111 test pass**.
+
+**Tài liệu**
+- Thêm `docs/GLOSSARY.md`: thuật ngữ PyANDES song ngữ VI/EN (khớp `KB_CATALOG.md`).
+
 **Sửa sau review**
 - `.gitignore`: thêm ngoại lệ `!/ANDES_Origin/source/` để mã Andes gốc vẫn được Git theo dõi sau tái cấu trúc (tránh bị coi là deleted).
 - `engine/inference.py`: registry scenario cache theo mtime; báo lỗi rõ ràng khi `scenarios.json` hỏng thay vì bỏ qua im lặng.

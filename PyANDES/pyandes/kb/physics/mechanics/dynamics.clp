@@ -229,3 +229,45 @@
       (rule "r-incline-with-friction")
       (principle-key "kb.p.newton2_incline_f")
       (detail-key "kb.trace.incline_friction"))))
+
+(defrule r-atwood-acceleration
+   "Atwood machine acceleration: a = (m1 - m2) * g / (m1 + m2)"
+   (given (symbol "m1"))
+   (given (symbol "m2"))
+   (given (symbol "g"))
+   (goal (symbol "a"))
+   (not (equation-derived (id "atwood_a")))
+   =>
+   (assert (equation-derived
+      (id "atwood_a")
+      (principle-key "kb.p.atwood")
+      (expr "a = (m1 - m2) * g / (m1 + m2)")
+      (rule "r-atwood-acceleration")
+      (deps "a" "m1" "m2" "g")
+      (hint-key "kb.hint.atwood")))
+   (assert (trace-step
+      (rule "r-atwood-acceleration")
+      (principle-key "kb.p.atwood")
+      (detail-key "kb.trace.eq_derived")
+      (detail-params "eq=a = (m1 - m2) * g / (m1 + m2)"))))
+
+(defrule r-atwood-tension
+   "Atwood machine tension: T = 2 * m1 * m2 * g / (m1 + m2)"
+   (given (symbol "m1"))
+   (given (symbol "m2"))
+   (given (symbol "g"))
+   (goal (symbol "T"))
+   (not (equation-derived (id "atwood_t")))
+   =>
+   (assert (equation-derived
+      (id "atwood_t")
+      (principle-key "kb.p.atwood")
+      (expr "T = 2 * m1 * m2 * g / (m1 + m2)")
+      (rule "r-atwood-tension")
+      (deps "T" "m1" "m2" "g")
+      (hint-key "kb.hint.atwood")))
+   (assert (trace-step
+      (rule "r-atwood-tension")
+      (principle-key "kb.p.atwood")
+      (detail-key "kb.trace.eq_derived")
+      (detail-params "eq=T = 2 * m1 * m2 * g / (m1 + m2)"))))

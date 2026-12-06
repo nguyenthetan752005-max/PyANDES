@@ -86,3 +86,86 @@
       (principle-key "kb.p.string_wave")
       (detail-key "kb.trace.eq_derived")
       (detail-params "eq=v = sqrt(Ft / mu)"))))
+
+(defrule r-young-fringe-spacing
+   "Young double-slit fringe spacing: i = wl * D / a"
+   (given (symbol "wl"))
+   (given (symbol "D"))
+   (given (symbol "a"))
+   (goal (symbol "i"))
+   (not (equation-derived (id "fringe")))
+   =>
+   (assert (equation-derived
+      (id "fringe")
+      (principle-key "kb.p.fringe_spacing")
+      (expr "i = wl * D / a")
+      (rule "r-young-fringe-spacing")
+      (deps "i" "wl" "D" "a")
+      (hint-key "kb.hint.fringe_spacing")))
+   (assert (trace-step
+      (rule "r-young-fringe-spacing")
+      (principle-key "kb.p.fringe_spacing")
+      (detail-key "kb.trace.eq_derived")
+      (detail-params "eq=i = wl * D / a"))))
+
+(defrule r-standing-wave-frequency
+   "Standing wave frequency: f = n * v / (2 * L)"
+   (given (symbol "n"))
+   (given (symbol "v"))
+   (given (symbol "L"))
+   (goal (symbol "f"))
+   (not (equation-derived (id "standing_f")))
+   =>
+   (assert (equation-derived
+      (id "standing_f")
+      (principle-key "kb.p.standing_wave")
+      (expr "f = n * v / (2 * L)")
+      (rule "r-standing-wave-frequency")
+      (deps "f" "n" "v" "L")
+      (hint-key "kb.hint.standing_wave")))
+   (assert (trace-step
+      (rule "r-standing-wave-frequency")
+      (principle-key "kb.p.standing_wave")
+      (detail-key "kb.trace.eq_derived")
+      (detail-params "eq=f = n * v / (2 * L)"))))
+
+(defrule r-doppler-observer
+   "Doppler (observer moving toward source): f_prime = f * (v + vo) / v"
+   (given (symbol "f"))
+   (given (symbol "v"))
+   (given (symbol "vo"))
+   (goal (symbol "f_prime"))
+   (not (equation-derived (id "doppler")))
+   =>
+   (assert (equation-derived
+      (id "doppler")
+      (principle-key "kb.p.doppler")
+      (expr "f_prime = f * (v + vo) / v")
+      (rule "r-doppler-observer")
+      (deps "f_prime" "f" "v" "vo")
+      (hint-key "kb.hint.doppler")))
+   (assert (trace-step
+      (rule "r-doppler-observer")
+      (principle-key "kb.p.doppler")
+      (detail-key "kb.trace.eq_derived")
+      (detail-params "eq=f_prime = f * (v + vo) / v"))))
+
+(defrule r-path-difference
+   "Path difference: delta = d2 - d1"
+   (given (symbol "d1"))
+   (given (symbol "d2"))
+   (goal (symbol "delta"))
+   (not (equation-derived (id "path_diff")))
+   =>
+   (assert (equation-derived
+      (id "path_diff")
+      (principle-key "kb.p.path_difference")
+      (expr "delta = d2 - d1")
+      (rule "r-path-difference")
+      (deps "delta" "d1" "d2")
+      (hint-key "kb.hint.path_difference")))
+   (assert (trace-step
+      (rule "r-path-difference")
+      (principle-key "kb.p.path_difference")
+      (detail-key "kb.trace.eq_derived")
+      (detail-params "eq=delta = d2 - d1"))))

@@ -21,6 +21,10 @@ pyandes/kb/
 │   │   ├── dynamics.clp          # Động lực học: Newton, trọng lực, ma sát, mặt phẳng nghiêng (ánh xạ KB/dynamics.cl)
 │   │   ├── work_energy.clp       # Công – Năng lượng – Bảo toàn cơ năng (ánh xạ KB/work-energy.cl)
 │   │   ├── momentum_impulse.clp  # Động lượng, xung lượng, va chạm (ánh xạ KB/momentum-impulse.cl)
+│   │   ├── circular_motion.clp   # Gia tốc/lực hướng tâm, tốc độ góc
+│   │   ├── gravitation.clp       # Định luật hấp dẫn Newton
+│   │   ├── hooke.clp             # Định luật Hooke
+│   │   ├── rotational.clp        # Mômen lực, gia tốc góc, động năng quay, mômen động lượng
 │   │   └── error_rules.clp       # Chẩn đoán lỗi riêng cơ học
 │   ├── fluids/                   # Chất lưu
 │   │   ├── fluids.clp            # Áp suất, Archimedes, liên tục, Bernoulli (ánh xạ KB/fluids.cl)

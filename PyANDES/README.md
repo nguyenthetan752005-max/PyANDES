@@ -54,13 +54,14 @@ docs/
 ├── KNOWLEDGE_BASE_SPEC.md       # Đặc tả chính thức Cơ sở tri thức, đánh giá chất lượng & tích hợp Model AI
 ├── RULE_AUTHORING_GUIDE.md      # Hướng dẫn thêm/bảo trì tập luật CLIPS
 ├── KB_CATALOG.md                # Danh mục tập luật song ngữ (VI/EN) theo từng tệp
+├── GLOSSARY.md                  # Thuật ngữ PyANDES song ngữ (VI/EN)
 └── KB_CHANGELOG.md              # Nhật ký thay đổi cơ sở tri thức
 pyandes/
 ├── main.py                      # Điểm khởi chạy ứng dụng (PyQt6 Fusion + ExpertTutorService)
 ├── core/                        # Schemas (subject, QuantityKind, fingerprint), protocols (ITutorService, IInspectableTutor, IConversationalTutor), SubjectProfile, i18n, SI units, catalog đa môn
 ├── kb/                          # Cơ sở tri thức CLIPS phân tầng theo môn (100% thuần tiếng Anh + khóa i18n)
 │   ├── general/                 # templates.clp + general_rules.clp (dùng chung mọi môn)
-│   ├── physics/                 # physics_templates.clp + mechanics/ (vectors, kinematics, dynamics, work_energy, momentum_impulse, error_rules) + fluids/ + electricity/ (circuits, electrostatics, magnetism, error_rules) + waves/ + optics/
+│   ├── physics/                 # physics_templates.clp + mechanics/ (vectors, kinematics, dynamics, work_energy, momentum_impulse, circular_motion, gravitation, hooke, rotational, error_rules) + fluids/ + electricity/ (circuits, electrostatics, magnetism, error_rules) + waves/ + optics/
 │   ├── math/                    # geometry_algebra.clp (Pythagoras, phương trình bậc nhất)
 │   └── chemistry/               # stoichiometry.clp (số mol, nồng độ mol)
 ├── engine/                      # ClipsInferenceEngine (cache mtime + fact validator), SolutionGraph (dịch động VI/EN), SymPy algebra (hardened)

@@ -75,3 +75,43 @@
       (principle-key "kb.p.kinematics")
       (detail-key "kb.trace.eq_derived")
       (detail-params "eq=v^2 - v0^2 = 2 * a * s"))))
+
+(defrule r-projectile-velocity-x
+   "Initial horizontal velocity: v0x = v0 * cos(theta)"
+   (given (symbol "v0"))
+   (given (symbol "theta"))
+   (goal (symbol "v0x"))
+   (not (equation-derived (id "proj_vx")))
+   =>
+   (assert (equation-derived
+      (id "proj_vx")
+      (principle-key "kb.p.projectile")
+      (expr "v0x = v0 * cos(theta)")
+      (rule "r-projectile-velocity-x")
+      (deps "v0x" "v0" "theta")
+      (hint-key "kb.hint.projectile")))
+   (assert (trace-step
+      (rule "r-projectile-velocity-x")
+      (principle-key "kb.p.projectile")
+      (detail-key "kb.trace.eq_derived")
+      (detail-params "eq=v0x = v0 * cos(theta)"))))
+
+(defrule r-projectile-velocity-y
+   "Initial vertical velocity: v0y = v0 * sin(theta)"
+   (given (symbol "v0"))
+   (given (symbol "theta"))
+   (goal (symbol "v0y"))
+   (not (equation-derived (id "proj_vy")))
+   =>
+   (assert (equation-derived
+      (id "proj_vy")
+      (principle-key "kb.p.projectile")
+      (expr "v0y = v0 * sin(theta)")
+      (rule "r-projectile-velocity-y")
+      (deps "v0y" "v0" "theta")
+      (hint-key "kb.hint.projectile")))
+   (assert (trace-step
+      (rule "r-projectile-velocity-y")
+      (principle-key "kb.p.projectile")
+      (detail-key "kb.trace.eq_derived")
+      (detail-params "eq=v0y = v0 * sin(theta)"))))

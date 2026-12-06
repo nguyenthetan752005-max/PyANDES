@@ -120,6 +120,8 @@
    (given (symbol "rho"))
    (given (symbol "v1"))
    (given (symbol "v2"))
+   (not (given (symbol "h1")))
+   (not (given (symbol "h2")))
    (goal (symbol "p2"))
    (not (equation-derived (id "bernoulli_h")))
    =>
@@ -135,3 +137,48 @@
       (principle-key "kb.p.bernoulli")
       (detail-key "kb.trace.eq_derived")
       (detail-params "eq=p1 + 0.5*rho*v1^2 = p2 + 0.5*rho*v2^2"))))
+
+(defrule r-flow-rate
+   "Volume flow rate: Q_flow = A * v"
+   (given (symbol "A"))
+   (given (symbol "v"))
+   (goal (symbol "Q_flow"))
+   (not (equation-derived (id "flow_rate")))
+   =>
+   (assert (equation-derived
+      (id "flow_rate")
+      (principle-key "kb.p.flow_rate")
+      (expr "Q_flow = A * v")
+      (rule "r-flow-rate")
+      (deps "Q_flow" "A" "v")
+      (hint-key "kb.hint.flow_rate")))
+   (assert (trace-step
+      (rule "r-flow-rate")
+      (principle-key "kb.p.flow_rate")
+      (detail-key "kb.trace.eq_derived")
+      (detail-params "eq=Q_flow = A * v"))))
+
+(defrule r-bernoulli-general
+   "Bernoulli with height: p1 + 0.5*rho*v1^2 + rho*g*h1 = p2 + 0.5*rho*v2^2 + rho*g*h2"
+   (given (symbol "p1"))
+   (given (symbol "rho"))
+   (given (symbol "v1"))
+   (given (symbol "h1"))
+   (given (symbol "g"))
+   (given (symbol "v2"))
+   (given (symbol "h2"))
+   (goal (symbol "p2"))
+   (not (equation-derived (id "bernoulli_g")))
+   =>
+   (assert (equation-derived
+      (id "bernoulli_g")
+      (principle-key "kb.p.bernoulli")
+      (expr "p1 + 0.5*rho*v1^2 + rho*g*h1 = p2 + 0.5*rho*v2^2 + rho*g*h2")
+      (rule "r-bernoulli-general")
+      (deps "p2" "p1" "rho" "v1" "h1" "g" "v2" "h2")
+      (hint-key "kb.hint.bernoulli")))
+   (assert (trace-step
+      (rule "r-bernoulli-general")
+      (principle-key "kb.p.bernoulli")
+      (detail-key "kb.trace.eq_derived")
+      (detail-params "eq=p1 + 0.5*rho*v1^2 + rho*g*h1 = p2 + 0.5*rho*v2^2 + rho*g*h2"))))

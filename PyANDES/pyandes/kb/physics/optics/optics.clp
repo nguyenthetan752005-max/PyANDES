@@ -32,6 +32,7 @@
    "Thin lens equation: 1/f = 1/do + 1/di"
    (given (symbol "f"))
    (given (symbol "do"))
+   (not (problem-scenario (kind mirror)))
    (goal (symbol "di"))
    (not (equation-derived (id "thin_lens")))
    =>
@@ -67,3 +68,63 @@
       (principle-key "kb.p.magnification")
       (detail-key "kb.trace.eq_derived")
       (detail-params "eq=mag = -di / do"))))
+
+(defrule r-critical-angle
+   "Critical angle: theta_c = asin(n2 / n1)"
+   (given (symbol "n1"))
+   (given (symbol "n2"))
+   (goal (symbol "theta_c"))
+   (not (equation-derived (id "critical_angle")))
+   =>
+   (assert (equation-derived
+      (id "critical_angle")
+      (principle-key "kb.p.critical_angle")
+      (expr "theta_c = asin(n2 / n1)")
+      (rule "r-critical-angle")
+      (deps "theta_c" "n1" "n2")
+      (hint-key "kb.hint.critical_angle")))
+   (assert (trace-step
+      (rule "r-critical-angle")
+      (principle-key "kb.p.critical_angle")
+      (detail-key "kb.trace.eq_derived")
+      (detail-params "eq=theta_c = asin(n2 / n1)"))))
+
+(defrule r-lens-power
+   "Lens power: P_lens = 1 / f"
+   (given (symbol "f"))
+   (goal (symbol "P_lens"))
+   (not (equation-derived (id "lens_power")))
+   =>
+   (assert (equation-derived
+      (id "lens_power")
+      (principle-key "kb.p.lens_power")
+      (expr "P_lens = 1 / f")
+      (rule "r-lens-power")
+      (deps "P_lens" "f")
+      (hint-key "kb.hint.lens_power")))
+   (assert (trace-step
+      (rule "r-lens-power")
+      (principle-key "kb.p.lens_power")
+      (detail-key "kb.trace.eq_derived")
+      (detail-params "eq=P_lens = 1 / f"))))
+
+(defrule r-mirror-equation
+   "Spherical mirror equation: 1/f = 1/do + 1/di"
+   (problem-scenario (kind mirror))
+   (given (symbol "f"))
+   (given (symbol "do"))
+   (goal (symbol "di"))
+   (not (equation-derived (id "mirror_image")))
+   =>
+   (assert (equation-derived
+      (id "mirror_image")
+      (principle-key "kb.p.mirror")
+      (expr "1/f = 1/do + 1/di")
+      (rule "r-mirror-equation")
+      (deps "di" "f" "do")
+      (hint-key "kb.hint.mirror")))
+   (assert (trace-step
+      (rule "r-mirror-equation")
+      (principle-key "kb.p.mirror")
+      (detail-key "kb.trace.eq_derived")
+      (detail-params "eq=1/f = 1/do + 1/di"))))

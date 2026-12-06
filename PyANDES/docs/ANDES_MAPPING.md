@@ -119,6 +119,6 @@ So với Andes gốc, PyANDES bổ sung các cải tiến thiết thực cho gi�
 | Thành phần Andes gốc | Trạng thái tại PyANDES | Hướng mở rộng dự kiến |
 |---|---|---|
 | Mạng Bayes đánh giá xác suất nắm kiến thức (`Help/fade.cl` / Bayesian Network) | Chưa triển khai đầy đủ (hiện dùng `StudentModel` thống kê) | Tích hợp mô hình BKT / Bayesian Network bằng Python (`pgmpy` hoặc cài đặt gọn) |
-| Các miền Vật lý nâng cao (`KB/circuits.cl`, `KB/electromagnetism.cl`, `KB/optics.cl`, `KB/work-energy.cl`, `KB/momentum-impulse.cl`, `KB/waves.cl`, `KB/fluids.cl`) | Đã có đủ miền cốt lõi: cơ học, chất lưu, điện–từ, sóng, quang (`kb/physics/{mechanics,fluids,electricity,waves,optics}/`) | Còn thiếu chiều sâu (song song/Kirchhoff, chuyển động tròn, giao thoa, gương cầu) — bổ sung bằng tệp `.clp` mới, không sửa UI |
+| Các miền Vật lý nâng cao (`KB/circuits.cl`, `KB/electromagnetism.cl`, `KB/optics.cl`, `KB/work-energy.cl`, `KB/momentum-impulse.cl`, `KB/waves.cl`, `KB/fluids.cl`) | Đã có đủ miền cốt lõi: cơ học, chất lưu, điện–từ, sóng, quang (`kb/physics/{mechanics,fluids,electricity,waves,optics}/`) | Đã bổ sung chiều sâu (song song/Kirchhoff, chuyển động tròn, quay, Hooke, hấp dẫn, giao thoa, gương cầu) bằng tệp `.clp` mới, không sửa UI |
 | Hệ thống đa người dùng / tích hợp LMS (`help-server/`, `lon-capa/`, `dashboard/`) | Ứng dụng desktop đơn người dùng cục bộ | Có thể bọc `ExpertTutorService` sau FastAPI/WebSocket nhờ đã tách chuẩn `ITutorService` |
 
