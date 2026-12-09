@@ -67,6 +67,42 @@
 **Tài liệu**
 - Thêm `docs/GLOSSARY.md`: thuật ngữ PyANDES song ngữ VI/EN (khớp `KB_CATALOG.md`).
 
+**UI (P0)**
+- Thêm `ui/dialogs/help_viewer.py` + mục menu **Help → Tài liệu dự án**: xem `GLOSSARY.md`, `KB_CATALOG.md`, `RULE_AUTHORING_GUIDE.md`, `KNOWLEDGE_BASE_SPEC.md`, `ANDES_MAPPING.md`, `KB_CHANGELOG.md` ngay trong app.
+- `TutorPanel`: thêm badge **phạm vi trả lời** ("chỉ bài hiện tại + câu hỏi trước; không đưa đáp án") và tooltip cho nút Kiểm tra / ô hỏi.
+- Thêm khóa i18n VI/EN tương ứng. (Async solve chuyển sang P1 để không phá test headless đồng bộ.)
+
+**UI (P1 — không gồm AI)**
+- **Subject selector**: thêm menu **Môn học** (Tất cả / physics / math / chemistry / general), lọc danh sách bài theo môn; nhãn **môn hiện tại** trên thanh trên.
+- **Busy state**: khóa nút Kiểm tra/Gợi ý + đổi con trỏ khi xử lý (`_set_busy`), tránh thao tác lặp.
+- Xác nhận **highlight lỗi phương trình** đã có sẵn (viền/nền + tooltip ở `EquationPanel.apply_updates`).
+- Tạm **bỏ qua tích hợp AI** theo yêu cầu; async solve thật (đa luồng) vẫn để sau vì sẽ phá test headless đồng bộ.
+
+**UI (P2 — không gồm AI)**
+- **Tra cứu KB**: `CatalogDialog` thêm ô tìm kiếm lọc bảng (mọi cột).
+- **Lưu trạng thái UI**: lưu/khôi phục kích thước cửa sổ, bài đang mở, bộ lọc môn vào `settings.json` (thêm trường `window_geometry`, `last_problem_id`, `subject_filter` trong `AppOptions`).
+- **Tối ưu canvas**: `MinimalViewportUpdate` + `DontSavePainterState` + `DontAdjustForAntialiasing`.
+- Kết quả: **117 test pass**.
+
+*Async solve* vẫn chưa làm (lý do: CLIPSpy `Environment` không an toàn đa luồng và test headless gọi đồng bộ; busy-state đã xử lý phản hồi UI).
+
+**Cô lập môn học (không lẫn môn)**
+- `data/scenarios.json`: đổi `scenarios` thành **theo môn** (`scenarios.<subject>.<scenario>`); `engine/inference.py` chỉ áp scenario của đúng môn.
+- `core/subject_profile.py`: dùng nhãn trung tính `menu.constants` thay vì `menu.physics.constants` cho mọi môn.
+- Thêm `tests/test_subject_isolation.py`: tệp luật mỗi môn không lẫn nhau; nhãn catalog không của môn khác; scenario registry scope theo môn.
+- Sửa lưu/khôi phục state UI: chỉ bật khi có `settings_repo` truyền vào (tránh ghi nhầm vào settings thật khi dựng cửa sổ test).
+- **Chọn môn đổi cả workbench**: menu Môn học giờ áp `SubjectProfile` (công cụ vẽ, ký hiệu nhanh, menu tra cứu, nhãn môn) chứ không chỉ lọc danh sách bài; mở bài sẽ đồng bộ môn theo bài — hết cảnh "ấn Vật lý nhưng menu vẫn của Hóa".
+- **Hằng số tách theo môn**: `Constants` (Vật lý), `MathConstants` (Toán), `ChemConstants` (Hóa) thay vì dùng chung.
+- Kết quả: **122 test pass**.
+
+**Dọn trùng lặp UI**
+- Bỏ danh sách từng bài trong menu **Bài toán** (trùng với **Thư viện bài tập** / Problem Browser). Menu giờ chỉ còn: Thư viện (Ctrl+O), Soạn đề, Lịch sử, Đặt lại bài, Thoát.
+- **Thư viện** lọc theo môn đang chọn; danh sách bài chỉ tồn tại một nơi.
+- Bỏ dòng nhắc **phạm vi** ở khung Gia sư (không cần thiết); xóa khóa i18n `socratic.scope_notice`.
+- Lược text khung Gia sư: bỏ nhãn **"Bạn"** (phân biệt bằng khung/viền), **ẩn "Điểm"** đến lần Kiểm tra đầu, rút gọn tiền tố gợi ý thành `Gợi ý {cur}/{max}: {text}`, bỏ ký tự `▶` ở tiêu đề; xóa khóa `panel.tutor.you`.
+- Bỏ mục **"Tổng quát"** khỏi menu Môn học: `general` chỉ còn là hồ sơ tổng quát dự phòng cho "Tất cả môn" (trước đây trùng lặp và lọc ra danh sách rỗng).
+- Làm sạch **intro bài mẫu**: bỏ câu mang tính demo/nội bộ (nhắc `kb/...`, "chứng minh kiến trúc", "ánh xạ Andes") ở 6 bài; thay bằng hướng dẫn cho người học; đổi tiêu đề `vec1ay` bỏ "(mẫu Andes vec1ay)".
+
 **Sửa sau review**
 - `.gitignore`: thêm ngoại lệ `!/ANDES_Origin/source/` để mã Andes gốc vẫn được Git theo dõi sau tái cấu trúc (tránh bị coi là deleted).
 - `engine/inference.py`: registry scenario cache theo mtime; báo lỗi rõ ràng khi `scenarios.json` hỏng thay vì bỏ qua im lặng.

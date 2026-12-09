@@ -56,6 +56,8 @@ Từ điển thuật ngữ ngắn, song ngữ VI/EN, dùng chung với `KB_CATAL
 | Catalog | Catalog | Danh mục nguyên lý/đại lượng/hằng số/đơn vị cho menu. | Menu registry of principles/quantities/constants/units. |
 | Registry scenario | Scenario registry | `data/scenarios.json`: scenario → facts mặc định. | Scenario → default facts. |
 | Quality gate | Quality gate | Test chặn thiếu i18n, trùng id, lỗi nạp KB. | Tests guarding i18n coverage, id uniqueness, KB load. |
+| Bộ chọn môn | Subject selector | Menu chọn môn: đổi cả workbench (công cụ, ký hiệu, menu tra cứu, nhãn môn) và lọc Thư viện. | Subject menu: switches the whole workbench (tools, symbols, catalog, badge) and filters the library. |
+| Thư viện bài tập | Problem browser | Nguồn duy nhất để chọn bài (menu Bài toán không liệt kê từng bài); lọc theo môn đang chọn. | Single place to pick problems (the Problem menu no longer lists each one); filtered by current subject. |
 
 ## 5. Viết tắt / Abbreviations
 

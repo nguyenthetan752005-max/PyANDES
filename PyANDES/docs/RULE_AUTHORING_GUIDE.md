@@ -221,14 +221,20 @@ Fact mặc định theo kịch bản nằm ở **dữ liệu**, không hardcode 
 {
   "defaults": { "physics": [ { "when_given": "m", "fact": "(body (name \"block\") (mass-var \"m\"))" } ] },
   "scenarios": {
-    "horizontal-pull": [
-      { "fact": "(surface (kind horizontal) (has-friction {fric}))" },
-      { "fact": "(applied-force (symbol \"F\") (direction {direction}))" }
-    ]
+    "physics": {
+      "horizontal-pull": [
+        { "fact": "(surface (kind horizontal) (has-friction {fric}))" },
+        { "fact": "(applied-force (symbol \"F\") (direction {direction}))" }
+      ],
+      "inclined-plane": [
+        { "fact": "(surface (kind inclined) (has-friction {fric}) (angle-var \"alpha\"))" }
+      ]
+    }
   }
 }
 ```
 
+- **Scope theo môn**: `scenarios` lồng theo môn (`scenarios.<subject>.<scenario>`) — engine chỉ áp scenario của đúng môn, không lẫn fact sang môn khác.
 - Placeholder: `{fric}` (yes/no theo có `mu`), `{direction}` (theo `vector_specs`).
 - `when_given`: chỉ thêm fact nếu bài có đại lượng đó.
 - Thêm chuyên đề mới = thêm entry + tệp `.clp` + template + khóa i18n; **không sửa engine**.

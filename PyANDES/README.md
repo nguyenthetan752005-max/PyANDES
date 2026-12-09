@@ -7,9 +7,9 @@
 ## Tính năng nổi bật
 
 - **Giao diện General Workbench đa môn học (`SubjectProfile` — OCP):**
-  - Một khung giao diện tổng quát tự động thích nghi theo môn học của bài tập (`physics`, `math`, `chemistry`, `general`): tự bật/ẩn công cụ vẽ đặc thù (như Vectơ, Hệ trục $Oxy$), tự đổi thanh ký hiệu nhanh (`sin`/`cos`/`√`/`π`/`M`/`C`), tự đổi menu tra cứu chuyên ngành và gợi ý nhập phương trình mà không cần sửa UI.
+  - Một khung giao diện tổng quát tự động thích nghi theo môn học của bài tập (`physics`, `math`, `chemistry`; `general` là hồ sơ tổng quát dự phòng cho lựa chọn "Tất cả môn", không hiện thành mục riêng): tự bật/ẩn công cụ vẽ đặc thù (như Vectơ, Hệ trục $Oxy$), tự đổi thanh ký hiệu nhanh (`sin`/`cos`/`√`/`π`/`M`/`C`), tự đổi menu tra cứu chuyên ngành và gợi ý nhập phương trình mà không cần sửa UI. Chọn môn ở menu **Môn học** đổi **cả workbench** (công cụ, ký hiệu, menu tra cứu, nhãn môn) và lọc Thư viện — dữ liệu không lẫn giữa các môn.
 - **Cơ sở tri thức phân tầng theo môn (`pyandes/kb/`) & Hệ chuyên gia (`CLIPSpy` + `SymPy` + Thứ nguyên SI):**
-  - **Phân loại tập luật tách biệt hoàn toàn theo thư mục môn:** `kb/general/` (khuôn mẫu & luật dùng chung), `kb/physics/` (Cơ học), `kb/math/` (Hình học & Đại số), `kb/chemistry/` (Hóa học & Nồng độ mol) — 100% thuần tiếng Anh + khóa i18n, triệt tiêu hoàn toàn xung đột ký hiệu giữa các môn (`m`, `P`, `c`, `C`).
+  - **Phân loại tập luật tách biệt hoàn toàn theo thư mục môn:** `kb/general/` (khuôn mẫu & luật dùng chung), `kb/physics/` (cơ học, chất lưu, điện–từ, sóng, quang), `kb/math/` (hình học & đại số), `kb/chemistry/` (hóa học & nồng độ) — 100% thuần tiếng Anh + khóa i18n, triệt tiêu hoàn toàn xung đột ký hiệu giữa các môn (`m`, `P`, `c`, `C`).
   - **Đặc tả chính thức Cơ sở tri thức:** xem **[`docs/KNOWLEDGE_BASE_SPEC.md`](docs/KNOWLEDGE_BASE_SPEC.md)** (biểu diễn tập luật, đặc điểm, Input/Output, định dạng CLIPS, bộ 5 tiêu chí đánh giá chất lượng tập luật, ứng dụng và kiến trúc Neuro-Symbolic kết hợp Model AI/LLM).
   - **Đại số ký hiệu (`SymPy`) được gia cố an toàn:** [`engine/algebra.py`](pyandes/engine/algebra.py) chấp nhận mọi biến đổi tương đương, gộp bước, chọn nhánh nghiệm dương hợp lý (như Pythagoras), tự chẩn đoán lỗi dấu (`+`/`−`), lỗi lượng giác (`sin` ↔ `cos`), đồng nhất thức tầm thường, đồng thời chặn biểu thức độc hại/lũy thừa quá lớn gây treo (DoS).
   - **Kiểm tra đơn vị & thứ nguyên SI 5 chiều (`core/units.py`):** phân tích thứ nguyên $[M, L, T, I, N]$ cho cả Vật lý (Cơ học + Điện học: `F = m + a`, `U = I + R`) và Hóa học (`C = m + V`, `n = m * M`), đồng thời tự quy đổi đơn vị ở ô đáp số (`500 cm/s^2` → `5 m/s²`, `2000 mA` → `2 A`, `500 mL` → `0.5 L`) và lọc an toàn `NaN`/`Inf`.
@@ -22,10 +22,12 @@
   - **Canvas vẽ sơ đồ đầy đủ thao tác:** vẽ và **đổi kích thước trực tiếp sau khi vẽ** cho mọi đối tượng (Vectơ, Hình chữ nhật/Elip, Đoạn thẳng, Phương trình & Chú thích), hệ trục $Oxy$ chuẩn chữ `+` có nút xoay/đổi cỡ **`↻`**, vectơ trục $z$ (**`⊙` $+z$ / `⊗` $-z$**), nhãn vectơ có nền mờ chống đè nét và kéo tay tự do.
   - **Hoàn tác / Làm lại (`QUndoStack`), Zoom nổi & điều khiển nhanh:** nút Undo/Redo (`Ctrl+Z`/`Ctrl+Y`), Xoá chọn (`Delete`), Xoá sạch bảng vẽ (hoàn tác được), bật/tắt lưới, thanh `ZoomControlBar` nổi, pan chuột giữa, tự khóa nút xoá biến `−` đối với dữ kiện đề bài.
   - **Cột phải 2 tầng gọn thoáng:** nửa trên là cụm Tab (**`Phương trình` | `Biến số` | `Kỹ năng`**), nửa dưới là khung **`Gia sư PyAndes`** kèm nút hỏi nhanh Socratic, ô hỏi trực tiếp, ô nhập đáp số và nút **`Kiểm tra` / `? Gợi ý` (`F1`)**.
+  - **Trợ giúp & tra cứu:** menu **Help → Tài liệu dự án** (`Ctrl+Shift+D`) mở trực tiếp `GLOSSARY`/`KB_CATALOG`/`RULE_AUTHORING_GUIDE`/`KNOWLEDGE_BASE_SPEC`/`ANDES_MAPPING`/`KB_CHANGELOG`; hộp thoại tra cứu có **ô tìm kiếm** lọc mọi cột.
+  - **Ghi nhớ trạng thái:** lưu/khôi phục kích thước cửa sổ, bài đang mở và môn đang lọc vào `settings.json`.
 - **2 chế độ chấm bài, Đa ngôn ngữ Việt–Anh & Kho bài tập mở JSON:**
   - Mặc định **Chấm khi bấm Kiểm tra (Thủ công)**; tùy chọn **Chấm tức thời từng bước (chuẩn Andes)** trong Cài đặt (⚙️); chống chấm trùng đầu vào (`WorkspaceSnapshot.fingerprint()`) và gợi ý 3 mức có giới hạn sạch (không lộ đáp số cuối).
   - Hot-switch 100% giao diện, đề bài, phản hồi gia sư và nút chuẩn Qt (`vi` ↔ `en`).
-  - 8 bài mẫu song ngữ đa môn (`fma`, `incline`, `vec1ay`, `newton_friction`, `energy_drop`, `circuit_series`, `math_pythagoras`, `chem_molarity`), trình soạn bài JSON tích hợp kiểm tra hợp lệ và lịch sử học tập **SQLite**.
+  - **15 bài mẫu** song ngữ đa môn (cơ học, chất lưu, tĩnh điện, từ học, sóng, quang học, Toán, Hóa), trình soạn bài JSON tích hợp kiểm tra hợp lệ và lịch sử học tập **SQLite**.
 
 ![PyANDES Workbench (English)](pyandes/preview_en.png)
 
@@ -42,7 +44,7 @@ python -m pyandes.main
 python -m pytest pyandes/tests -v
 ```
 
-*(Hiện có **38 test tự động** kiểm chứng suy diễn CLIPSpy đa môn học & biến tùy biến, các chuyên đề Cơ học/Công–Năng lượng/Mạch điện/luật lỗi KB, tương đương đại số SymPy & bảo mật biểu thức, phân tích thứ nguyên SI 5 chiều `[M, L, T, I, N]`, Gia sư Socratic & rào chắn chống lộ đáp án, chống spam gợi ý/kiểm tra trùng, lưu trữ JSON/SQLite, giao diện PyQt6 headless thích ứng theo `SubjectProfile` và rào chắn kiến trúc SOLID + kiểm tra AST tĩnh.)*
+*(Hiện có **122 test tự động** kiểm chứng suy diễn CLIPSpy đa môn học & biến tùy biến, toàn bộ chuyên đề Vật lý (cơ học, chất lưu, điện–từ, sóng, quang) và luật lỗi KB, tương đương đại số SymPy & bảo mật biểu thức, phân tích thứ nguyên SI 5 chiều `[M, L, T, I, N]`, Gia sư Socratic & rào chắn chống lộ đáp án, chống spam gợi ý/kiểm tra trùng, lưu trữ JSON/SQLite, giao diện PyQt6 headless thích ứng theo `SubjectProfile`, cô lập giữa các môn, i18n/định danh KB, golden test cho mọi bài mẫu, và rào chắn kiến trúc SOLID + kiểm tra AST tĩnh.)*
 
 ## Cấu trúc thư mục
 
@@ -70,13 +72,14 @@ pyandes/
 ├── ui/
 │   ├── main_window.py           # General Workbench tự thích nghi theo SubjectProfile
 │   ├── canvas/                  # Gói bảng vẽ FBD (base, physics_items, diagram_items, view)
-│   ├── dialogs/                 # Gói 8 hộp thoại tách riêng theo SRP (options, properties, catalog, browser, author, history, expert_trace)
+│   ├── dialogs/                 # Gói 9 hộp thoại tách riêng theo SRP (options, properties, catalog, browser, author, history, expert_trace, help_viewer)
 │   ├── panels.py                # Cột phải 2 tầng (Tab Phương trình | Biến số | Kỹ năng + Gia sư Socratic & ô hỏi trực tiếp)
 │   └── commands.py / zoom_bar.py / icons.py / theme.py / qt_translator.py
 ├── data/
 │   ├── i18n/                    # Từ điển đa ngôn ngữ vi.json / en.json (100% khớp khóa)
-│   └── problems/                # 8 bài tập mẫu JSON song ngữ (fma, incline, vec1ay, newton_friction, energy_drop, circuit_series, math_pythagoras, chem_molarity)
-└── tests/                       # 38 kiểm thử tự động (expert engine, units, tutor/storage, UI workbench, SOLID + AST, socratic & hardening, KB expansion)
+│   ├── scenarios.json           # Registry scenario → fact mặc định (scope theo môn)
+│   └── problems/                # 15 bài tập mẫu JSON đa môn
+└── tests/                       # 122 kiểm thử tự động (expert engine, units, tutor/storage, UI workbench, SOLID + AST, socratic & hardening, KB expansion, KB quality, physics extended, problems golden, subject isolation)
 ```
 
 ## Ánh xạ kiến trúc Andes gốc → PyANDES
@@ -247,7 +250,7 @@ D:\ANDES\ANDES_Origin\references\installer\Andes1311.exe   (26.5 MB)
 | Build solver C++ | ✅ `solver-program` + `libSolver.so` |
 | Help server + JSON-RPC | ✅ (Hunchentoot, port 8080) |
 | `open-problem` (mở đề + chạy solver) | ⚠️ Nạp `.prb`, chạy solver, dựng đồ thị → **lỗi `TYPE-ERROR: NIL not CONS`** |
-| PyANDES (PyQt6 + CLIPSpy + SymPy) | ✅ Chạy ngay (`python -m pyandes.main`), 38/38 test pass |
+| PyANDES (PyQt6 + CLIPSpy + SymPy) | ✅ Chạy ngay (`python -m pyandes.main`), 122/122 test pass |
 | Andes desktop 2011 | ⚠️ **Chưa kiểm chứng** (mới xác nhận installer tự chứa) |
 
 ## Còn thiếu / cần xử lý
