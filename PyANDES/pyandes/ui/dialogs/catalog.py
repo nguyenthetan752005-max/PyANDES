@@ -8,6 +8,7 @@ from PyQt6.QtWidgets import (
     QDialogButtonBox,
     QHeaderView,
     QLabel,
+    QLineEdit,
     QTableWidget,
     QTableWidgetItem,
     QVBoxLayout,
@@ -28,7 +29,13 @@ class CatalogDialog(QDialog):
         hint.setObjectName("Muted")
         layout.addWidget(hint)
 
+        self.search = QLineEdit()
+        self.search.setPlaceholderText(tr("dlg.catalog.search_placeholder"))
+        self.search.textChanged.connect(self._apply_filter)
+        layout.addWidget(self.search)
+
         table = QTableWidget(len(rows), len(headers))
+        self._table = table
         table.setHorizontalHeaderLabels(list(headers))
         table.verticalHeader().setVisible(False)
         table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
@@ -45,3 +52,18 @@ class CatalogDialog(QDialog):
         )
         buttons.rejected.connect(self.reject)
         layout.addWidget(buttons)
+
+    def _apply_filter(self, text: str) -> None:
+        """Lọc bảng tra cứu theo từ khóa (tìm trong mọi ô)."""
+        needle = (text or "").strip().lower()
+        for r in range(self._table.rowCount()):
+            if not needle:
+                self._table.setRowHidden(r, False)
+                continue
+            visible = False
+            for c in range(self._table.columnCount()):
+                item = self._table.item(r, c)
+                if item is not None and needle in item.text().lower():
+                    visible = True
+                    break
+            self._table.setRowHidden(r, not visible)

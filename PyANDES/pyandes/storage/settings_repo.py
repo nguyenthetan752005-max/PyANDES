@@ -46,6 +46,9 @@ class SettingsRepository:
             color_unknown=str(raw.get("color_unknown", defaults.color_unknown)),
             color_correct=str(raw.get("color_correct", defaults.color_correct)),
             color_incorrect=str(raw.get("color_incorrect", defaults.color_incorrect)),
+            window_geometry=str(raw.get("window_geometry", defaults.window_geometry)),
+            last_problem_id=str(raw.get("last_problem_id", defaults.last_problem_id)),
+            subject_filter=str(raw.get("subject_filter", defaults.subject_filter)),
         )
 
     def save(self, options: AppOptions) -> Path:
@@ -62,6 +65,9 @@ class SettingsRepository:
             "color_unknown": options.color_unknown,
             "color_correct": options.color_correct,
             "color_incorrect": options.color_incorrect,
+            "window_geometry": options.window_geometry,
+            "last_problem_id": options.last_problem_id,
+            "subject_filter": options.subject_filter,
         }
         self.path.write_text(
             json.dumps(payload, ensure_ascii=False, indent=2) + "\n",

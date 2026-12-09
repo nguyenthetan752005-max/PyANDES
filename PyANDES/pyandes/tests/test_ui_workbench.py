@@ -219,6 +219,94 @@ def test_canvas_handles_undo_redo_and_qt_translator(qapp, tmp_path: Path):
     win.close()
 
 
+def test_help_viewer_lists_project_docs(qapp):
+    from pyandes.ui.dialogs import HelpViewerDialog
+
+    dlg = HelpViewerDialog()
+    assert dlg.list.count() >= 4  # GLOSSARY, KB_CATALOG, RULE_AUTHORING_GUIDE, KNOWLEDGE_BASE_SPEC...
+    dlg.close()
+
+
+def test_tutor_tooltips_and_docs_menu_present(qapp, tmp_path: Path):
+    repo = ProblemRepository()
+    tutor = LocalTutorService(repo)
+    win = MainWindow(
+        tutor=tutor,
+        problem_repo=repo,
+        history_repo=HistoryRepository(tmp_path / "h_scope.db"),
+        options=AppOptions(),
+        settings_repo=SettingsRepository(tmp_path / "s_scope.json"),
+    )
+    assert win.tutor_panel.ask_edit.toolTip() != ""
+    assert win.docs_act.text() != ""
+    win.close()
+
+
+def test_subject_menu_and_badge(qapp, tmp_path: Path):
+    repo = ProblemRepository()
+    tutor = LocalTutorService(repo)
+    win = MainWindow(
+        tutor=tutor,
+        problem_repo=repo,
+        history_repo=HistoryRepository(tmp_path / "h_subj.db"),
+        options=AppOptions(),
+        settings_repo=SettingsRepository(tmp_path / "s_subj.json"),
+    )
+    assert win.subject_badge.text() != ""
+    assert win.subject_menu.title() != ""
+    assert len(win.subject_menu.actions()) >= 2  # "Tất cả" + các môn
+
+    win._set_subject_filter("math")
+    assert win._subject_filter == "math"
+    win._set_subject_filter(None)
+    assert win._subject_filter is None
+    win.close()
+
+
+def test_catalog_dialog_search_filters_rows(qapp):
+    from pyandes.ui.dialogs import CatalogDialog
+
+    dlg = CatalogDialog("Test", ["A", "B"], [["alpha", "one"], ["beta", "two"], ["gamma", "three"]])
+    assert dlg._table.rowCount() == 3
+    dlg.search.setText("beta")
+    assert [dlg._table.isRowHidden(r) for r in range(3)] == [True, False, True]
+    dlg.search.setText("")
+    assert [dlg._table.isRowHidden(r) for r in range(3)] == [False, False, False]
+    dlg.close()
+
+
+def test_settings_repo_persists_ui_state(tmp_path: Path):
+    repo = SettingsRepository(tmp_path / "s_state.json")
+    opts = AppOptions()
+    opts.window_geometry = "AAAA"
+    opts.last_problem_id = "fma"
+    opts.subject_filter = "physics"
+    repo.save(opts)
+    loaded = repo.load()
+    assert loaded.window_geometry == "AAAA"
+    assert loaded.last_problem_id == "fma"
+    assert loaded.subject_filter == "physics"
+
+
+def test_main_window_saves_ui_state_on_close(qapp, tmp_path: Path):
+    repo = ProblemRepository()
+    tutor = LocalTutorService(repo)
+    srepo = SettingsRepository(tmp_path / "s_close.json")
+    win = MainWindow(
+        tutor=tutor,
+        problem_repo=repo,
+        history_repo=HistoryRepository(tmp_path / "h_close.db"),
+        options=AppOptions(),
+        settings_repo=srepo,
+    )
+    win._load_problem("fma")
+    win._set_subject_filter("physics")
+    win.close()
+    loaded = srepo.load()
+    assert loaded.last_problem_id == "fma"
+    assert loaded.subject_filter == "physics"
+
+
 def test_z_axis_vector_direction_out_and_in(qapp, tmp_path: Path):
     from pyandes.ui.commands import ModifyItemStateCommand
     from pyandes.ui.dialogs import VectorPropertiesDialog

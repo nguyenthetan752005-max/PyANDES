@@ -1,17 +1,19 @@
 {
-  "_comment": "Declarative scenario -> default CLIPS facts. Add a topic by adding an entry here instead of editing Python.",
+  "_comment": "Declarative scenario -> default CLIPS facts, scoped per subject. Add a topic by adding an entry under the right subject instead of editing Python.",
   "defaults": {
     "physics": [
       { "when_given": "m", "fact": "(body (name \"block\") (mass-var \"m\"))" }
     ]
   },
   "scenarios": {
-    "horizontal-pull": [
-      { "fact": "(surface (kind horizontal) (has-friction {fric}))" },
-      { "fact": "(applied-force (symbol \"F\") (direction {direction}))" }
-    ],
-    "inclined-plane": [
-      { "fact": "(surface (kind inclined) (has-friction {fric}) (angle-var \"alpha\"))" }
-    ]
+    "physics": {
+      "horizontal-pull": [
+        { "fact": "(surface (kind horizontal) (has-friction {fric}))" },
+        { "fact": "(applied-force (symbol \"F\") (direction {direction}))" }
+      ],
+      "inclined-plane": [
+        { "fact": "(surface (kind inclined) (has-friction {fric}) (angle-var \"alpha\"))" }
+      ]
+    }
   }
 }

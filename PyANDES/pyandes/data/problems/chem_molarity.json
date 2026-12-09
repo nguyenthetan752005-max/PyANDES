@@ -6,11 +6,26 @@
   "topic": "Hóa học dung dịch",
   "difficulty": "Cơ bản",
   "statement": "Hòa tan m = 11.7 g muối ăn NaCl (khối lượng mol M = 58.5 g/mol) vào nước để thu được V = 0.5 L dung dịch. Hãy lập công thức tính số mol n và nồng độ mol C, sau đó tính giá trị C (mol/L).",
-  "intro": "Bài mẫu môn Hóa học chứng minh tách biệt tri thức: tập luật nạp từ kb/general/ + kb/chemistry/, không xung đột ký hiệu m hay C với Vật lý.",
+  "intro": "Tính nồng độ mol của dung dịch từ khối lượng chất tan, khối lượng mol và thể tích dung dịch.",
   "givens": [
-    {"name": "m", "value": 11.7, "unit": "g", "description": "Khối lượng chất tan NaCl"},
-    {"name": "M", "value": 58.5, "unit": "g/mol", "description": "Khối lượng mol của NaCl"},
-    {"name": "V", "value": 0.5, "unit": "L", "description": "Thể tích dung dịch"}
+    {
+      "name": "m",
+      "value": 11.7,
+      "unit": "g",
+      "description": "Khối lượng chất tan NaCl"
+    },
+    {
+      "name": "M",
+      "value": 58.5,
+      "unit": "g/mol",
+      "description": "Khối lượng mol của NaCl"
+    },
+    {
+      "name": "V",
+      "value": 0.5,
+      "unit": "L",
+      "description": "Thể tích dung dịch"
+    }
   ],
   "target": "C",
   "unit": "mol/L",
@@ -46,14 +61,20 @@
       "step_key": "answer",
       "kind": "answer_near",
       "message": "Có vẻ em đang nhân n với V thay vì chia n cho V (C = n / V)!",
-      "params": {"value": 0.1, "tol": 0.015}
+      "params": {
+        "value": 0.1,
+        "tol": 0.015
+      }
     },
     {
       "key": "stopped_at_moles",
       "step_key": "answer",
       "kind": "answer_near",
       "message": "0.2 là số mol chất tan n (mol), chưa chia cho thể tích V = 0.5 L để ra nồng độ mol C!",
-      "params": {"value": 0.2, "tol": 0.015}
+      "params": {
+        "value": 0.2,
+        "tol": 0.015
+      }
     }
   ],
   "i18n": {
@@ -62,7 +83,7 @@
       "topic": "Stoichiometry",
       "difficulty": "Basic",
       "statement": "Dissolve m = 11.7 g of NaCl (molar mass M = 58.5 g/mol) in water to obtain V = 0.5 L of solution. Write the equations for moles n and molarity C, then compute C (mol/L).",
-      "intro": "Chemistry showcase proving subject isolation: loads rules from kb/general/ + kb/chemistry/ with zero symbol conflict with Physics.",
+      "intro": "Compute the molarity of a solution from solute mass, molar mass and solution volume.",
       "givens": {
         "m": "Mass of NaCl solute",
         "M": "Molar mass of NaCl",
@@ -93,4 +114,3 @@
     }
   }
 }
-

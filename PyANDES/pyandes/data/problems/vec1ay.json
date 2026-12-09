@@ -1,14 +1,24 @@
 {
   "schema_version": "1.0",
   "id": "vec1ay",
-  "title": "Phân tích vectơ độ dời (mẫu Andes vec1ay)",
+  "title": "Phân tích vectơ độ dời",
   "topic": "Vectơ & Động học",
   "difficulty": "Cơ bản",
   "statement": "Một người bơi hướng tới chiếc phao cách vị trí xuất phát d = 200 m theo hướng lệch θ = 35° về phía Tây so với hướng Bắc (góc 125° so với trục Ox hướng Đông). Hãy vẽ vectơ độ dời d, lập phương trình tìm thành phần theo trục Oy (hướng Bắc) và tính d_y.",
-  "intro": "Bài mẫu lấy cảm hứng trực tiếp từ bài kinh điển vec1ay của Andes Physics Tutor.",
+  "intro": "Phân tích vectơ độ dời thành hai thành phần trên hai trục vuông góc.",
   "givens": [
-    {"name": "d", "value": 200.0, "unit": "m", "description": "Độ lớn độ dời tới phao"},
-    {"name": "theta", "value": 35.0, "unit": "°", "description": "Góc lệch về phía Tây so với hướng Bắc"}
+    {
+      "name": "d",
+      "value": 200.0,
+      "unit": "m",
+      "description": "Độ lớn độ dời tới phao"
+    },
+    {
+      "name": "theta",
+      "value": 35.0,
+      "unit": "°",
+      "description": "Góc lệch về phía Tây so với hướng Bắc"
+    }
   ],
   "target": "dy",
   "unit": "m",
@@ -61,30 +71,40 @@
     "dy=d*sin(125)",
     "dy=d*cos(35)"
   ],
-  "equation_required_tokens": ["=", "d", "cos", "dy"],
+  "equation_required_tokens": [
+    "=",
+    "d",
+    "cos",
+    "dy"
+  ],
   "buggy_rules": [
     {
       "key": "use_sin_instead_cos",
       "step_key": "answer",
       "kind": "answer_near",
       "message": "Em đang tính 200·sin(35°) ≈ 114.7 m (đây là độ lớn thành phần x). Vì góc 35° kề với trục Bắc (+Oy), thành phần y phải dùng cos(35°).",
-      "params": {"value": 114.72, "tol": 2.0}
+      "params": {
+        "value": 114.72,
+        "tol": 2.0
+      }
     },
     {
       "key": "eq_sin",
       "step_key": "equation",
       "kind": "eq_contains",
       "message": "Góc θ = 35° đo so với hướng Bắc (+Oy) nên thành phần d_y dùng cos(θ), không phải sin(θ).",
-      "params": {"needle": "sin(theta)"}
+      "params": {
+        "needle": "sin(theta)"
+      }
     }
   ],
   "i18n": {
     "en": {
-      "title": "Displacement Vector Components (Andes vec1ay)",
+      "title": "Resolving a Displacement Vector",
       "topic": "Vectors & Kinematics",
       "difficulty": "Basic",
       "statement": "A swimmer wishes to reach a swimming float d = 200 m away at θ = 35° west of north (angle 125° from the +x east axis). Draw the displacement vector d, write the equation for its north (+y) component, and compute dy.",
-      "intro": "Classic problem inspired directly by Andes Physics Tutor's vec1ay.",
+      "intro": "Resolve a displacement vector into two components on perpendicular axes.",
       "givens": {
         "d": "Magnitude of displacement to the float",
         "theta": "Angle west of north"
@@ -122,4 +142,3 @@
     }
   }
 }
-

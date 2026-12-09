@@ -21,3 +21,7 @@ class AppOptions:
     color_unknown: str = "#1C2434"
     color_correct: str = "#0B8A3E"
     color_incorrect: str = "#C92A2A"
+    # Trạng thái UI lưu khi thoát (khôi phục khi mở lại)
+    window_geometry: str = ""
+    last_problem_id: str = ""
+    subject_filter: str = ""

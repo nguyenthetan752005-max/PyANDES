@@ -79,18 +79,31 @@ def test_all_subject_kb_files_load_in_clips():
         env.reset()  # noqa: F841 - chỉ cần nạp thành công
 
 
+def _check_scenario_entries(path_label: str, entries) -> None:
+    assert isinstance(entries, list), f"{path_label} phải là list"
+    for entry in entries:
+        assert isinstance(entry, dict), f"{path_label} entry phải là object"
+        fact = entry.get("fact")
+        assert isinstance(fact, str) and fact.strip(), f"{path_label} thiếu 'fact'"
+
+
 def test_scenario_registry_is_valid():
-    """Registry scenario -> facts phải tồn tại và đúng cấu trúc tối thiểu."""
+    """Registry scenario -> facts phải tồn tại, được scope theo môn và đúng cấu trúc tối thiểu."""
     path = default_scenarios_path()
     assert path.exists(), f"Thiếu registry: {path}"
     data = json.loads(path.read_text(encoding="utf-8"))
     assert isinstance(data, dict)
-    for group in ("defaults", "scenarios"):
-        entries_by_key = data.get(group, {})
-        assert isinstance(entries_by_key, dict)
-        for key, entries in entries_by_key.items():
-            assert isinstance(entries, list), f"{group}/{key} phải là list"
-            for entry in entries:
-                assert isinstance(entry, dict), f"{group}/{key} entry phải là object"
-                fact = entry.get("fact")
-                assert isinstance(fact, str) and fact.strip(), f"{group}/{key} thiếu 'fact'"
+
+    # defaults: {subject: [entries]}
+    defaults = data.get("defaults", {})
+    assert isinstance(defaults, dict)
+    for subject, entries in defaults.items():
+        _check_scenario_entries(f"defaults/{subject}", entries)
+
+    # scenarios: {subject: {scenario: [entries]}} — scope theo môn, không lẫn giữa các môn.
+    scenarios = data.get("scenarios", {})
+    assert isinstance(scenarios, dict)
+    for subject, by_scenario in scenarios.items():
+        assert isinstance(by_scenario, dict), f"scenarios/{subject} phải là object"
+        for scenario, entries in by_scenario.items():
+            _check_scenario_entries(f"scenarios/{subject}/{scenario}", entries)

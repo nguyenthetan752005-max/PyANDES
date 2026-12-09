@@ -9,12 +9,27 @@
   "title": "Bảo toàn cơ năng (Thả rơi tự do)",
   "topic": "Công & Năng lượng",
   "difficulty": "Trung bình",
-  "intro": "Bài toán bảo toàn cơ năng suy diễn 100% từ tập luật work_energy.clp (ánh xạ từ KB/work-energy.cl của Andes gốc).",
+  "intro": "Áp dụng bảo toàn cơ năng để tìm vận tốc của vật rơi tự do từ độ cao h.",
   "statement": "Một vật khối lượng m = 2 kg được thả rơi không vận tốc đầu từ độ cao h = 5 m so với mặt đất. Lấy g = 9.8 m/s², bỏ qua sức cản không khí. Lập phương trình bảo toàn cơ năng và tính vận tốc v của vật ngay khi chạm đất.",
   "givens": [
-    {"name": "m", "value": 2.0, "unit": "kg", "description": "Khối lượng vật"},
-    {"name": "h", "value": 5.0, "unit": "m", "description": "Độ cao thả vật"},
-    {"name": "g", "value": 9.8, "unit": "m/s²", "description": "Gia tốc trọng trường"}
+    {
+      "name": "m",
+      "value": 2.0,
+      "unit": "kg",
+      "description": "Khối lượng vật"
+    },
+    {
+      "name": "h",
+      "value": 5.0,
+      "unit": "m",
+      "description": "Độ cao thả vật"
+    },
+    {
+      "name": "g",
+      "value": 9.8,
+      "unit": "m/s²",
+      "description": "Gia tốc trọng trường"
+    }
   ],
   "target": "v",
   "unit": "m/s",
@@ -49,7 +64,7 @@
       "title": "Conservation of Mechanical Energy (Free Drop)",
       "topic": "Work & Energy",
       "difficulty": "Intermediate",
-      "intro": "Inferred 100% from work_energy.clp (mapped from original Andes KB/work-energy.cl).",
+      "intro": "Use conservation of mechanical energy to find the speed of a body dropped from height h.",
       "statement": "A body of mass m = 2 kg is released from rest at height h = 5 m above the ground. Taking g = 9.8 m/s² and ignoring air resistance, formulate conservation of mechanical energy and find the impact speed v.",
       "givens": {
         "m": "Mass of the body",
@@ -77,4 +92,3 @@
     }
   }
 }
-

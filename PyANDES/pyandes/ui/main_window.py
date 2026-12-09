@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Dict
 
-from PyQt6.QtCore import QSize, Qt, QTimer
+from PyQt6.QtCore import QByteArray, QSize, Qt, QTimer
 from PyQt6.QtGui import QAction, QActionGroup, QKeySequence
 from PyQt6.QtWidgets import (
     QApplication,
@@ -35,7 +35,7 @@ from ..core.protocol import (
     TutorResponse,
 )
 from ..core.schemas import CheckMode, ProblemData, WorkspaceSnapshot
-from ..core.subject_profile import SubjectProfile, get_subject_profile
+from ..core.subject_profile import SubjectProfile, available_subjects, get_subject_profile
 from ..storage.history_repo import HistoryRepository
 from ..storage.problem_repo import ProblemRepository
 from ..storage.settings_repo import SettingsRepository
@@ -46,6 +46,7 @@ from .dialogs import (
     AxesPropertiesDialog,
     CatalogDialog,
     ExpertTraceDialog,
+    HelpViewerDialog,
     HistoryDialog,
     OptionsDialog,
     ProblemAuthorDialog,
@@ -71,6 +72,9 @@ class MainWindow(QMainWindow):
         self.tutor = tutor
         self.problem_repo = problem_repo
         self.history_repo = history_repo
+        # Chỉ lưu/khôi phục trạng thái UI khi caller truyền settings_repo (tránh ghi nhầm
+        # vào settings thật khi dựng cửa sổ tạm trong test).
+        self._persist_state = settings_repo is not None
         self.settings_repo = settings_repo or SettingsRepository()
         self.options = options or self.settings_repo.load()
         i18n.set_language(self.options.language)
@@ -78,7 +82,6 @@ class MainWindow(QMainWindow):
         self._problem: ProblemData = self.tutor.current_problem()
         self._elapsed = 0
         self._tool_actions: Dict[Tool, QAction] = {}
-        self._problem_menu_actions: Dict[str, QAction] = {}
 
         self.resize(1340, 840)
 
@@ -92,8 +95,18 @@ class MainWindow(QMainWindow):
         self._timer.setInterval(1000)
         self._timer.timeout.connect(self._tick)
 
+        if self._persist_state:
+            self._restore_window_state()
         self._apply_options()
-        self._load_problem(self._problem.id)
+        start_id = self._problem.id
+        valid_ids = {s.id for s in self.tutor.list_problems()}
+        if (
+            self._persist_state
+            and self.options.last_problem_id
+            and self.options.last_problem_id in valid_ids
+        ):
+            start_id = self.options.last_problem_id
+        self._load_problem(start_id)
 
     # ------------------------------------------------------------------
     # Dựng giao diện chuẩn Andes gốc + nút bánh răng Cài đặt
@@ -166,6 +179,11 @@ class MainWindow(QMainWindow):
         self.timer_label = QLabel("00:00")
         self.timer_label.setObjectName("Muted")
         top_layout.addWidget(self.timer_label)
+
+        # Nhãn môn học hiện tại (General Workbench + Subject Profile)
+        self.subject_badge = QLabel("")
+        self.subject_badge.setObjectName("Muted")
+        top_layout.addWidget(self.subject_badge)
 
         self.browse_btn = QPushButton()
         self.browse_btn.clicked.connect(self._open_problem_browser)
@@ -259,11 +277,25 @@ class MainWindow(QMainWindow):
 
     def _build_menus(self) -> None:
         bar = self.menuBar()
+        self._subject_filter: str | None = (
+            (getattr(self.options, "subject_filter", "") or None)
+            if self._persist_state
+            else None
+        )
         self.problem_menu = bar.addMenu("")
+        self.subject_menu = bar.addMenu("")
         self.physics_menu = bar.addMenu("")
         self.help_menu = bar.addMenu("")
 
         self._physics_actions: Dict[str, QAction] = {}
+
+        self._rebuild_subject_menu()
+
+        self.docs_act = QAction("", self)
+        self.docs_act.setShortcut("Ctrl+Shift+D")
+        self.docs_act.triggered.connect(self._show_docs)
+        self.help_menu.addAction(self.docs_act)
+        self.help_menu.addSeparator()
 
         self.about_act = QAction("", self)
         self.about_act.triggered.connect(self._show_about)
@@ -272,25 +304,8 @@ class MainWindow(QMainWindow):
         self._rebuild_problem_menu()
 
     def _rebuild_problem_menu(self) -> None:
+        # Danh sách từng bài được lược bỏ để tránh trùng với Thư viện bài tập (Problem Browser).
         self.problem_menu.clear()
-        self._problem_menu_actions.clear()
-        group = QActionGroup(self)
-        group.setExclusive(True)
-
-        for summary in self.tutor.list_problems():
-            act = QAction(f"{summary.title} ({summary.id})", self)
-            act.setCheckable(True)
-            act.triggered.connect(
-                lambda _c=False, pid=summary.id: self._load_problem(pid)
-            )
-            group.addAction(act)
-            self.problem_menu.addAction(act)
-            self._problem_menu_actions[summary.id] = act
-
-        if self._problem.id in self._problem_menu_actions:
-            self._problem_menu_actions[self._problem.id].setChecked(True)
-
-        self.problem_menu.addSeparator()
         browse_act = QAction(tr("menu.open_library"), self)
         browse_act.setShortcut("Ctrl+O")
         browse_act.triggered.connect(self._open_problem_browser)
@@ -314,6 +329,42 @@ class MainWindow(QMainWindow):
         quit_act.setShortcut("Ctrl+Q")
         quit_act.triggered.connect(self.close)
         self.problem_menu.addAction(quit_act)
+
+    def _restore_window_state(self) -> None:
+        geom = getattr(self.options, "window_geometry", "") or ""
+        if geom:
+            try:
+                self.restoreGeometry(QByteArray.fromBase64(geom.encode("ascii")))
+            except Exception:
+                pass
+
+    def _rebuild_subject_menu(self) -> None:
+        self.subject_menu.clear()
+        self.subject_menu.setTitle(tr("menu.subject").replace("&", "&&"))
+        all_act = QAction(tr("menu.subject.all"), self)
+        all_act.setCheckable(True)
+        all_act.setChecked(self._subject_filter is None)
+        all_act.triggered.connect(lambda: self._set_subject_filter(None))
+        self.subject_menu.addAction(all_act)
+        self.subject_menu.addSeparator()
+        for sid in available_subjects():
+            act = QAction(tr(f"subject.{sid}"), self)
+            act.setCheckable(True)
+            act.setChecked(self._subject_filter == sid)
+            act.triggered.connect(lambda _c=False, s=sid: self._set_subject_filter(s))
+            self.subject_menu.addAction(act)
+
+    def _set_subject_filter(self, subject: str | None) -> None:
+        self._subject_filter = subject
+        self._rebuild_subject_menu()
+        self._rebuild_problem_menu()
+        # Đổi CẢ workbench (công cụ vẽ, ký hiệu nhanh, menu tra cứu, nhãn môn) sang môn đã chọn,
+        # không chỉ lọc danh sách bài — tránh hiển thị dữ liệu của môn khác.
+        self._apply_subject_profile(get_subject_profile(subject or "general"))
+        if subject:
+            self.status_hint.setText(tr("status.subject_filter", subject=tr(f"subject.{subject}")))
+        else:
+            self.status_hint.setText(tr("status.ready"))
 
     def _build_left_toolstrip(self) -> None:
         strip = QToolBar("Tools")
@@ -398,7 +449,9 @@ class MainWindow(QMainWindow):
 
         # Menus
         self.problem_menu.setTitle(tr("menu.problem"))
+        self._rebuild_subject_menu()
         self.help_menu.setTitle(tr("menu.help"))
+        self.docs_act.setText(tr("menu.help.docs"))
         self.about_act.setText(tr("menu.help.about"))
         self._apply_subject_profile(get_subject_profile(self._problem.subject))
         self._rebuild_problem_menu()
@@ -500,9 +553,16 @@ class MainWindow(QMainWindow):
             act.triggered.connect(lambda _c=False, k=sec_id: self._show_catalog(k))
             self.physics_menu.addAction(act)
             self._physics_actions[sec_id] = act
+        # 4) Nhãn môn học hiện tại trên thanh trên
+        if hasattr(self, "subject_badge"):
+            self.subject_badge.setText(tr(f"subject.{profile.subject_id}"))
 
     def _load_problem(self, problem_id: str) -> None:
         self._problem = self.tutor.open_problem(problem_id)
+        # Đồng bộ bộ lọc/ workbench theo môn của bài đang mở.
+        self._subject_filter = self._problem.subject
+        self._rebuild_subject_menu()
+        self._rebuild_problem_menu()
         lang = i18n.language()
         self._elapsed = 0
         self._last_exhausted_hint_key: str | None = None
@@ -526,8 +586,6 @@ class MainWindow(QMainWindow):
             self.tutor_panel.say(FeedbackMessage(onboard.text, "info"))
             self.tutor_panel.set_quick_prompts(onboard.quick_prompts)
 
-        if self._problem.id in self._problem_menu_actions:
-            self._problem_menu_actions[self._problem.id].setChecked(True)
         self._select_tool(Tool.SELECT)
 
     def _on_question_asked(self, question: str) -> None:
@@ -560,28 +618,42 @@ class MainWindow(QMainWindow):
         else:
             self.status_hint.setText(tr("status.recorded_manual"))
 
+    def _set_busy(self, busy: bool) -> None:
+        """Khóa tạm nút + đổi con trỏ khi xử lý để tránh thao tác lặp/lỗi."""
+        self.setCursor(Qt.CursorShape.WaitCursor if busy else Qt.CursorShape.ArrowCursor)
+        for widget in (
+            getattr(self.tutor_panel, "check_button", None),
+            getattr(self.tutor_panel, "hint_button", None),
+        ):
+            if widget is not None:
+                widget.setEnabled(not busy)
+
     def _check_all(self) -> None:
         self._last_exhausted_hint_key = None
-        resp = self.tutor.check_workspace(self._snapshot())
-        self._apply_response(resp)
-        if resp.duplicate_submission:
-            notice_key = (
-                "tutor.check_unchanged_solved"
-                if resp.solved
-                else "tutor.check_unchanged"
+        self._set_busy(True)
+        try:
+            resp = self.tutor.check_workspace(self._snapshot())
+            self._apply_response(resp)
+            if resp.duplicate_submission:
+                notice_key = (
+                    "tutor.check_unchanged_solved"
+                    if resp.solved
+                    else "tutor.check_unchanged"
+                )
+                self.status_hint.setText(tr(notice_key))
+                return
+            self.history_repo.add_record(
+                problem_id=self._problem.id,
+                problem_title=self._problem.title,
+                topic=self._problem.topic,
+                elapsed_sec=self._elapsed,
+                score_percent=resp.score_percent,
+                solved=resp.solved,
+                hints_used=self.tutor.hints_used(),
+                attempts=self.tutor.attempts_count(),
             )
-            self.status_hint.setText(tr(notice_key))
-            return
-        self.history_repo.add_record(
-            problem_id=self._problem.id,
-            problem_title=self._problem.title,
-            topic=self._problem.topic,
-            elapsed_sec=self._elapsed,
-            score_percent=resp.score_percent,
-            solved=resp.solved,
-            hints_used=self.tutor.hints_used(),
-            attempts=self.tutor.attempts_count(),
-        )
+        finally:
+            self._set_busy(False)
 
     def _apply_response(self, resp: TutorResponse) -> None:
         self.canvas.apply_updates(resp.entry_updates)
@@ -594,17 +666,21 @@ class MainWindow(QMainWindow):
             self.status_hint.setText(tr("status.solved"))
 
     def _request_hint(self) -> None:
-        hint = self.tutor.request_hint(self._snapshot())
-        if hint.exhausted:
-            self.status_hint.setText(hint.text)
-            exhaust_token = hint.step_key or "__done__"
-            if self._last_exhausted_hint_key != exhaust_token:
-                self._last_exhausted_hint_key = exhaust_token
-                self.tutor_panel.say(FeedbackMessage(hint.text, "info"))
-            return
-        self._last_exhausted_hint_key = None
-        self.tutor_panel.say(FeedbackMessage(hint.text, "hint"))
-        self.tutor_panel.set_skills(self.tutor.current_skills())
+        self._set_busy(True)
+        try:
+            hint = self.tutor.request_hint(self._snapshot())
+            if hint.exhausted:
+                self.status_hint.setText(hint.text)
+                exhaust_token = hint.step_key or "__done__"
+                if self._last_exhausted_hint_key != exhaust_token:
+                    self._last_exhausted_hint_key = exhaust_token
+                    self.tutor_panel.say(FeedbackMessage(hint.text, "info"))
+                return
+            self._last_exhausted_hint_key = None
+            self.tutor_panel.say(FeedbackMessage(hint.text, "hint"))
+            self.tutor_panel.set_skills(self.tutor.current_skills())
+        finally:
+            self._set_busy(False)
 
     # ------------------------------------------------------------------
     # Chỉnh sửa thuộc tính đối tượng (Vector / Axes)
@@ -732,8 +808,11 @@ class MainWindow(QMainWindow):
         self.retranslate_ui()
 
     def _open_problem_browser(self) -> None:
+        summaries = self.tutor.list_problems()
+        if self._subject_filter:
+            summaries = [s for s in summaries if getattr(s, "subject", "") == self._subject_filter]
         dlg = ProblemBrowserDialog(
-            summaries=self.tutor.list_problems(),
+            summaries=summaries,
             solved_ids=self.history_repo.solved_problem_ids(),
             current_id=self._problem.id,
             parent=self,
@@ -773,6 +852,9 @@ class MainWindow(QMainWindow):
         title, headers, rows = rows_for(section, lang=self.options.language)
         CatalogDialog(title, headers, rows, parent=self).exec()
 
+    def _show_docs(self) -> None:
+        HelpViewerDialog(parent=self).exec()
+
     def _show_about(self) -> None:
         QMessageBox.about(self, tr("dlg.about.title"), tr("dlg.about.body"))
 
@@ -780,3 +862,15 @@ class MainWindow(QMainWindow):
         self._elapsed += 1
         m, s = divmod(self._elapsed, 60)
         self.timer_label.setText(f"{m:02d}:{s:02d}")
+
+    def closeEvent(self, event) -> None:
+        """Lưu trạng thái UI (kích thước cửa sổ, bài đang mở, bộ lọc môn) khi thoát."""
+        if self._persist_state:
+            try:
+                self.options.window_geometry = bytes(self.saveGeometry().toBase64()).decode("ascii")
+                self.options.last_problem_id = self._problem.id
+                self.options.subject_filter = self._subject_filter or ""
+                self.settings_repo.save(self.options)
+            except Exception:
+                pass
+        super().closeEvent(event)

@@ -5,12 +5,32 @@
   "topic": "Động lực học",
   "difficulty": "Trung bình",
   "statement": "Một vật khối lượng m = 2 kg nằm trên mặt phẳng ngang có hệ số ma sát trượt μ = 0.2. Tác dụng lực kéo ngang F = 12 N sang phải. Lấy g = 9.8 m/s². Hãy vẽ lực kéo F, lập phương trình động lực học (có thể viết từng bước N, f_ms hoặc gộp) và tính gia tốc a của vật.",
-  "intro": "Bài toán kiểm chứng hệ chuyên gia CLIPSpy + SymPy: không hardcode mẫu phương trình, hệ tự suy diễn hệ 4 phương trình và chấp nhận mọi cách biến đổi tương đương đại số.",
+  "intro": "Áp dụng định luật II Newton theo phương ngang khi có lực ma sát trượt.",
   "givens": [
-    {"name": "m", "value": 2.0, "unit": "kg", "description": "Khối lượng vật"},
-    {"name": "F", "value": 12.0, "unit": "N", "description": "Lực kéo ngang sang phải"},
-    {"name": "mu", "value": 0.2, "unit": "", "description": "Hệ số ma sát trượt"},
-    {"name": "g", "value": 9.8, "unit": "m/s²", "description": "Gia tốc trọng trường"}
+    {
+      "name": "m",
+      "value": 2.0,
+      "unit": "kg",
+      "description": "Khối lượng vật"
+    },
+    {
+      "name": "F",
+      "value": 12.0,
+      "unit": "N",
+      "description": "Lực kéo ngang sang phải"
+    },
+    {
+      "name": "mu",
+      "value": 0.2,
+      "unit": "",
+      "description": "Hệ số ma sát trượt"
+    },
+    {
+      "name": "g",
+      "value": 9.8,
+      "unit": "m/s²",
+      "description": "Gia tốc trọng trường"
+    }
   ],
   "target": "a",
   "unit": "m/s²",
@@ -60,14 +80,20 @@
       "step_key": "answer",
       "kind": "answer_near",
       "message": "Em ra 6 m/s² (tức là F/m) — em đã quên trừ lực ma sát trượt f_ms = μ·m·g!",
-      "params": {"value": 6.0, "tol": 0.15}
+      "params": {
+        "value": 6.0,
+        "tol": 0.15
+      }
     },
     {
       "key": "added_friction",
       "step_key": "answer",
       "kind": "answer_near",
       "message": "Em đang cộng thêm lực ma sát thay vì trừ (ra ≈ 7.96). Ma sát ngược chiều chuyển động nên phải là F − f_ms.",
-      "params": {"value": 7.96, "tol": 0.2}
+      "params": {
+        "value": 7.96,
+        "tol": 0.2
+      }
     }
   ],
   "i18n": {
@@ -76,7 +102,7 @@
       "topic": "Dynamics",
       "difficulty": "Intermediate",
       "statement": "A block of mass m = 2 kg rests on a horizontal surface with kinetic friction coefficient μ = 0.2. A horizontal force F = 12 N pulls it to the right. Take g = 9.8 m/s². Draw the pulling force F, write the equations of motion (step-by-step or combined), and compute the acceleration a.",
-      "intro": "Expert-system showcase (CLIPSpy + SymPy): zero hardcoded equation patterns — the engine derives all 4 equations and accepts any algebraically equivalent form.",
+      "intro": "Apply Newton's second law horizontally with kinetic friction.",
       "givens": {
         "m": "Mass of the block",
         "F": "Horizontal pulling force to the right",
@@ -116,4 +142,3 @@
     }
   }
 }
-

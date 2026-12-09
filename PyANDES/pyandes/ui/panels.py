@@ -514,6 +514,7 @@ class TutorPanel(QFrame):
 
         self.score_label = QLabel()
         self.score_label.setObjectName("ScoreLabel")
+        self.score_label.setVisible(False)  # chỉ hiện sau lần Kiểm tra đầu tiên
         header, self._title_lbl = _make_pane_header("", self.score_label)
         root.addWidget(header)
 
@@ -609,7 +610,8 @@ class TutorPanel(QFrame):
     def say_student(self, text: str) -> None:
         body = html.escape(text).replace("\n", "<br/>")
         self.history.append(
-            f'<div style="margin:6px 0 3px 0; color:#1D5FB8;"><b>{html.escape(tr("panel.tutor.you"))}:</b> {body}</div>'
+            f'<div style="margin:6px 0 3px 0; color:#1D5FB8; '
+            f'border-left:3px solid #1D5FB8; padding-left:6px;">{body}</div>'
         )
         bar = self.history.verticalScrollBar()
         bar.setValue(bar.maximum())
@@ -623,6 +625,8 @@ class TutorPanel(QFrame):
         self.check_button.setText(tr("panel.tutor.check"))
         self.hint_button.setText(tr("panel.tutor.hint"))
         self.hint_button.setToolTip(tr("panel.tutor.hint_tip"))
+        self.check_button.setToolTip(tr("panel.tutor.check_tip"))
+        self.ask_edit.setToolTip(tr("panel.tutor.ask_tip"))
         if self._skill_panel is not None:
             self._skill_panel.retranslate_ui()
 
@@ -645,6 +649,7 @@ class TutorPanel(QFrame):
     def set_score(self, score_percent: int) -> None:
         self._last_score = int(score_percent)
         self.score_label.setText(tr("panel.tutor.score", score=self._last_score))
+        self.score_label.setVisible(True)
 
     def reset(self, target: str, unit: str, intro: str = "") -> None:
         self.history.clear()
@@ -652,7 +657,9 @@ class TutorPanel(QFrame):
         self.answer_edit.clear()
         self.target_label.setText(f"{target} =")
         self.unit_label.setText(unit)
-        self.set_score(0)
+        self._last_score = 0
+        self.score_label.setText("")
+        self.score_label.setVisible(False)
         self.set_skills({})
         self.set_quick_prompts([])
         if intro:

@@ -39,7 +39,7 @@ _PROFILES: Dict[str, SubjectProfile] = {
             ("Principles", "menu.physics.principles"),
             ("Quantities", "menu.physics.quantities"),
             ("Units", "menu.physics.units"),
-            ("Constants", "menu.physics.constants"),
+            ("Constants", "menu.constants"),
         ),
         equation_placeholder_key="panel.equations.placeholder",
     ),
@@ -59,7 +59,7 @@ _PROFILES: Dict[str, SubjectProfile] = {
         catalog_sections=(
             ("MathTheorems", "menu.math.theorems"),
             ("MathFormulas", "menu.math.formulas"),
-            ("Constants", "menu.physics.constants"),
+            ("MathConstants", "menu.constants"),
         ),
         equation_placeholder_key="panel.equations.placeholder_math",
     ),
@@ -79,7 +79,7 @@ _PROFILES: Dict[str, SubjectProfile] = {
         catalog_sections=(
             ("ChemLaws", "menu.chem.laws"),
             ("ChemMolarMasses", "menu.chem.molar_masses"),
-            ("Constants", "menu.physics.constants"),
+            ("ChemConstants", "menu.constants"),
         ),
         equation_placeholder_key="panel.equations.placeholder_chem",
     ),
@@ -100,7 +100,7 @@ _PROFILES: Dict[str, SubjectProfile] = {
             ("Principles", "menu.physics.principles"),
             ("MathTheorems", "menu.math.theorems"),
             ("ChemLaws", "menu.chem.laws"),
-            ("Constants", "menu.physics.constants"),
+            ("Constants", "menu.constants"),
         ),
         equation_placeholder_key="panel.equations.placeholder",
     ),
@@ -118,5 +118,10 @@ def get_subject_profile(subject: str | None) -> SubjectProfile:
 
 
 def available_subjects() -> Tuple[str, ...]:
-    return tuple(_PROFILES.keys())
+    """Các môn hiện trong menu chọn môn.
+
+    `general` là hồ sơ dự phòng/tổng quát (fallback), không hiển thị thành mục riêng
+    vì đã có lựa chọn "Tất cả môn" — tránh trùng lặp và tránh lọc ra danh sách rỗng.
+    """
+    return tuple(sid for sid in _PROFILES if sid != "general")
 

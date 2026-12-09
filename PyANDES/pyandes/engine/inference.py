@@ -263,7 +263,9 @@ class ClipsInferenceEngine:
             # Fact mặc định lấy từ registry dữ liệu (`data/scenarios.json`), không hardcode.
             registry = _load_scenario_registry()
             entries = list(registry.get("defaults", {}).get(subject, []))
-            entries += list(registry.get("scenarios", {}).get(scenario, []))
+            # Scenario được scope theo môn: không lẫn fact của môn khác.
+            subject_scenarios = registry.get("scenarios", {}).get(subject, {})
+            entries += list(subject_scenarios.get(scenario, []))
             for entry in entries:
                 fact = str(entry.get("fact", ""))
                 if not fact:

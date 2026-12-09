@@ -86,6 +86,28 @@ CONSTANTS_EN = [
     ("Pi", "π", "3.14159", "rad"),
 ]
 
+CHEM_CONSTANTS_VI = [
+    ("Hằng số khí", "R", "0.082 / 8.314", "L·atm/(mol·K) / J/(mol·K)"),
+    ("Số Avogadro", "N_A", "6.022×10²³", "1/mol"),
+    ("Hằng số Faraday", "F", "96485", "C/mol"),
+]
+
+CHEM_CONSTANTS_EN = [
+    ("Gas constant", "R", "0.082 / 8.314", "L·atm/(mol·K) / J/(mol·K)"),
+    ("Avogadro constant", "N_A", "6.022×10²³", "1/mol"),
+    ("Faraday constant", "F", "96485", "C/mol"),
+]
+
+MATH_CONSTANTS_VI = [
+    ("Số Pi", "π", "3.14159", ""),
+    ("Số e (Napier)", "e", "2.71828", ""),
+]
+
+MATH_CONSTANTS_EN = [
+    ("Pi", "π", "3.14159", ""),
+    ("Euler's number", "e", "2.71828", ""),
+]
+
 MATH_THEOREMS_VI = [
     ("Định lý Pytago", "c² = a² + b²", "Bình phương cạnh huyền bằng tổng bình phương hai cạnh góc vuông."),
     ("Phương trình bậc nhất", "a·x + b = c ⇒ x = (c − b) / a", "Nghiệm duy nhất khi a ≠ 0."),
@@ -162,6 +184,14 @@ def rows_for(section: str, lang: str | None = None):
         if is_en:
             return ("Constants", ("Constant", "Symbol", "Value", "Unit"), CONSTANTS_EN)
         return ("Hằng số khoa học", ("Hằng số", "Ký hiệu", "Giá trị", "Đơn vị"), CONSTANTS_VI)
+    if section == "ChemConstants":
+        if is_en:
+            return ("Chemistry Constants", ("Constant", "Symbol", "Value", "Unit"), CHEM_CONSTANTS_EN)
+        return ("Hằng số Hóa học", ("Hằng số", "Ký hiệu", "Giá trị", "Đơn vị"), CHEM_CONSTANTS_VI)
+    if section == "MathConstants":
+        if is_en:
+            return ("Math Constants", ("Constant", "Symbol", "Value", "Unit"), MATH_CONSTANTS_EN)
+        return ("Hằng số Toán học", ("Hằng số", "Ký hiệu", "Giá trị", "Đơn vị"), MATH_CONSTANTS_VI)
     if section == "MathTheorems":
         if is_en:
             return ("Math Theorems", ("Theorem", "Formula", "Description"), MATH_THEOREMS_EN)
