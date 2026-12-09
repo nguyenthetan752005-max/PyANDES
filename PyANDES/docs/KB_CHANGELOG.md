@@ -4,6 +4,22 @@
 
 ---
 
+## 2026-12-09
+
+**Mô hình người học — Bayesian Knowledge Tracing (BKT)**
+- Thêm `tutor/bkt.py`: `BKTParams` (P(L0), P(T), P(S), P(G)), `BayesianKnowledgeTracing` (cập nhật Bayes + bước học tập) và `StudentModel` bọc BKT giữ nguyên API cũ (`reset`/`record`/`record_hint`/`snapshot`).
+- Hint được mô hình hóa như bằng chứng yếu (không áp dụng bước học tập) để tránh tụt điểm quá mạnh.
+- `tutor/base.py` chuyển sang `StudentModel` dựa trên BKT; không đổi chữ ký dịch vụ gia sư.
+- Thêm `tests/test_bkt.py` (tiên nghiệm, đơn điệu, hội tụ, hint, kiểm tra tham số, tương thích API).
+
+**Đánh giá định lượng Cơ sở Tri thức**
+- Thêm `engine/evaluation.py` (`KnowledgeBaseEvaluator`, `EvaluationReport`) chấm 5 tiêu chí của `KNOWLEDGE_BASE_SPEC.md` §4 trên toàn bộ bộ đề.
+- Thêm CLI `python -m pyandes.evaluate [--write]` sinh `docs/KB_EVALUATION.md` (bảng điểm, kết quả từng bài, độ phủ luật).
+- Thêm `tests/test_kb_evaluation.py` khóa ngưỡng 100% cho các tiêu chí trên bộ đề mẫu.
+- Kết quả: **130 test pass**; 5/5 tiêu chí đạt 100% trên 15 bài mẫu (xem `docs/KB_EVALUATION.md`).
+
+---
+
 ## 2026-12-06
 
 **Tái cấu trúc repo**

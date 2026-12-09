@@ -80,7 +80,7 @@ flowchart LR
 | `Help/API.cl`, `Help/Entry-API.cl`, `Help/Commands.cl`, `web-UI/andes/andes3.smd` | [`pyandes/core/protocol.py`](../pyandes/core/protocol.py) (`ITutorService`, `IInspectableTutor`, `IConversationalTutor`, `TutorResponse`, `HintResponse`, `DialogueResponse`) | Hợp đồng chuẩn tách nhỏ theo ISP & DIP giữa giao diện và bộ gia sư (bao gồm đối thoại Socratic). UI không bao giờ import trực tiếp `pyandes/engine/`. |
 | `Help/IEA.cl`, `Help/grade.cl`, `Help/whatswrong.cl`, `Help/State.cl`, `Help/sessions.cl` | [`pyandes/tutor/base.py`](../pyandes/tutor/base.py) (`BaseTutorService`), [`service.py`](../pyandes/tutor/service.py), [`expert_service.py`](../pyandes/tutor/expert_service.py), [`socratic.py`](../pyandes/tutor/socratic.py) (`RuleBasedSocraticAdvisor`, `AntiSpoilerGuard`) | `LocalTutorService` và `ExpertTutorService` kế thừa ngang hàng từ `BaseTutorService` (LSP); tích hợp Gia sư đối thoại Socratic giới hạn ngữ cảnh theo bài hiện tại & chống lộ đáp án tuyệt đối. |
 | `Help/NextStepHelp.cl`, `Help/HelpMessages.cl` | `BaseTutorService._deliver_hint()`, `ExpertTutorService.request_hint()` | Hệ thống gợi ý tăng dần 3 mức (định hướng nguyên lý → công thức → hướng dẫn cụ thể), có cờ `exhausted` để dừng sạch khi hết gợi ý. |
-| `Help/model.cl` | `StudentModel` trong [`pyandes/tutor/base.py`](../pyandes/tutor/base.py) | Theo dõi mức độ nắm vững kỹ năng (Skill Mastery) theo từng kỹ năng thành phần của bài tập. |
+| `Help/model.cl` | `StudentModel` trong [`pyandes/tutor/bkt.py`](../pyandes/tutor/bkt.py) | Theo dõi mức độ nắm vững kỹ năng (Skill Mastery) bằng **Bayesian Knowledge Tracing** 4 tham số (P(L0), P(T), P(S), P(G)) theo từng kỹ năng thành phần; thay bộ cập nhật kinh nghiệm thủ công trước đây. |
 
 ### 3.4. Giao diện Workbench (`web-UI/` & Desktop Workbench)
 
@@ -111,6 +111,7 @@ So với Andes gốc, PyANDES bổ sung các cải tiến thiết thực cho gi�
 5. **Trải nghiệm vẽ hiện đại & chống spam:** Đổi kích thước trực tiếp mọi đối tượng trên Canvas (có Undo/Redo), hệ trục $Oxy$ chữ `+` có chốt xoay **`↻`** tách ngoài, nhãn vectơ kéo tự do có nền mờ, giới hạn gợi ý (`exhausted`) và chống chấm trùng đầu vào (`duplicate_submission`).
 6. **General Workbench đa môn học & Cơ sở tri thức phân tầng (`SubjectProfile` + `kb/{general,physics,math,chemistry}/`):** Hỗ trợ mở rộng từ Vật lý sang Toán, Hóa… bằng hồ sơ cấu hình UI và thư mục tập luật riêng biệt, kèm tài liệu đặc tả chính thức [`KNOWLEDGE_BASE_SPEC.md`](KNOWLEDGE_BASE_SPEC.md).
 7. **Gia sư đối thoại Socratic chống lộ đáp án & sẵn sàng tích hợp AI (`tutor/socratic.py`):** Hỏi kiểm tra mức độ hiểu đề ngay khi mở bài, hỗ trợ hỏi đáp tự do giới hạn trong bài hiện tại, chặn lộ đáp án xác định (`AntiSpoilerGuard`) và xuất gói ngữ cảnh an toàn (`to_safe_ai_payload()`) để gắn LLM theo kiến trúc Neuro-Symbolic.
+8. **Mô hình người học BKT & đánh giá định lượng KB:** `tutor/bkt.py` cài đặt Bayesian Knowledge Tracing 4 tham số thay cho cập nhật thống kê; `engine/evaluation.py` hiện thực hóa 5 tiêu chí chất lượng của `KNOWLEDGE_BASE_SPEC.md` §4 và sinh báo cáo `docs/KB_EVALUATION.md` qua `python -m pyandes.evaluate`.
 
 ---
 
@@ -118,7 +119,8 @@ So với Andes gốc, PyANDES bổ sung các cải tiến thiết thực cho gi�
 
 | Thành phần Andes gốc | Trạng thái tại PyANDES | Hướng mở rộng dự kiến |
 |---|---|---|
-| Mạng Bayes đánh giá xác suất nắm kiến thức (`Help/fade.cl` / Bayesian Network) | Chưa triển khai đầy đủ (hiện dùng `StudentModel` thống kê) | Tích hợp mô hình BKT / Bayesian Network bằng Python (`pgmpy` hoặc cài đặt gọn) |
+| Mạng Bayes đánh giá xác suất nắm kiến thức (`Help/fade.cl` / Bayesian Network) | ✅ Đã triển khai **Bayesian Knowledge Tracing** ([`pyandes/tutor/bkt.py`](../pyandes/tutor/bkt.py)) thay cho bộ cập nhật thống kê | Mở rộng tùy chọn sang BKT đa kỹ năng đầy đủ (EM ước lượng tham số) hoặc mạng Bayes `pgmpy` nếu cần |
+| Đánh giá chất lượng KB theo 5 tiêu chí (`docs/KNOWLEDGE_BASE_SPEC.md` §4) | ✅ [`pyandes/engine/evaluation.py`](../pyandes/engine/evaluation.py) + CLI `python -m pyandes.evaluate` → [`docs/KB_EVALUATION.md`](KB_EVALUATION.md) | Bổ sung đo độ phủ luật trên toàn bộ kịch bản test (không chỉ bộ đề mẫu) |
 | Các miền Vật lý nâng cao (`KB/circuits.cl`, `KB/electromagnetism.cl`, `KB/optics.cl`, `KB/work-energy.cl`, `KB/momentum-impulse.cl`, `KB/waves.cl`, `KB/fluids.cl`) | Đã có đủ miền cốt lõi: cơ học, chất lưu, điện–từ, sóng, quang (`kb/physics/{mechanics,fluids,electricity,waves,optics}/`) | Đã bổ sung chiều sâu (song song/Kirchhoff, chuyển động tròn, quay, Hooke, hấp dẫn, giao thoa, gương cầu) bằng tệp `.clp` mới, không sửa UI |
 | Hệ thống đa người dùng / tích hợp LMS (`help-server/`, `lon-capa/`, `dashboard/`) | Ứng dụng desktop đơn người dùng cục bộ | Có thể bọc `ExpertTutorService` sau FastAPI/WebSocket nhờ đã tách chuẩn `ITutorService` |
 

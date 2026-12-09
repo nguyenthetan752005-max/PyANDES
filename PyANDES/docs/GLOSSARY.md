@@ -58,6 +58,8 @@ Từ điển thuật ngữ ngắn, song ngữ VI/EN, dùng chung với `KB_CATAL
 | Quality gate | Quality gate | Test chặn thiếu i18n, trùng id, lỗi nạp KB. | Tests guarding i18n coverage, id uniqueness, KB load. |
 | Bộ chọn môn | Subject selector | Menu chọn môn: đổi cả workbench (công cụ, ký hiệu, menu tra cứu, nhãn môn) và lọc Thư viện. | Subject menu: switches the whole workbench (tools, symbols, catalog, badge) and filters the library. |
 | Thư viện bài tập | Problem browser | Nguồn duy nhất để chọn bài (menu Bài toán không liệt kê từng bài); lọc theo môn đang chọn. | Single place to pick problems (the Problem menu no longer lists each one); filtered by current subject. |
+| BKT | Bayesian Knowledge Tracing | Mô hình xác suất nắm kỹ năng theo 4 tham số P(L0), P(T), P(S), P(G) trong `tutor/bkt.py`. | Per-skill mastery model with 4 parameters P(L0), P(T), P(S), P(G) in `tutor/bkt.py`. |
+| Đánh giá KB | KB evaluation | Chấm 5 tiêu chí chất lượng và sinh `docs/KB_EVALUATION.md` qua `python -m pyandes.evaluate`. | Scores 5 quality criteria and writes `docs/KB_EVALUATION.md` via `python -m pyandes.evaluate`. |
 
 ## 5. Viết tắt / Abbreviations
 

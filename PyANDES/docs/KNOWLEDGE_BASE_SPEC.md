@@ -129,6 +129,16 @@ Tập luật của PyANDES được biểu diễn bằng ngôn ngữ **CLIPS (C 
 | 4 | **Tính không dư thừa (Non-redundancy)** | Không tồn tại luật chết (*dead rule* không bao giờ kích hoạt) hoặc hai luật sinh cùng một `id`/kết luận trùng nhau; mỗi luật gọn, rõ nguyên lý. | Rà soát `trace` thực thi trên toàn bộ bộ đề chuẩn; mỗi luật phải xuất hiện trong ít nhất 1 bài test. |
 | 5 | **Tính mô-đun & Tách ngôn ngữ (Modularity & i18n-Clean)** | Thêm tệp `.clp` mới không phải sửa mã Python (OCP); 0 chuỗi ngôn ngữ tự nhiên gắn cứng trong `.clp`; không vỡ test cũ (regression). | `test_architecture.py` (tự động quét ký tự tiếng Việt trong `*.clp`, kiểm chứng OCP tự nạp file luật mới, kiểm chứng parity `vi.json`/`en.json`). |
 
+### 4.1. Công cụ đánh giá tự động
+
+[`pyandes/engine/evaluation.py`](../pyandes/engine/evaluation.py) (`KnowledgeBaseEvaluator`) hiện thực hóa cả 5 tiêu chí trên toàn bộ bộ đề mẫu và sinh báo cáo:
+
+```powershell
+python -m pyandes.evaluate --write   # -> docs/KB_EVALUATION.md
+```
+
+Báo cáo gồm bảng điểm 5 tiêu chí, kết quả từng bài, và **độ phủ luật** (luật phát vết đã kích hoạt / chưa phủ bởi bộ đề mẫu) để định hướng mở rộng KB. `tests/test_kb_evaluation.py` khóa ngưỡng: mọi tiêu chí phải đạt 100% trên bộ đề mẫu.
+
 ---
 
 ## 5. Ứng dụng Bộ luật & Kiến trúc Kết hợp Model AI (Neuro-Symbolic ITS)
