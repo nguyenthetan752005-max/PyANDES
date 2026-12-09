@@ -34,36 +34,12 @@ from ..core.schemas import (
     parse_number,
 )
 from ..storage.problem_repo import ProblemRepository
+from .bkt import BKTParams, BayesianKnowledgeTracing, StudentModel
 from .socratic import (
     DialogueContext,
     IConversationalAdvisor,
     RuleBasedSocraticAdvisor,
 )
-
-
-class StudentModel:
-    """Mô hình kỹ năng sinh viên gọn nhẹ (ánh xạ `Help/model.cl`)."""
-
-    def __init__(self) -> None:
-        self._skills: Dict[str, float] = {}
-
-    def reset(self) -> None:
-        self._skills.clear()
-
-    def record(self, skill: str, correct: bool) -> None:
-        cur = self._skills.get(skill, 0.50)
-        if correct:
-            cur = min(0.99, cur + 0.25 * (1.0 - cur))
-        else:
-            cur = max(0.05, cur * 0.78)
-        self._skills[skill] = cur
-
-    def record_hint(self, skill: str) -> None:
-        cur = self._skills.get(skill, 0.50)
-        self._skills[skill] = max(0.10, cur - 0.05)
-
-    def snapshot(self) -> Dict[str, float]:
-        return dict(self._skills)
 
 
 class BaseTutorService(ABC):
