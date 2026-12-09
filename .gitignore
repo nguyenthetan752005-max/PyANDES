@@ -7,6 +7,8 @@ source/
 
 # Không đẩy đơn đăng ký NCKH cục bộ (chứa thông tin cá nhân)
 Đơn đăng ký*.docx
+# Bản sao tài liệu để ở thư mục gốc (bản chính thức nằm trong PyANDES/docs/reference/)
+/*.docx
 
 # Dữ liệu runtime cục bộ của người dùng
 PyANDES/pyandes/data/*.db
