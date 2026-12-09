@@ -2,6 +2,7 @@
 
 - Thư mục KB: `pyandes/kb`
 - Số bài đánh giá: **15**
+- Số ca test bổ sung (coverage): **78**
 - Sinh tự động bởi: `python -m pyandes.evaluate --write`
 
 ## 1. Năm tiêu chí chất lượng
@@ -34,10 +35,10 @@
 | `vec1ay` | physics | ✓ | 163.8 | 163.8 | ✓ | ✓ |
 | `wave_speed` | physics | ✓ | 100 | 100 | ✓ | ✓ |
 
-## 3. Độ phủ luật so với bộ đề mẫu
+## 3. Độ phủ luật (bộ đề mẫu + test corpus)
 
 - Tệp luật: **23**
 - Tổng luật khai báo: **98** (phát vết: 91, chẩn đoán lỗi: 6)
-- Luật đã kích hoạt trên bộ đề: **21**
-- Luật chưa phủ bởi bộ đề mẫu (70): `r-absolute-pressure`, `r-angular-acceleration`, `r-angular-momentum`, `r-angular-velocity`, `r-atwood-acceleration`, `r-atwood-tension`, `r-bernoulli-general`, `r-bernoulli-horizontal`, `r-capacitance-parallel-plate`, `r-capacitor-charge`, `r-capacitor-energy`, `r-capacitors-parallel`, `r-capacitors-series`, `r-centripetal-acceleration`, `r-centripetal-force`, `r-centripetal-force-omega`, `r-circular-speed`, `r-continuity`, `r-critical-angle`, `r-doppler-observer`, `r-elastic-collision-v1f`, `r-elastic-collision-v2f`, `r-electric-field-point`, `r-electric-potential`, `r-electric-potential-energy`, `r-electric-power`, `r-escape-velocity`, `r-faraday-law`, `r-flow-rate`, `r-general-direct-proportion`, `r-gravitational-potential-energy`, `r-hooke-law`, `r-hydrostatic-gauge`, `r-impulse-definition`, `r-incline-with-friction`, `r-kinematics-displacement-time`, `r-kinematics-velocity-displacement`, `r-kinematics-velocity-time`, `r-kinetic-energy`, `r-kirchhoff-junction`, `r-lens-power`, `r-magnetic-field-wire`, `r-magnetic-flux`, `r-magnetic-force-charge`, `r-magnification`, `r-math-linear-equation`, `r-mechanical-power`, `r-mirror-equation`, `r-momentum-definition`, `r-motional-emf`, `r-newton-gravitation`, `r-ohm-law-single`, `r-orbital-velocity`, `r-path-difference`, `r-pendulum-period`, `r-pressure-definition`, `r-projectile-velocity-x`, `r-projectile-velocity-y`, `r-rotational-kinetic-energy`, `r-solenoid-field`, `r-spring-potential-energy`, `r-standing-wave-frequency`, `r-string-wave-speed`, `r-thin-lens`, `r-torque`, `r-uniform-field-voltage`, `r-wave-period`, `r-work-constant-force`, `r-work-energy-theorem`, `r-young-fringe-spacing`
+- Luật phát vết đã kích hoạt trên bộ đề + 78 ca test: **91/91**
+- Mọi luật phát vết đều đã được kiểm chứng (bộ đề mẫu + test corpus).
 

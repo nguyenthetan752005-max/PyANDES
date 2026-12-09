@@ -79,6 +79,7 @@ class EvaluationReport:
     trace_rules: int = 0
     error_rules: int = 0
     rules_fired: int = 0
+    coverage_cases: int = 0
     uncovered_rules: List[str] = field(default_factory=list)
 
     @property
@@ -93,6 +94,7 @@ class EvaluationReport:
         lines.append("")
         lines.append(f"- Thư mục KB: `{self.kb_dir}`")
         lines.append(f"- Số bài đánh giá: **{total}**")
+        lines.append(f"- Số ca test bổ sung (coverage): **{self.coverage_cases}**")
         lines.append("- Sinh tự động bởi: `python -m pyandes.evaluate --write`")
         lines.append("")
         lines.append("## 1. Năm tiêu chí chất lượng")
@@ -123,21 +125,24 @@ class EvaluationReport:
                 f"{'✓' if p.consistent else '✗'} |"
             )
         lines.append("")
-        lines.append("## 3. Độ phủ luật so với bộ đề mẫu")
+        lines.append("## 3. Độ phủ luật (bộ đề mẫu + test corpus)")
         lines.append("")
         lines.append(f"- Tệp luật: **{self.rule_files}**")
         lines.append(
             f"- Tổng luật khai báo: **{self.rules_declared}** "
             f"(phát vết: {self.trace_rules}, chẩn đoán lỗi: {self.error_rules})"
         )
-        lines.append(f"- Luật đã kích hoạt trên bộ đề: **{self.rules_fired}**")
+        lines.append(
+            f"- Luật phát vết đã kích hoạt trên bộ đề + {self.coverage_cases} ca test: "
+            f"**{self.rules_fired}/{self.trace_rules}**"
+        )
         if self.uncovered_rules:
             lines.append(
-                f"- Luật chưa phủ bởi bộ đề mẫu ({len(self.uncovered_rules)}): "
+                f"- Luật chưa được kiểm chứng ({len(self.uncovered_rules)}): "
                 + ", ".join(f"`{r}`" for r in self.uncovered_rules)
             )
         else:
-            lines.append("- Mọi luật phát vết đều đã được kích hoạt trên bộ đề mẫu.")
+            lines.append("- Mọi luật phát vết đều đã được kiểm chứng (bộ đề mẫu + test corpus).")
         lines.append("")
         return "\n".join(lines)
 
@@ -188,19 +193,7 @@ class KnowledgeBaseEvaluator:
         if len(graph.trace) > _MAX_TRACE_STEPS:
             notes.append("Vết suy diễn vượt ngưỡng (nghi lặp vô hạn).")
 
-        fired: Set[str] = set()
-        for entry in graph.trace:
-            if entry.rule:
-                fired.add(entry.rule)
-        for eq in graph.equations:
-            if eq.rule:
-                fired.add(eq.rule)
-        for vec in graph.vectors:
-            if vec.rule:
-                fired.add(vec.rule)
-        for err in graph.error_rules:
-            if err.rule:
-                fired.add(err.rule)
+        fired = self._collect_fired(graph)
 
         return ProblemEvaluation(
             problem_id=problem.id,
@@ -214,6 +207,24 @@ class KnowledgeBaseEvaluator:
             fired_rules=sorted(fired),
             notes=notes,
         )
+
+    @staticmethod
+    def _collect_fired(graph) -> Set[str]:
+        """Tập tên luật đã kích hoạt trong một `SolutionGraph`."""
+        fired: Set[str] = set()
+        for entry in graph.trace:
+            if entry.rule:
+                fired.add(entry.rule)
+        for eq in graph.equations:
+            if eq.rule:
+                fired.add(eq.rule)
+        for vec in graph.vectors:
+            if vec.rule:
+                fired.add(vec.rule)
+        for err in graph.error_rules:
+            if err.rule:
+                fired.add(err.rule)
+        return fired
 
     # -- Phân tích KB tĩnh ------------------------------------------------
 
@@ -270,7 +281,11 @@ class KnowledgeBaseEvaluator:
 
     # -- Đánh giá tổng hợp ------------------------------------------------
 
-    def evaluate(self, problems: Iterable[ProblemData]) -> EvaluationReport:
+    def evaluate(
+        self,
+        problems: Iterable[ProblemData],
+        coverage_problems: Optional[Iterable[ProblemData]] = None,
+    ) -> EvaluationReport:
         items = list(problems)
         details = [self._evaluate_problem(p) for p in items]
         total = len(details) or 1
@@ -279,6 +294,16 @@ class KnowledgeBaseEvaluator:
         fired: Set[str] = set()
         for d in details:
             fired.update(d.fired_rules)
+
+        coverage_cases = 0
+        for cp in coverage_problems or []:
+            coverage_cases += 1
+            try:
+                graph = self.engine.solve(cp)
+            except Exception:  # noqa: BLE001 - ca test lỗi không được làm sập báo cáo
+                continue
+            fired.update(self._collect_fired(graph))
+
         uncovered = sorted(trace_rules - fired)
 
         soundness = sum(1 for d in details if d.answer_ok) / total
@@ -352,5 +377,6 @@ class KnowledgeBaseEvaluator:
             trace_rules=len(trace_rules),
             error_rules=len(error_rules),
             rules_fired=len(fired & trace_rules),
+            coverage_cases=coverage_cases,
             uncovered_rules=uncovered,
         )

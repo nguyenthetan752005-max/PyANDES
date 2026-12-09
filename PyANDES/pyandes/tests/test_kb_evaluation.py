@@ -2,6 +2,7 @@
 """Kiểm thử công cụ đánh giá Cơ sở Tri thức (5 tiêu chí Kỹ nghệ Tri thức)."""
 from __future__ import annotations
 
+from pyandes.engine.coverage_cases import coverage_problems
 from pyandes.engine.evaluation import KnowledgeBaseEvaluator
 from pyandes.storage.problem_repo import ProblemRepository
 
@@ -9,7 +10,9 @@ from pyandes.storage.problem_repo import ProblemRepository
 def _report():
     repo = ProblemRepository()
     assert not repo.reload()
-    return KnowledgeBaseEvaluator().evaluate(repo.all_problems())
+    return KnowledgeBaseEvaluator().evaluate(
+        repo.all_problems(), coverage_problems=coverage_problems()
+    )
 
 
 def test_report_covers_five_criteria_and_all_pass():
@@ -43,5 +46,6 @@ def test_rule_coverage_is_reported():
     assert report.rule_files > 0
     assert report.rules_declared > 0
     assert report.trace_rules > 0
-    assert report.rules_fired > 0
-    assert isinstance(report.uncovered_rules, list)
+    assert report.coverage_cases > 50
+    assert report.rules_fired == report.trace_rules
+    assert report.uncovered_rules == []

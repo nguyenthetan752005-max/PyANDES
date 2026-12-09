@@ -12,6 +12,7 @@ import argparse
 import sys
 from pathlib import Path
 
+from .engine.coverage_cases import coverage_problems
 from .engine.evaluation import KnowledgeBaseEvaluator
 from .storage.problem_repo import ProblemRepository
 
@@ -45,7 +46,10 @@ def main(argv=None) -> int:
     if load_errors:
         print(f"Cảnh báo nạp bài tập: {load_errors}")
 
-    report = KnowledgeBaseEvaluator().evaluate(repo.all_problems())
+    report = KnowledgeBaseEvaluator().evaluate(
+        repo.all_problems(),
+        coverage_problems=coverage_problems(),
+    )
     text = report.to_markdown()
     print(text)
 
