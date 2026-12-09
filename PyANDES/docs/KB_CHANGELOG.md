@@ -18,6 +18,13 @@
 - Thêm `tests/test_kb_evaluation.py` khóa ngưỡng 100% cho các tiêu chí trên bộ đề mẫu.
 - Kết quả: **130 test pass**; 5/5 tiêu chí đạt 100% trên 15 bài mẫu (xem `docs/KB_EVALUATION.md`).
 
+**Độ phủ luật — dùng chung test corpus (không port đề Andes)**
+- Tách bộ ca test Vật lý/Toán mở rộng sang `engine/coverage_cases.py` (`CASES`, `PARALLEL_FACTS`, `make_problem`, `coverage_problems`) để **một nguồn dữ liệu** dùng cho cả golden test và báo cáo đánh giá.
+- `tests/test_physics_extended_rules.py` import từ module chung; bổ sung ca cho các luật còn thiếu (động học, động năng, công, Ôm, công suất điện, mặt phẳng nghiêng có ma sát, tỉ lệ thuận, phương trình bậc nhất).
+- `engine/evaluation.py`: `evaluate(..., coverage_problems=...)` gộp luật kích hoạt từ bộ đề **và** test corpus; báo cáo `docs/KB_EVALUATION.md` nay ghi độ phủ **91/91 luật phát vết**.
+- Không dùng/không port 583 file `.prb` của Andes gốc (định dạng riêng + bản quyền); bài mẫu PyANDES vẫn có thể tự soạn sau nếu cần demo.
+- Kết quả: **140 test pass**.
+
 ---
 
 ## 2026-12-06

@@ -137,7 +137,7 @@ Tập luật của PyANDES được biểu diễn bằng ngôn ngữ **CLIPS (C 
 python -m pyandes.evaluate --write   # -> docs/KB_EVALUATION.md
 ```
 
-Báo cáo gồm bảng điểm 5 tiêu chí, kết quả từng bài, và **độ phủ luật** (luật phát vết đã kích hoạt / chưa phủ bởi bộ đề mẫu) để định hướng mở rộng KB. `tests/test_kb_evaluation.py` khóa ngưỡng: mọi tiêu chí phải đạt 100% trên bộ đề mẫu.
+Báo cáo gồm bảng điểm 5 tiêu chí, kết quả từng bài, và **độ phủ luật**. Độ phủ được đo trên **bộ đề mẫu + test corpus dùng chung** (`engine/coverage_cases.py`, ~78 ca) chứ không chỉ bộ đề mẫu — nhờ đó mọi luật phát vết đều có bằng chứng kiểm chứng (hiện **91/91**). `tests/test_kb_evaluation.py` khóa ngưỡng: mọi tiêu chí phải đạt 100% và toàn bộ luật phát vết phải được phủ.
 
 ---
 

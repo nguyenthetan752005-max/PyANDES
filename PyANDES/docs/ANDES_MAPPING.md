@@ -120,7 +120,7 @@ So với Andes gốc, PyANDES bổ sung các cải tiến thiết thực cho gi�
 | Thành phần Andes gốc | Trạng thái tại PyANDES | Hướng mở rộng dự kiến |
 |---|---|---|
 | Mạng Bayes đánh giá xác suất nắm kiến thức (`Help/fade.cl` / Bayesian Network) | ✅ Đã triển khai **Bayesian Knowledge Tracing** ([`pyandes/tutor/bkt.py`](../pyandes/tutor/bkt.py)) thay cho bộ cập nhật thống kê | Mở rộng tùy chọn sang BKT đa kỹ năng đầy đủ (EM ước lượng tham số) hoặc mạng Bayes `pgmpy` nếu cần |
-| Đánh giá chất lượng KB theo 5 tiêu chí (`docs/KNOWLEDGE_BASE_SPEC.md` §4) | ✅ [`pyandes/engine/evaluation.py`](../pyandes/engine/evaluation.py) + CLI `python -m pyandes.evaluate` → [`docs/KB_EVALUATION.md`](KB_EVALUATION.md) | Bổ sung đo độ phủ luật trên toàn bộ kịch bản test (không chỉ bộ đề mẫu) |
+| Đánh giá chất lượng KB theo 5 tiêu chí (`docs/KNOWLEDGE_BASE_SPEC.md` §4) | ✅ [`pyandes/engine/evaluation.py`](../pyandes/engine/evaluation.py) + CLI `python -m pyandes.evaluate` → [`docs/KB_EVALUATION.md`](KB_EVALUATION.md) | Đã đo độ phủ luật trên **test corpus dùng chung** (`engine/coverage_cases.py`), đạt 91/91 luật phát vết |
 | Các miền Vật lý nâng cao (`KB/circuits.cl`, `KB/electromagnetism.cl`, `KB/optics.cl`, `KB/work-energy.cl`, `KB/momentum-impulse.cl`, `KB/waves.cl`, `KB/fluids.cl`) | Đã có đủ miền cốt lõi: cơ học, chất lưu, điện–từ, sóng, quang (`kb/physics/{mechanics,fluids,electricity,waves,optics}/`) | Đã bổ sung chiều sâu (song song/Kirchhoff, chuyển động tròn, quay, Hooke, hấp dẫn, giao thoa, gương cầu) bằng tệp `.clp` mới, không sửa UI |
 | Hệ thống đa người dùng / tích hợp LMS (`help-server/`, `lon-capa/`, `dashboard/`) | Ứng dụng desktop đơn người dùng cục bộ | Có thể bọc `ExpertTutorService` sau FastAPI/WebSocket nhờ đã tách chuẩn `ITutorService` |
 

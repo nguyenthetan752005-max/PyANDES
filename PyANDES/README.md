@@ -44,7 +44,7 @@ python -m pyandes.main
 python -m pytest pyandes/tests -v
 ```
 
-*(Hiện có **130 test tự động** kiểm chứng suy diễn CLIPSpy đa môn học & biến tùy biến, toàn bộ chuyên đề Vật lý (cơ học, chất lưu, điện–từ, sóng, quang) và luật lỗi KB, tương đương đại số SymPy & bảo mật biểu thức, phân tích thứ nguyên SI 5 chiều `[M, L, T, I, N]`, mô hình người học **Bayesian Knowledge Tracing (BKT)**, Gia sư Socratic & rào chắn chống lộ đáp án, chống spam gợi ý/kiểm tra trùng, lưu trữ JSON/SQLite, giao diện PyQt6 headless thích ứng theo `SubjectProfile`, cô lập giữa các môn, i18n/định danh KB, golden test cho mọi bài mẫu, **đánh giá 5 tiêu chí chất lượng KB**, và rào chắn kiến trúc SOLID + kiểm tra AST tĩnh.)*
+*(Hiện có **140 test tự động** kiểm chứng suy diễn CLIPSpy đa môn học & biến tùy biến, toàn bộ chuyên đề Vật lý (cơ học, chất lưu, điện–từ, sóng, quang) và luật lỗi KB, tương đương đại số SymPy & bảo mật biểu thức, phân tích thứ nguyên SI 5 chiều `[M, L, T, I, N]`, mô hình người học **Bayesian Knowledge Tracing (BKT)**, Gia sư Socratic & rào chắn chống lộ đáp án, chống spam gợi ý/kiểm tra trùng, lưu trữ JSON/SQLite, giao diện PyQt6 headless thích ứng theo `SubjectProfile`, cô lập giữa các môn, i18n/định danh KB, golden test cho mọi bài mẫu, **đánh giá 5 tiêu chí chất lượng KB + độ phủ luật**, và rào chắn kiến trúc SOLID + kiểm tra AST tĩnh.)*
 
 ## Đánh giá chất lượng Cơ sở Tri thức
 
@@ -53,7 +53,7 @@ python -m pyandes.evaluate           # in báo cáo 5 tiêu chí ra màn hình
 python -m pyandes.evaluate --write   # ghi docs/KB_EVALUATION.md
 ```
 
-Công cụ chấm **Tính đúng đắn · Độ phủ · Nhất quán & Dừng · Không dư thừa · Mô-đun & Tách ngôn ngữ** trên toàn bộ bộ đề mẫu, kèm báo cáo độ phủ luật trước/sau. Xem kết quả tại **[`docs/KB_EVALUATION.md`](docs/KB_EVALUATION.md)**.
+Công cụ chấm **Tính đúng đắn · Độ phủ · Nhất quán & Dừng · Không dư thừa · Mô-đun & Tách ngôn ngữ** trên toàn bộ bộ đề mẫu, kết hợp **bộ ca test dùng chung** (`engine/coverage_cases.py`, 78 ca) để đo độ phủ luật — hiện **91/91 luật phát vết đã được kiểm chứng**. Xem kết quả tại **[`docs/KB_EVALUATION.md`](docs/KB_EVALUATION.md)**.
 
 ## Cấu trúc thư mục
 
@@ -77,7 +77,7 @@ pyandes/
 │   ├── physics/                 # physics_templates.clp + mechanics/ (vectors, kinematics, dynamics, work_energy, momentum_impulse, circular_motion, gravitation, hooke, rotational, error_rules) + fluids/ + electricity/ (circuits, electrostatics, magnetism, error_rules) + waves/ + optics/
 │   ├── math/                    # geometry_algebra.clp (Pythagoras, phương trình bậc nhất)
 │   └── chemistry/               # stoichiometry.clp (số mol, nồng độ mol)
-├── engine/                      # ClipsInferenceEngine (cache mtime + fact validator), SolutionGraph (dịch động VI/EN), SymPy algebra (hardened), evaluation.py (đánh giá 5 tiêu chí KB)
+├── engine/                      # ClipsInferenceEngine (cache mtime + fact validator), SolutionGraph (dịch động VI/EN), SymPy algebra (hardened), evaluation.py (đánh giá 5 tiêu chí KB), coverage_cases.py (ca test dùng chung)
 ├── tutor/                       # BaseTutorService, LocalTutorService, ExpertTutorService, bkt.py (Bayesian Knowledge Tracing), socratic.py (RuleBasedSocraticAdvisor + AntiSpoilerGuard)
 ├── storage/                     # Kho bài tập JSON, lịch sử SQLite, lưu cấu hình settings.json
 ├── ui/
@@ -90,7 +90,7 @@ pyandes/
 │   ├── i18n/                    # Từ điển đa ngôn ngữ vi.json / en.json (100% khớp khóa)
 │   ├── scenarios.json           # Registry scenario → fact mặc định (scope theo môn)
 │   └── problems/                # 15 bài tập mẫu JSON đa môn
-└── tests/                       # 130 kiểm thử tự động (expert engine, units, tutor/storage, UI workbench, SOLID + AST, socratic & hardening, KB expansion, KB quality, physics extended, problems golden, subject isolation, BKT, KB evaluation)
+└── tests/                       # 140 kiểm thử tự động (expert engine, units, tutor/storage, UI workbench, SOLID + AST, socratic & hardening, KB expansion, KB quality, physics extended, problems golden, subject isolation, BKT, KB evaluation)
 ```
 
 ## Ánh xạ kiến trúc Andes gốc → PyANDES
@@ -261,7 +261,7 @@ D:\ANDES\ANDES_Origin\references\installer\Andes1311.exe   (26.5 MB)
 | Build solver C++ | ✅ `solver-program` + `libSolver.so` |
 | Help server + JSON-RPC | ✅ (Hunchentoot, port 8080) |
 | `open-problem` (mở đề + chạy solver) | ⚠️ Nạp `.prb`, chạy solver, dựng đồ thị → **lỗi `TYPE-ERROR: NIL not CONS`** |
-| PyANDES (PyQt6 + CLIPSpy + SymPy) | ✅ Chạy ngay (`python -m pyandes.main`), 130/130 test pass |
+| PyANDES (PyQt6 + CLIPSpy + SymPy) | ✅ Chạy ngay (`python -m pyandes.main`), 140/140 test pass |
 | Andes desktop 2011 | ⚠️ **Chưa kiểm chứng** (mới xác nhận installer tự chứa) |
 
 ## Còn thiếu / cần xử lý
