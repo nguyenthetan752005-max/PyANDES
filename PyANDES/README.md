@@ -56,9 +56,12 @@ python -m pytest pyandes/tests -v
 ```powershell
 python -m pyandes.evaluate           # in báo cáo 5 tiêu chí ra màn hình
 python -m pyandes.evaluate --write   # ghi docs/KB_EVALUATION.md
+python -m pyandes.evaluate --held-out  # đo bộ held-out (tổng quát hoá)
 ```
 
 Công cụ chấm **Tính đúng đắn · Độ phủ · Nhất quán & Dừng · Không dư thừa · Mô-đun & Tách ngôn ngữ** trên toàn bộ bộ đề mẫu, kết hợp **bộ ca test dùng chung** (`engine/coverage_cases.py`, 84 ca) để đo độ phủ luật — hiện **100/100 luật phát vết đã được kiểm chứng**. Xem kết quả tại **[`docs/KB_EVALUATION.md`](docs/KB_EVALUATION.md)**.
+
+**Kỳ thi held-out (M1):** 20 đề mới viết **trước** khi sửa luật và **commit trước** khi đo (không sửa luật để đối phó) — hiện **20/20 = 100%** (ngưỡng 90%). Xem **[`docs/KB_HELDOUT.md`](docs/KB_HELDOUT.md)**.
 
 ## Cấu trúc thư mục
 

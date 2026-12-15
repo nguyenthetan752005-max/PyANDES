@@ -221,6 +221,7 @@ python -m pyandes.main                 # mở app GUI (PyQt6 Fusion)
 python -m pytest pyandes/tests -q      # 180 test
 python -m pyandes.evaluate             # in báo cáo 5 tiêu chí KB
 python -m pyandes.evaluate --write     # ghi docs/KB_EVALUATION.md
+python -m pyandes.evaluate --held-out  # đo bộ held-out (tổng quát hoá)
 ```
 
 - Python **3.12.0**. Deps: `PyQt6>=6.5.0`, `clipspy>=1.0.0`, `sympy>=1.12.0`, `pytest>=7.0.0`.
@@ -474,7 +475,8 @@ Ví dụ khung `defrule` (rút gọn):
 - **15 bài mẫu** (`data/problems/*.json`), **84 ca coverage** (`engine/coverage_cases.py`).
 - **23 file luật**, **111 luật khai báo** (100 phát vết + 10 chẩn đoán lỗi), **độ phủ 100/100** trên bộ đề + coverage.
 - **5/5 tiêu chí chất lượng KB đạt 100%** (`python -m pyandes.evaluate`).
-- Git: nhánh `main`; đang có nhiều thay đổi **chưa commit** (docs, `core/`, `engine/`, `ui/`, một số `.clp`). Không tự ý commit.
+- **Held-out (M1): 20/20 = 100%** (ngưỡng 90%) — `python -m pyandes.evaluate --held-out`; báo cáo `docs/KB_HELDOUT.md`.
+- Git: nhánh `main`; các thay đổi M0/M1 đã commit sạch (không tự ý commit thêm).
 - ⚠️ **Số liệu trong tài liệu cũ có thể lệch** (vd README/`KNOWLEDGE_BASE_SPEC` từng ghi 91/91, 140, 177 test;
   `KB_CATALOG` ghi 106 luật). **Nguồn chuẩn = chạy `python -m pyandes.evaluate` + `pytest`**, không tin số trong doc cũ.
 
@@ -494,6 +496,7 @@ Ví dụ khung `defrule` (rút gọn):
 | `docs/RULE_AUTHORING_GUIDE.md` | Quy trình 5 bước thêm kiến thức, quy ước, checklist, registry scenario, quality gates |
 | `docs/KB_CATALOG.md` | Danh mục từng file luật (rule id → Andes source) |
 | `docs/KB_EVALUATION.md` | Báo cáo 5 tiêu chí + độ phủ (tự sinh) |
+| `docs/KB_HELDOUT.md` | Báo cáo kỳ thi held-out 20 bài (tự sinh bởi `--held-out --write`) |
 | `docs/KB_CHANGELOG.md` | Nhật ký thay đổi KB theo ngày |
 | `docs/GLOSSARY.md` | Thuật ngữ VI/EN + fact CLIPS chuẩn |
 | `docs/reference/Andes-KnowledgeBase-Dictionary.docx` | **Tài liệu Andes gốc**: cẩm nang ngôn ngữ viết luật `.cl`, giải phẫu 1 quy tắc, từ điển 948 `defoperator` / 149 `def-qexp` / 224 `def-psmclass` / 119 `def-error-class` / 105 nhãn `:keyword` |
