@@ -172,7 +172,7 @@ def _build_local_dict(extra_names: Iterable[str] = ()) -> Dict[str, sp.Basic]:
     names = set(_PROTECTED_MULTI_VARS) | set(extra_names)
     for name in names:
         clean = preprocess_expression(name)
-        if clean and re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", clean):
+        if clean and re.match(r"^[A-Za-z_][A-Za-z0-9_]*$", clean) and clean not in local:
             local[clean] = sp.Symbol(clean)
     return local
 
@@ -210,13 +210,33 @@ def parse_equation(
     lhs_str, rhs_str = (part.strip() for part in cleaned.split("=", 1))
     if not lhs_str or not rhs_str:
         return None
-    local = _build_local_dict(known_vars)
+    # Coi MỌI định danh trong phương trình là ký hiệu nguyên tử (kể cả biến ẩn có
+    # chữ số cuối như a1, P1, P2). Nếu không, implicit-multiplication của SymPy sẽ
+    # tách "P2" thành 2*P và "a1" thành a*1, làm hỏng hệ phương trình đa vật.
+    identifiers = set(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", cleaned))
+    local = _build_local_dict(set(known_vars) | identifiers)
     try:
         lhs = parse_expr(lhs_str, local_dict=local, transformations=_TRANSFORMS)
         rhs = parse_expr(rhs_str, local_dict=local, transformations=_TRANSFORMS)
         if not isinstance(lhs, sp.Expr) or not isinstance(rhs, sp.Expr):
             return None
         return lhs, rhs
+    except (Exception, RecursionError, MemoryError):
+        return None
+
+
+def parse_expression(raw: str, known_vars: Iterable[str] = ()) -> Optional[sp.Expr]:
+    """Parse một biểu thức (không có '=') thành SymPy; mọi định danh là ký hiệu nguyên tử."""
+    if not _is_safe_expression(raw or ""):
+        return None
+    cleaned = preprocess_expression(raw)
+    if not _is_safe_expression(cleaned):
+        return None
+    identifiers = set(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", cleaned))
+    local = _build_local_dict(set(known_vars) | identifiers)
+    try:
+        expr = parse_expr(cleaned, local_dict=local, transformations=_TRANSFORMS)
+        return expr if isinstance(expr, sp.Expr) else None
     except (Exception, RecursionError, MemoryError):
         return None
 

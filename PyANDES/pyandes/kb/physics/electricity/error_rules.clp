@@ -4,7 +4,8 @@
 ;;;           series formula with the parallel formula).
 ;;; Source  : mapped from Andes `KB/errors.cl` (`def-error-class`).
 ;;; Rules   : r-err-series-resistor-parallel-formula,
-;;;           r-err-magnetic-force-uses-cos.
+;;;           r-err-magnetic-force-uses-cos,
+;;;           r-err-junction-subtract.
 ;;; Order   : after circuit rules; emits `error-diagnosis` facts.
 ;;; Notes   : English symbols only; messages via `data/i18n/*.json`.
 ;;; ============================================================================
@@ -37,6 +38,22 @@
       (id "err_magnetic_cos")
       (step-key "equation")
       (kind "eq_contains")
-      (needle "b*i*l*cos")
+      (needle "B*I*L*cos(theta)")
       (msg-key "kb.err.magnetic_cos")
       (rule "r-err-magnetic-force-uses-cos"))))
+
+(defrule r-err-junction-subtract
+   "Common misconception: subtracting instead of adding branch currents at a junction"
+   (problem-scenario (kind junction))
+   (given (symbol "I1"))
+   (given (symbol "I2"))
+   (goal (symbol "I"))
+   (not (error-diagnosis (id "err_junction_subtract")))
+   =>
+   (assert (error-diagnosis
+      (id "err_junction_subtract")
+      (step-key "equation")
+      (kind "eq_contains")
+      (needle "I1-I2")
+      (msg-key "kb.err.junction_subtract")
+      (rule "r-err-junction-subtract"))))

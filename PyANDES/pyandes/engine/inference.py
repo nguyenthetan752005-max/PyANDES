@@ -14,6 +14,7 @@ Quy trình (ánh xạ trực tiếp SGG của Andes gốc, mở rộng đa môn)
 from __future__ import annotations
 
 import json
+import re
 from pathlib import Path
 from typing import Dict, List, Tuple
 
@@ -70,6 +71,17 @@ def _parse_kv_params(items) -> Dict[str, str]:
             k, v = s.split("=", 1)
             params[k.strip()] = v.strip()
     return params
+
+
+def _symbol_map_pairs(problem: ProblemData) -> List[Tuple[str, str]]:
+    """Cặp (canonical, display) hợp lệ từ `problem.symbol_map` (bỏ rỗng/trùng)."""
+    pairs: List[Tuple[str, str]] = []
+    for canonical, display in (problem.symbol_map or {}).items():
+        c = str(canonical).strip()
+        d = str(display).strip()
+        if c and d and c != d:
+            pairs.append((c, d))
+    return pairs
 
 
 def _order_clp_files(directory: Path) -> List[Path]:
@@ -170,13 +182,21 @@ class ClipsInferenceEngine:
         if graph.equations:
             givens_map = {g.name: g.value for g in problem.givens}
             units_map = {g.name: g.unit for g in problem.givens}
+            target = problem.target
+            for canonical, display in _symbol_map_pairs(problem):
+                if display in givens_map:
+                    givens_map.setdefault(canonical, givens_map[display])
+                    units_map.setdefault(canonical, units_map.get(display, ""))
+                if target.strip() == display:
+                    target = canonical
             eq_exprs = graph.equation_expressions()
             sym_sols = solve_symbolic_system(eq_exprs, givens_map.keys())
             graph.symbolic_solutions = {k.name: str(v) for k, v in sym_sols.items()}
             graph.derived_answer = solve_numeric_target(
-                eq_exprs, givens_map, problem.target, angle_units=units_map
+                eq_exprs, givens_map, target, angle_units=units_map
             )
 
+        self._displayize_graph(graph, problem)
         return graph
 
     @staticmethod
@@ -275,15 +295,66 @@ class ClipsInferenceEngine:
                     continue
                 _add(fact.replace("{fric}", fric).replace("{direction}", direction))
 
+        alias_to_canonical = {d: c for c, d in _symbol_map_pairs(problem)}
         for g in problem.givens:
             unit = (g.unit or "").replace('"', "")
             sym = (g.name or "").replace('"', "")
             _add(f'(given (symbol "{sym}") (value {float(g.value)}) (unit "{unit}"))')
+            canonical = alias_to_canonical.get(sym)
+            if canonical and canonical != sym:
+                _add(
+                    f'(given (symbol "{canonical}") (value {float(g.value)}) (unit "{unit}"))'
+                )
 
         t_unit = (problem.unit or "").replace('"', "")
         t_sym = (problem.target or "").replace('"', "")
         _add(f'(goal (symbol "{t_sym}") (unit "{t_unit}"))')
+        canonical_t = alias_to_canonical.get(t_sym)
+        if canonical_t and canonical_t != t_sym:
+            _add(f'(goal (symbol "{canonical_t}") (unit "{t_unit}"))')
         return facts_out, warnings
+
+    @staticmethod
+    def _displayize_graph(graph: SolutionGraph, problem: ProblemData) -> None:
+        """Đổi ký hiệu canonical trong SolutionGraph về ký hiệu hiển thị của đề.
+
+        Chỉ tác động khi bài có `symbol_map`; bài không khai báo giữ nguyên 100%.
+        """
+        pairs = _symbol_map_pairs(problem)
+        if not pairs:
+            return
+        ordered = sorted(pairs, key=lambda p: len(p[0]), reverse=True)
+
+        def fix(text) -> str:
+            s = str(text)
+            for canonical, display in ordered:
+                s = re.sub(
+                    r"(?<![A-Za-z0-9_])" + re.escape(canonical) + r"(?![A-Za-z0-9_])",
+                    display,
+                    s,
+                )
+            return s
+
+        for eq in graph.equations:
+            eq.expr = fix(eq.expr)
+            eq.deps = [fix(d) for d in eq.deps]
+            if eq.hint_params:
+                eq.hint_params = {k: fix(v) for k, v in eq.hint_params.items()}
+        for vec in graph.vectors:
+            vec.spec.label = fix(vec.spec.label)
+            if vec.hint_params:
+                vec.hint_params = {k: fix(v) for k, v in vec.hint_params.items()}
+        for step in graph.trace:
+            if step.detail_params:
+                step.detail_params = {k: fix(v) for k, v in step.detail_params.items()}
+        for err in graph.error_rules:
+            err.needle = fix(err.needle)
+            if err.msg_params:
+                err.msg_params = {k: fix(v) for k, v in err.msg_params.items()}
+        if graph.symbolic_solutions:
+            graph.symbolic_solutions = {
+                fix(k): fix(v) for k, v in graph.symbolic_solutions.items()
+            }
 
     @staticmethod
     def _extract_graph(

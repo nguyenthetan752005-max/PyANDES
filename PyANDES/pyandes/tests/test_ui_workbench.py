@@ -125,7 +125,8 @@ def test_switch_problem_updates_variables_and_header(qapp, tmp_path: Path):
     )
 
     win._load_problem("vec1ay")
-    assert win.code_badge.text() == "vec1ay"
+    assert win.code_badge.text() == win._problem.get_title("vi")
+    assert "vec1ay" in win.code_badge.toolTip()
     assert win.var_panel.table.rowCount() == 3
     win.close()
 

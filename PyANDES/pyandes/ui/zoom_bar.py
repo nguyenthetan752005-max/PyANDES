@@ -62,7 +62,7 @@ class ZoomControlBar(QFrame):
         self.btn_fit.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.btn_fit.setCursor(Qt.CursorShape.PointingHandCursor)
 
-        self.btn_reset = QPushButton("100%", self)
+        self.btn_reset = QPushButton("", self)
         self.btn_reset.setObjectName("ZoomActionBtn")
         self.btn_reset.setFocusPolicy(Qt.FocusPolicy.NoFocus)
         self.btn_reset.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -91,6 +91,8 @@ class ZoomControlBar(QFrame):
         self.edit.setToolTip(tr("zoom.edit_tip"))
         self.btn_fit.setText(tr("zoom.fit"))
         self.btn_fit.setToolTip(tr("zoom.fit_tip"))
+        # Nhãn "1:1" thay vì "100%" để không trùng với ô nhập % ngay bên trái.
+        self.btn_reset.setText(tr("zoom.reset_label"))
         self.btn_reset.setToolTip(tr("zoom.reset_tip"))
         self.adjustSize()
 

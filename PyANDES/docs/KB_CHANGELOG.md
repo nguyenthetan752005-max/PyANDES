@@ -4,6 +4,39 @@
 
 ---
 
+## 2026-12-13
+
+**Củng cố KB — chống bắn nhầm, ký hiệu tùy biến, đa vật, N điện trở, matcher lỗi**
+
+**Scenario guard (H1)**
+- Thêm `(problem-scenario (kind …))` cho luật "công thức chuyên biệt": Atwood (`atwood`), va chạm đàn hồi/không đàn hồi (`elastic-collision`/`inelastic-collision`), rơi tự do (`mechanical-energy-drop`), nút Kirchhoff (`junction`). Định luật **phổ quát** (Newton, p=mv, W=F·s, U=IR, kinematics…) **không** guard.
+- `engine/coverage_cases.py`: thêm `CASE_SCENARIOS` gán scenario cho ca tương ứng. `tests/test_kb_guards.py` chứng minh bài `m1,m2,g → a` (không phải Atwood) **không** sinh `atwood_a`.
+
+**Ánh xạ ký hiệu (H2)**
+- `core/schemas.py`: `ProblemData.symbol_map` (canonical → ký hiệu hiển thị). `engine/inference.py` assert thêm `given/goal` canonical và `_displayize_graph` đổi lại ký hiệu của đề trong SolutionGraph. Map rỗng = hành vi cũ. `tests/test_kb_symbol_map.py`.
+
+**Đa vật (H3)**
+- `physics_templates.clp`: `multi-body`, `force-on-body`, `solved-body`; `body` thêm `weight-var`/`normal-var`/`friction-var`.
+- `mechanics/dynamics.clp`: luật `*-multi` (trọng lực; Newton không/có ma sát; nghiêng) sinh **id theo vật**; luật đơn vật tắt bằng `(not (multi-body))`.
+- `engine/algebra.py`: định danh có chữ số cuối (`a1`, `P1`) coi là **ký hiệu nguyên tử** (trước bị hiểu `P2 → 2*P`).
+- `tests/test_multi_body.py`, `tests/test_multi_body_ext.py`.
+
+**Mạng N điện trở (A)**
+- `physics_templates.clp` + `electricity/circuits.clp`: fact `resistor-network` (kind/name/sum) + `r-series-network-equivalent`, `r-parallel-network-equivalent`, `r-network-current`. Opt-in, **không** đụng mạch 2 điện trở.
+- Lưu ý CLIPSpy: không khớp `$?multifield`, thiếu `str-explode` → tác giả cung cấp chuỗi tổng. `tests/test_kb_network.py`.
+
+**Chẩn đoán lỗi (H4 + C)**
+- Thêm luật lỗi: `err_incline_friction_sign`, `err_junction_subtract`, `err_mass_as_weight`, `err_normal_incline_equals_weight`.
+- `engine/error_matching.py::pattern_matches` khớp `needle` bằng **biểu thức con SymPy** (lhs/rhs/lhs−rhs) + fallback chuỗi; thay matcher substring ở `tutor/base.py` và `tutor/expert_service.py`. Needle lượng giác cập nhật thành `B*I*L*cos(theta)`.
+- `tests/test_kb_error_taxonomy.py`.
+
+**Đánh giá & tài liệu**
+- `docs/KB_EVALUATION.md` §4 nêu rõ **coverage ≠ generalization**; tái sinh báo cáo.
+- Cập nhật `KB_CATALOG.md`, `KNOWLEDGE_BASE_SPEC.md`, `RULE_AUTHORING_GUIDE.md`, `GLOSSARY.md`, `ANDES_MAPPING.md`, `README.md`.
+- Kết quả: **111 luật (100 phát vết + 10 lỗi)**, độ phủ **100/100** trên 84 ca; **177 test pass**.
+
+---
+
 ## 2026-12-09
 
 **Mô hình người học — Bayesian Knowledge Tracing (BKT)**

@@ -51,6 +51,7 @@
 
 (defrule r-inelastic-collision
    "Perfectly inelastic collision: m1*v1 + m2*v2 = (m1 + m2)*vf"
+   (problem-scenario (kind inelastic-collision))
    (given (symbol "m1"))
    (given (symbol "v1"))
    (given (symbol "m2"))
@@ -73,6 +74,7 @@
 
 (defrule r-elastic-collision-v1f
    "Elastic 1-D collision: final velocity of body 1"
+   (problem-scenario (kind elastic-collision))
    (given (symbol "m1"))
    (given (symbol "v1"))
    (given (symbol "m2"))
@@ -95,6 +97,7 @@
 
 (defrule r-elastic-collision-v2f
    "Elastic 1-D collision: final velocity of body 2"
+   (problem-scenario (kind elastic-collision))
    (given (symbol "m1"))
    (given (symbol "v1"))
    (given (symbol "m2"))

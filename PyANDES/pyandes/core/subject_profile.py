@@ -55,6 +55,8 @@ _PROFILES: Dict[str, SubjectProfile] = {
             ("√", "sqrt("),
             ("π", "pi"),
             ("(", "("),
+            (")", ")"),
+            ("/", " / "),
         ),
         catalog_sections=(
             ("MathTheorems", "menu.math.theorems"),

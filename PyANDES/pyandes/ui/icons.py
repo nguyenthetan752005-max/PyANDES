@@ -7,12 +7,18 @@ import math
 from PyQt6.QtCore import QPointF, QRectF, Qt
 from PyQt6.QtGui import QColor, QFont, QIcon, QPainter, QPen, QPixmap, QPolygonF
 
+# Vẽ icon ở bội số này rồi để QIcon tự thu nhỏ về icon-size thực.
+# Không gắn devicePixelRatio: gắn dpr + QIcon bị scale sai ở DPI lẻ (vd 1.25)
+# khiến icon phình chạm mép và bị cắt cạnh (nhất là chữ nhật/elip).
+_SUPERSAMPLE = 3
+
 
 def _canvas_pixmap(size: int = 24) -> tuple[QPixmap, QPainter]:
-    pm = QPixmap(size, size)
+    pm = QPixmap(size * _SUPERSAMPLE, size * _SUPERSAMPLE)
     pm.fill(Qt.GlobalColor.transparent)
     p = QPainter(pm)
     p.setRenderHint(QPainter.RenderHint.Antialiasing)
+    p.scale(_SUPERSAMPLE, _SUPERSAMPLE)
     return pm, p
 
 
@@ -31,9 +37,10 @@ def make_tool_icon(name: str) -> QIcon:
     elif name == "ellipse":
         p.drawEllipse(QRectF(4, 6, 16, 12))
     elif name == "text":
-        f = QFont("Times New Roman", 15, QFont.Weight.Bold)
-        p.setFont(f)
-        p.drawText(QRectF(0, 0, 24, 24), Qt.AlignmentFlag.AlignCenter, "T")
+        # Chữ "T" vẽ bằng nét (không phụ thuộc font) — đồng bộ phong cách hình học.
+        p.setPen(QPen(ink, 2.0, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+        p.drawLine(QPointF(6, 6), QPointF(18, 6))
+        p.drawLine(QPointF(12, 6), QPointF(12, 19))
     elif name == "equation":
         p.setPen(QPen(accent, 2.2))
         p.drawLine(QPointF(5, 9), QPointF(19, 9))
@@ -128,6 +135,15 @@ def make_tool_icon(name: str) -> QIcon:
         for c in (6, 12, 18):
             p.drawLine(QPointF(c, 4.5), QPointF(c, 19.5))
             p.drawLine(QPointF(4.5, c), QPointF(19.5, c))
+    elif name == "hint":
+        # Bóng đèn gợi ý (Hint) — parity với biểu tượng bóng đèn của ANDES gốc
+        p.setPen(QPen(QColor("#B4690E"), 1.8, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+        p.setBrush(QColor("#FDE68A"))
+        p.drawEllipse(QPointF(12, 9.5), 6.0, 6.0)
+        p.setPen(QPen(QColor("#B4690E"), 1.6, Qt.PenStyle.SolidLine, Qt.PenCapStyle.RoundCap))
+        p.setBrush(QColor("#E5E7EB"))
+        p.drawRect(QRectF(9.0, 15.2, 6.0, 3.2))
+        p.drawLine(QPointF(10.2, 19.6), QPointF(13.8, 19.6))
 
     p.end()
     return QIcon(pm)

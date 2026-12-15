@@ -9,7 +9,12 @@ from __future__ import annotations
 
 import pytest
 
-from pyandes.engine.coverage_cases import CASES, PARALLEL_FACTS, make_problem
+from pyandes.engine.coverage_cases import (
+    CASE_SCENARIOS,
+    CASES,
+    PARALLEL_FACTS,
+    make_problem,
+)
 from pyandes.engine.inference import ClipsInferenceEngine
 
 
@@ -19,7 +24,11 @@ def _solve(problem):
 
 @pytest.mark.parametrize("pid,givens,target,expected", CASES, ids=[c[0] for c in CASES])
 def test_extended_physics_rule(pid, givens, target, expected):
-    graph = _solve(make_problem(pid, givens, target, expected))
+    graph = _solve(
+        make_problem(
+            pid, givens, target, expected, scenario=CASE_SCENARIOS.get(pid, "generic")
+        )
+    )
     assert graph.derived_answer is not None, f"{pid}: không suy diễn được đáp số"
     tol = max(1e-6, abs(expected) * 1e-3)
     assert abs(graph.derived_answer - expected) <= tol, (

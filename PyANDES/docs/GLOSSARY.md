@@ -27,6 +27,11 @@ Từ điển thuật ngữ ngắn, song ngữ VI/EN, dùng chung với `KB_CATAL
 | `vector-goal` | Vector requirement | Yêu cầu vẽ/vectơ (FBD). | Required vector (FBD). |
 | `trace-step` | Trace step | Vết suy diễn để giải thích. | Explanatory inference trace. |
 | `error-diagnosis` | Error diagnosis | Lỗi/misconception do luật lỗi phát hiện. | Misconception detected by error rules. |
+| `multi-body` | Multi-body flag | Bật chế độ nhiều vật (tắt luật đơn vật cũ qua `(not (multi-body))`). | Enables multi-body mode (disables legacy single-body rules). |
+| `force-on-body` | Force on body | Gắn một lực tác dụng với một vật trong bài đa vật. | Links an applied force to a body in a multi-body problem. |
+| `solved-body` | Solved-body marker | Đánh dấu đã sinh phương trình cho `(rule, body)` — chống lặp per-body. | Marks `(rule, body)` as done — per-body anti-repeat. |
+| `resistor-network` | Resistor network | Mạch N điện trở: `kind`/`name`/`sum` (chuỗi tổng do tác giả cấp). | N-resistor network: `kind`/`name`/`sum` (author-provided sum string). |
+| `solved-network` | Solved-network marker | Đánh dấu đã sinh R_eq/dòng cho mạng. | Marks a network's equivalent/current as done. |
 
 ## 3. Thuật ngữ Andes ↔ PyANDES
 
@@ -60,7 +65,17 @@ Từ điển thuật ngữ ngắn, song ngữ VI/EN, dùng chung với `KB_CATAL
 | Thư viện bài tập | Problem browser | Nguồn duy nhất để chọn bài (menu Bài toán không liệt kê từng bài); lọc theo môn đang chọn. | Single place to pick problems (the Problem menu no longer lists each one); filtered by current subject. |
 | BKT | Bayesian Knowledge Tracing | Mô hình xác suất nắm kỹ năng theo 4 tham số P(L0), P(T), P(S), P(G) trong `tutor/bkt.py`. | Per-skill mastery model with 4 parameters P(L0), P(T), P(S), P(G) in `tutor/bkt.py`. |
 | Đánh giá KB | KB evaluation | Chấm 5 tiêu chí chất lượng và sinh `docs/KB_EVALUATION.md` qua `python -m pyandes.evaluate`. | Scores 5 quality criteria and writes `docs/KB_EVALUATION.md` via `python -m pyandes.evaluate`. |
+| Bảng Vectơ | Vector inventory | Bảng chỉ đọc trong tab `Biến số` liệt kê vectơ đã vẽ kèm Hướng/X-Comp/Y-Comp. | Read-only table in the `Variables` tab listing drawn vectors with Dir/X-Comp/Y-Comp. |
+| Kiểm tra từng công thức | Per-equation check | Nút trạng thái `?`/`✓`/`✗` trên mỗi dòng phương trình chấm riêng một công thức qua `evaluate_entry`; kèm nút xoá dòng `✕`. | `?`/`✓`/`✗` status button on each equation row grades a single equation via `evaluate_entry`; plus a `✕` delete-line button. |
+| Thanh ký hiệu thích ứng | Adaptive symbol palette | Thanh ký hiệu ở tab Phương trình ưu tiên biến của đề (givens/target) rồi mới tới ký hiệu theo môn. | Symbol bar in the Equations tab prioritizes the problem's own variables (givens/target) before subject symbols. |
+| Preset vectơ | Vector preset | Chọn nhanh loại đại lượng (Lực/Vận tốc/Gia tốc/Độ dời/Động lượng) trước khi vẽ. | Quick pick of a vector kind (Force/Velocity/Acceleration/Displacement/Momentum) before drawing. |
+| Bản vẽ theo bài | Per-problem workspace | Lưu/khôi phục Canvas theo từng bài trong `data/workspaces/<id>.json`; *Làm lại bài này* xoá bản đã lưu. | Per-problem Canvas save/restore in `data/workspaces/<id>.json`; *Reset problem* clears the saved drawing. |
 | Ca coverage | Coverage case | Bài synthetic tối giản trong `engine/coverage_cases.py` dùng chung cho golden test và đo độ phủ luật. | Minimal synthetic problem in `engine/coverage_cases.py`, shared by golden tests and rule-coverage reporting. |
+| Phạm vi hoá theo ngữ cảnh | Scenario guard | Luật "công thức chuyên biệt" phải khớp `(problem-scenario (kind …))` để không bắn nhầm. | Context-specific rules must match `(problem-scenario (kind …))` to avoid mis-firing. |
+| Ánh xạ ký hiệu | Symbol map | `symbol_map` canonical→hiển thị: luật khớp ký hiệu chuẩn, UI hiển thị ký hiệu của đề. | `symbol_map` canonical→display: rules match canonical symbols, UI shows problem symbols. |
+| Đa vật | Multi-body | Nhiều vật trong một bài; id phương trình theo từng vật (`weight_b1`…). | Multiple bodies per problem; per-body equation ids (`weight_b1`…). |
+| Mạng N điện trở | N-resistor network | Mạch nối tiếp/song song N phần tử qua fact `resistor-network`. | N-element series/parallel circuit via the `resistor-network` fact. |
+| Matcher lỗi cấu trúc | Structural error matcher | Khớp `needle` bằng biểu thức con SymPy (lhs/rhs/lhs−rhs) + fallback chuỗi. | Matches `needle` via SymPy subexpression (lhs/rhs/lhs−rhs) + substring fallback. |
 
 ## 5. Viết tắt / Abbreviations
 

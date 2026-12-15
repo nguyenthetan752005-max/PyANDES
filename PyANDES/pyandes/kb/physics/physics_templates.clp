@@ -11,7 +11,37 @@
 (deftemplate body
    (slot name (type STRING) (default "block"))
    (slot mass-var (type STRING) (default "m"))
-   (slot accel-var (type STRING) (default "a")))
+   (slot accel-var (type STRING) (default "a"))
+   (slot weight-var (type STRING) (default "P"))
+   (slot normal-var (type STRING) (default "N"))
+   (slot friction-var (type STRING) (default "f_ms")))
+
+;;; Multi-body modelling (optional; asserted only by multi-object problems).
+;;; Presence of `(multi-body)` disables the legacy single-body dynamics rules,
+;;; which are replaced by per-body rule variants producing unique equation ids.
+(deftemplate multi-body
+   (slot note (type STRING) (default "")))
+
+(deftemplate force-on-body
+   (slot force (type STRING))
+   (slot body (type STRING)))
+
+(deftemplate solved-body
+   (slot rule (type STRING))
+   (slot body (type STRING)))
+
+;;; N-element resistor network (optional). The author supplies the symbolic sum
+;;; explicitly (CLIPSpy lacks `$?multifield` matching / `str-explode`), e.g.
+;;;   (resistor-network (kind series) (name "net1") (sum "R1 + R2 + R3"))
+;;;   (resistor-network (kind parallel) (name "net1") (sum "1/R1 + 1/R2 + 1/R3"))
+(deftemplate resistor-network
+   (slot kind (type SYMBOL))
+   (slot name (type STRING))
+   (slot sum (type STRING)))
+
+(deftemplate solved-network
+   (slot kind (type SYMBOL))
+   (slot name (type STRING)))
 
 (deftemplate surface
    (slot kind (type SYMBOL)) ; horizontal | inclined

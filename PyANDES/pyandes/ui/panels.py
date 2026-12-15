@@ -7,6 +7,7 @@
 from __future__ import annotations
 
 import html
+from dataclasses import dataclass
 from typing import Dict, List
 
 from PyQt6.QtCore import Qt, pyqtSignal
@@ -25,14 +26,16 @@ from PyQt6.QtWidgets import (
     QTableWidget,
     QTableWidgetItem,
     QTextBrowser,
+    QToolButton,
     QVBoxLayout,
     QWidget,
 )
 
 from ..core.i18n import tr
 from ..core.protocol import EntryUpdate, FeedbackMessage
-from ..core.schemas import EntryStatus, EquationEntry, GivenData, VariableEntry
+from ..core.schemas import EntryStatus, EquationEntry, GivenData, QuantityKind, VariableEntry
 from . import theme
+from .icons import make_tool_icon
 from .options import AppOptions
 
 
@@ -112,6 +115,31 @@ class VariablePanel(QFrame):
         self.del_btn.setEnabled(False)
         root.addWidget(self.table, 1)
 
+        # Bảng Vectơ đã vẽ trên Canvas (Hướng / X-Comp / Y-Comp) — parity Andes gốc.
+        # TÁCH RIÊNG khỏi bảng biến vô hướng để không đổi số dòng/nội dung bảng biến.
+        self._vec_title = QLabel()
+        self._vec_title.setObjectName("Muted")
+        self._vec_title.setContentsMargins(8, 6, 8, 2)
+        root.addWidget(self._vec_title)
+
+        self.vector_table = QTableWidget(0, 5)
+        self.vector_table.verticalHeader().setVisible(False)
+        self.vector_table.verticalHeader().setDefaultSectionSize(24)
+        self.vector_table.setSelectionBehavior(QAbstractItemView.SelectionBehavior.SelectRows)
+        self.vector_table.setEditTriggers(QAbstractItemView.EditTrigger.NoEditTriggers)
+        self.vector_table.setFocusPolicy(Qt.FocusPolicy.NoFocus)
+        self.vector_table.setMaximumHeight(150)
+        for col in range(4):
+            self.vector_table.horizontalHeader().setSectionResizeMode(
+                col, QHeaderView.ResizeMode.ResizeToContents
+            )
+        self.vector_table.horizontalHeader().setSectionResizeMode(
+            4, QHeaderView.ResizeMode.Stretch
+        )
+        root.addWidget(self.vector_table)
+        self._vec_title.setVisible(False)
+        self.vector_table.setVisible(False)
+
         self.retranslate_ui()
 
     def retranslate_ui(self) -> None:
@@ -125,6 +153,39 @@ class VariablePanel(QFrame):
             tr("panel.variables.col.unit"),
             tr("panel.variables.col.desc"),
         ])
+        self._vec_title.setText(tr("panel.variables.vectors_title"))
+        self.vector_table.setHorizontalHeaderLabels([
+            tr("panel.variables.col.vec_symbol"),
+            tr("panel.variables.col.vec_kind"),
+            tr("panel.variables.col.vec_dir"),
+            tr("panel.variables.col.vec_x"),
+            tr("panel.variables.col.vec_y"),
+        ])
+
+    def set_vectors(self, vectors) -> None:
+        """Đổ danh sách vectơ đang vẽ lên Canvas vào bảng Vectơ (ẩn khi rỗng)."""
+        rows = list(vectors or [])
+        has_rows = bool(rows)
+        self._vec_title.setVisible(has_rows)
+        self.vector_table.setVisible(has_rows)
+        self.vector_table.setRowCount(len(rows))
+        if not has_rows:
+            return
+        for r, v in enumerate(rows):
+            if getattr(v, "z_axis", False):
+                direction = (
+                    tr("panel.variables.vec_z_out")
+                    if getattr(v, "z_dir", "out") == "out"
+                    else tr("panel.variables.vec_z_in")
+                )
+                x_comp, y_comp = "—", "—"
+            else:
+                direction = f"{v.math_angle_deg:.0f}°"
+                x_comp, y_comp = f"{v.dx:.1f}", f"{-v.dy:.1f}"
+            kind = tr(f"qty.{QuantityKind.normalize(v.quantity_kind)}")
+            vals = [v.label, kind, direction, x_comp, y_comp]
+            for c, val in enumerate(vals):
+                self.vector_table.setItem(r, c, QTableWidgetItem(str(val)))
 
     def load_givens(self, givens: List[GivenData], target: str, target_unit: str) -> None:
         self._entries.clear()
@@ -236,18 +297,30 @@ class VariablePanel(QFrame):
 
 
 # --------------------------------------------------------------------------
-# 2. Khung Nhập Phương trình (Equations Window)
+# 2. Khung nhập Phương trình nhiều dòng (Equation Window)
 # --------------------------------------------------------------------------
+
+@dataclass(eq=False)
+class _EquationRow:
+    """Một dòng phương trình: số thứ tự + ô nhập + nút trạng thái/chấm + nút xoá."""
+
+    container: QWidget
+    number: QLabel
+    edit: QLineEdit
+    status_btn: QToolButton
+    delete_btn: QToolButton
+
 
 class EquationPanel(QFrame):
     equation_committed = pyqtSignal(object)  # EquationEntry
+    validate_requested = pyqtSignal(object)  # EquationEntry (chấm riêng 1 công thức)
 
     def __init__(self, options: AppOptions, parent=None, embedded: bool = False) -> None:
         super().__init__(parent)
         self.options = options
         self._embedded = embedded
         self.setObjectName("TabPaneBody" if embedded else "PaneFrame")
-        self._rows: List[tuple[str, QLineEdit, QLabel]] = []
+        self._rows: List["_EquationRow"] = []
         self._active_edit: QLineEdit | None = None
 
         root = QVBoxLayout(self)
@@ -308,59 +381,145 @@ class EquationPanel(QFrame):
         self,
         buttons: tuple[tuple[str, str], ...],
         placeholder_key: str = "panel.equations.placeholder",
+        variable_symbols: tuple[str, ...] = (),
     ) -> None:
-        """Cập nhật thanh ký hiệu nhanh & placeholder theo hồ sơ môn học (`SubjectProfile`)."""
+        """Cập nhật thanh ký hiệu nhanh & placeholder theo hồ sơ môn học.
+
+        Khi biết `variable_symbols` (biến của đề), các biến này được ưu tiên lên đầu
+        thanh và các nút chữ cái đơn lẻ không liên quan (vd `x`,`y`) được lược bớt để
+        thanh ký hiệu bám sát bài đang làm mà không bị tràn.
+        """
         self._placeholder_key = placeholder_key
+        var_list = [s for s in variable_symbols if s]
+        var_set = set(var_list)
+        merged: List[tuple[str, str]] = [(s, s) for s in var_list]
+        seen = set(var_set)
+        for label, insert_txt in buttons:
+            if label in seen:
+                continue
+            if (
+                var_list
+                and len(label) == 1
+                and label.isascii()
+                and label.isalpha()
+                and label not in var_set
+            ):
+                continue
+            seen.add(label)
+            merged.append((label, insert_txt))
         for b in self._sym_buttons:
             self._sym_layout.removeWidget(b)
             b.setParent(None)
             b.deleteLater()
         self._sym_buttons.clear()
-        for idx, (label, insert_txt) in enumerate(buttons):
+        for idx, (label, insert_txt) in enumerate(merged):
             b = QPushButton(label)
             b.setObjectName("SymbolBtn")
             b.clicked.connect(lambda _c=False, t=insert_txt: self._insert_symbol(t))
             self._sym_layout.insertWidget(idx, b)
             self._sym_buttons.append(b)
         if self._rows:
-            self._rows[0][1].setPlaceholderText(tr(self._placeholder_key))
+            self._rows[0].edit.setPlaceholderText(tr(self._placeholder_key))
 
     def retranslate_ui(self) -> None:
         if self._title_lbl is not None:
             self._title_lbl.setText(tr("panel.equations.title"))
         self.add_btn.setText(tr("panel.equations.add_line"))
         if self._rows:
-            self._rows[0][1].setPlaceholderText(tr(self._placeholder_key))
+            self._rows[0].edit.setPlaceholderText(tr(self._placeholder_key))
+        for row in self._rows:
+            row.delete_btn.setToolTip(tr("panel.equations.delete_tip"))
+            if row.status_btn.property("state") in (None, "unknown"):
+                row.status_btn.setToolTip(tr("panel.equations.check_tip"))
+
+    # -- Quản lý dòng -------------------------------------------------------
+
+    def _entry_id(self, index0: int) -> str:
+        return f"eq_{index0 + 1}"
+
+    def _line_index(self, edit: QLineEdit) -> int:
+        for i, row in enumerate(self._rows):
+            if row.edit is edit:
+                return i
+        return -1
+
+    def _renumber(self) -> None:
+        for i, row in enumerate(self._rows, 1):
+            row.number.setText(f"{i}.")
+        if self._rows:
+            self._rows[0].edit.setPlaceholderText(tr(self._placeholder_key))
+
+    def _reset_status_visual(self, row: "_EquationRow") -> None:
+        row.edit.setStyleSheet("")
+        row.edit.setToolTip("")
+        row.status_btn.setProperty("state", "unknown")
+        row.status_btn.setText("?")
+        row.status_btn.setStyleSheet("color: #94A3B8; font-weight: 700;")
+        row.status_btn.setToolTip(tr("panel.equations.check_tip"))
+
+    def _set_status_visual(self, row: "_EquationRow", state: str, tooltip: str) -> None:
+        row.status_btn.setProperty("state", state)
+        if state == "correct":
+            color = self.options.color_correct
+            row.edit.setStyleSheet(
+                f"QLineEdit {{ border: 1.5px solid {color}; background: #EFFAF3; }}"
+            )
+            row.status_btn.setText("✓")
+            row.status_btn.setStyleSheet(f"color: {color}; font-weight: 700;")
+        elif state == "incorrect":
+            color = self.options.color_incorrect
+            row.edit.setStyleSheet(
+                f"QLineEdit {{ border: 1.5px solid {color}; background: #FEF2F2; }}"
+            )
+            row.status_btn.setText("✗")
+            row.status_btn.setStyleSheet(f"color: {color}; font-weight: 700;")
+        else:
+            row.edit.setStyleSheet("")
+            row.status_btn.setText("?")
+            row.status_btn.setStyleSheet("color: #94A3B8; font-weight: 700;")
+        row.status_btn.setToolTip(tooltip or tr("panel.equations.check_tip"))
+        row.edit.setToolTip(tooltip)
+
+    def _detach_row(self, row: "_EquationRow") -> None:
+        if row in self._rows:
+            self._rows.remove(row)
+        self._lines_layout.removeWidget(row.container)
+        row.container.setParent(None)
+        row.container.deleteLater()
+
+    def _remove_row(self, row: "_EquationRow") -> None:
+        was_active = self._active_edit is row.edit
+        self._detach_row(row)
+        if was_active:
+            self._active_edit = None
+        if not self._rows:
+            self.add_line()
+            return
+        # Xoá dòng làm đổi số thứ tự/eid của các dòng sau → đưa trạng thái về "chưa chấm".
+        for remaining in self._rows:
+            self._reset_status_visual(remaining)
+        self._renumber()
 
     def reset_lines(self, count: int = 4) -> None:
         while self._rows:
-            _eid, edit, _lbl = self._rows.pop()
-            parent_w = edit.parentWidget()
-            if parent_w is not None:
-                self._lines_layout.removeWidget(parent_w)
-                parent_w.setParent(None)
-                parent_w.deleteLater()
+            self._detach_row(self._rows[0])
         self._active_edit = None
         for _ in range(count):
             self.add_line()
 
     def add_line(self) -> QLineEdit:
-        idx = len(self._rows) + 1
-        eid = f"eq_{idx}"
         row_w = QWidget()
         row_layout = QHBoxLayout(row_w)
         row_layout.setContentsMargins(0, 0, 0, 0)
         row_layout.setSpacing(5)
 
-        num_lbl = QLabel(f"{idx}.")
+        num_lbl = QLabel("")
         num_lbl.setFixedWidth(20)
         num_lbl.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
         num_lbl.setObjectName("Muted")
 
         edit = QLineEdit()
-        if idx == 1:
-            edit.setPlaceholderText(tr(self._placeholder_key))
-        edit.returnPressed.connect(lambda e=eid, i=idx, ed=edit: self._emit_line(e, i, ed))
+        edit.returnPressed.connect(lambda ed=edit: self._emit_line(ed))
 
         orig_focus = edit.focusInEvent
         def _on_focus(ev, ed=edit, orig=orig_focus):
@@ -368,26 +527,54 @@ class EquationPanel(QFrame):
             orig(ev)
         edit.focusInEvent = _on_focus
 
-        status_lbl = QLabel("●")
-        status_lbl.setFixedWidth(14)
-        status_lbl.setAlignment(Qt.AlignmentFlag.AlignCenter)
-        status_lbl.setStyleSheet("color: #CBD5E1;")
+        # Nút trạng thái = nút chấm riêng: ? (chưa chấm) → ✓/✗ (sau khi kiểm tra).
+        status_btn = QToolButton()
+        status_btn.setObjectName("SymbolBtn")
+        status_btn.setFixedSize(22, 22)
+        status_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        status_btn.clicked.connect(lambda _c=False, ed=edit: self._emit_validate(ed))
+
+        delete_btn = QToolButton()
+        delete_btn.setObjectName("SymbolBtn")
+        delete_btn.setText("✕")
+        delete_btn.setFixedSize(22, 22)
+        delete_btn.setCursor(Qt.CursorShape.PointingHandCursor)
+        delete_btn.setToolTip(tr("panel.equations.delete_tip"))
+
+        row = _EquationRow(row_w, num_lbl, edit, status_btn, delete_btn)
+        delete_btn.clicked.connect(lambda _c=False, r=row: self._remove_row(r))
 
         row_layout.addWidget(num_lbl)
         row_layout.addWidget(edit, 1)
-        row_layout.addWidget(status_lbl)
+        row_layout.addWidget(status_btn)
+        row_layout.addWidget(delete_btn)
 
         self._lines_layout.insertWidget(self._lines_layout.count() - 1, row_w)
-        self._rows.append((eid, edit, status_lbl))
+        self._rows.append(row)
+        self._reset_status_visual(row)
+        self._renumber()
         if self._active_edit is None:
             self._active_edit = edit
         return edit
 
-    def _emit_line(self, eid: str, line_no: int, edit: QLineEdit) -> None:
-        self.equation_committed.emit(EquationEntry(eid, line_no, edit.text()))
+    def _emit_line(self, edit: QLineEdit) -> None:
+        index0 = self._line_index(edit)
+        if index0 < 0:
+            return
+        self.equation_committed.emit(
+            EquationEntry(self._entry_id(index0), index0 + 1, edit.text())
+        )
+
+    def _emit_validate(self, edit: QLineEdit) -> None:
+        index0 = self._line_index(edit)
+        if index0 < 0:
+            return
+        self.validate_requested.emit(
+            EquationEntry(self._entry_id(index0), index0 + 1, edit.text())
+        )
 
     def _insert_symbol(self, token: str) -> None:
-        target = self._active_edit or (self._rows[0][1] if self._rows else None)
+        target = self._active_edit or (self._rows[0].edit if self._rows else None)
         if target is None:
             return
         target.insert(token)
@@ -395,34 +582,28 @@ class EquationPanel(QFrame):
 
     def equations(self) -> List[EquationEntry]:
         out: List[EquationEntry] = []
-        for idx, (eid, edit, _lbl) in enumerate(self._rows, 1):
-            if edit.text().strip():
-                out.append(EquationEntry(eid, idx, edit.text().strip()))
+        for index0, row in enumerate(self._rows):
+            text = row.edit.text().strip()
+            if text:
+                out.append(EquationEntry(self._entry_id(index0), index0 + 1, text))
         return out
 
     def set_first_equation(self, text: str) -> None:
         if self._rows:
-            self._rows[0][1].setText(text)
+            self._rows[0].edit.setText(text)
 
     def apply_updates(self, updates: List[EntryUpdate]) -> None:
         by_id = {u.entry_id: u for u in updates}
-        for eid, edit, status_lbl in self._rows:
-            if eid not in by_id:
+        for index0, row in enumerate(self._rows):
+            update = by_id.get(self._entry_id(index0))
+            if update is None:
                 continue
-            u = by_id[eid]
-            if u.status == EntryStatus.CORRECT:
-                color = self.options.color_correct
-                edit.setStyleSheet(f"QLineEdit {{ border: 1.5px solid {color}; background: #EFFAF3; }}")
-                status_lbl.setStyleSheet(f"color: {color};")
-            elif u.status == EntryStatus.INCORRECT:
-                color = self.options.color_incorrect
-                edit.setStyleSheet(f"QLineEdit {{ border: 1.5px solid {color}; background: #FEF2F2; }}")
-                status_lbl.setStyleSheet(f"color: {color};")
+            if update.status == EntryStatus.CORRECT:
+                self._set_status_visual(row, "correct", update.tooltip)
+            elif update.status == EntryStatus.INCORRECT:
+                self._set_status_visual(row, "incorrect", update.tooltip)
             else:
-                edit.setStyleSheet("")
-                status_lbl.setStyleSheet("color: #CBD5E1;")
-            if u.tooltip:
-                edit.setToolTip(u.tooltip)
+                self._set_status_visual(row, "unknown", update.tooltip)
 
 
 # --------------------------------------------------------------------------
@@ -624,6 +805,7 @@ class TutorPanel(QFrame):
         self.answer_edit.setPlaceholderText(tr("panel.tutor.answer_placeholder"))
         self.check_button.setText(tr("panel.tutor.check"))
         self.hint_button.setText(tr("panel.tutor.hint"))
+        self.hint_button.setIcon(make_tool_icon("hint"))
         self.hint_button.setToolTip(tr("panel.tutor.hint_tip"))
         self.check_button.setToolTip(tr("panel.tutor.check_tip"))
         self.ask_edit.setToolTip(tr("panel.tutor.ask_tip"))

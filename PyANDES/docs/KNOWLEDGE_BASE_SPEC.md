@@ -66,6 +66,10 @@ Tập luật của PyANDES được biểu diễn bằng ngôn ngữ **CLIPS (C 
 2. **Khai báo (Declarative) & Phi thủ tục:** Mỗi luật chỉ mô tả *"Khi hệ có các điều kiện X thì suy ra tri thức Y"*, không phụ thuộc thứ tự viết bài của sinh viên.
 3. **Chống lặp vô hạn (Idempotent Firing):** Mọi luật sinh kết luận đều kèm điều kiện phủ định `(not (equation-derived (id "...")))` hoặc `(not (vector-goal (symbol ...)))` để đảm bảo mỗi nút trên `SolutionGraph` chỉ được sinh đúng 1 lần và suy diễn luôn dừng.
 4. **Kết hợp suy diễn ký hiệu với Đại số SymPy:** CLIPS chịu trách nhiệm **suy luận nguyên lý** (chọn đúng định luật và lập hệ phương trình chuẩn), còn **SymPy** chịu trách nhiệm **giải đại số & kiểm tra tương đương** (nên 1 luật CLIPS gọn tương đương 5–10 `defoperator` trong Andes Lisp gốc).
+5. **Phạm vi hoá theo ngữ cảnh (Scenario Guard):** luật là **công thức chuyên biệt** (Atwood, va chạm đàn hồi/không đàn hồi, rơi tự do, nút Kirchhoff…) phải có `(problem-scenario (kind ...))` để **không bắn nhầm** sang bài khác trùng ký hiệu; luật là **định luật phổ quát** (Newton, p=mv, W=F·s, K=½mv², U=IR, P=UI, kinematics…) không cần guard để giữ khả năng giải theo ký hiệu. Kiểm thử: `tests/test_kb_guards.py`.
+6. **Hỗ trợ đa vật (multi-body, tùy chọn & tương thích ngược):** khi bài khai báo `(multi-body)` + `(body … (weight-var …))` + `(force-on-body (force …) (body …))`, các luật `*-multi` sinh **id theo vật** (`weight_b1`, `newton2_x_b1`…) và luật đơn vật cũ bị tắt bằng `(not (multi-body))`; bài đơn vật giữ nguyên id cũ. Bộ đại số coi định danh có chữ số cuối (`a1`, `P1`) là ký hiệu nguyên tử. Kiểm thử: `tests/test_multi_body.py`, `tests/test_multi_body_ext.py`.
+7. **Mạng N điện trở (tùy chọn):** bài khai báo `(resistor-network (kind series|parallel) (name …) (sum "…"))` (tác giả cung cấp chuỗi tổng) → luật `r-series/parallel-network-equivalent` + `r-network-current` sinh `R_eq_<net>` và `U = I·R_eq_<net>`; không đụng mạch 2 điện trở cũ. Kiểm thử: `tests/test_kb_network.py`.
+8. **Chẩn đoán lỗi cấu trúc:** `engine/error_matching.py::pattern_matches` khớp `needle` bằng biểu thức con SymPy trên `lhs`/`rhs`/`lhs−rhs` (tránh dương tính giả tiền tố), fallback chuỗi con khi không parse được. `needle` là **biểu thức** (vd `P*sin(alpha)+f_ms`, `N-P`). Kiểm thử: `tests/test_kb_error_taxonomy.py`.
 
 ### 2.2. Định dạng chuẩn (Format)
 
@@ -111,7 +115,7 @@ Tập luật của PyANDES được biểu diễn bằng ngôn ngữ **CLIPS (C 
 
 | Chiều | Kiểu dữ liệu | Cấu trúc chi tiết |
 |---|---|---|
-| **Input** | `ProblemData` (từ JSON bài tập) | - `subject`: môn học (`physics` \| `math` \| `chemistry` \| `general`)<br>- `scenario`: tên kịch bản chuẩn (vd `horizontal-pull`, `right-triangle`, `molarity`); registry `data/scenarios.json` được **scope theo môn** (`scenarios.<subject>.<scenario>`) nên không lẫn fact giữa các môn<br>- `facts`: danh sách sự kiện CLIPS tường minh *(tùy chọn)*<br>- `givens`: danh sách `(name, value, unit)` → sinh `(given ...)`<br>- `target`, `unit`: đại lượng cần tìm → sinh `(goal ...)` |
+| **Input** | `ProblemData` (từ JSON bài tập) | - `subject`: môn học (`physics` \| `math` \| `chemistry` \| `general`)<br>- `scenario`: tên kịch bản chuẩn (vd `horizontal-pull`, `right-triangle`, `molarity`); registry `data/scenarios.json` được **scope theo môn** (`scenarios.<subject>.<scenario>`) nên không lẫn fact giữa các môn<br>- `facts`: danh sách sự kiện CLIPS tường minh *(tùy chọn)*<br>- `givens`: danh sách `(name, value, unit)` → sinh `(given ...)`<br>- `target`, `unit`: đại lượng cần tìm → sinh `(goal ...)`<br>- `symbol_map`: ánh xạ *canonical (luật dùng) → ký hiệu hiển thị của đề* (tùy chọn, vd `{"F": "F_net", "a": "a_net"}`). Engine assert thêm `given/goal` canonical để luật khớp, còn `SolutionGraph` hiển thị lại ký hiệu của đề. |
 | **Xử lý** | `ClipsInferenceEngine.solve()` | 1. Nạp `kb/general/` + `kb/<subject>/` (có cache theo mtime)<br>2. Assert sự kiện đầu vào (bọc chống crash với fact lỗi)<br>3. Chạy `env.run()` (thuật toán Rete)<br>4. Giải hệ `equation-derived` bằng SymPy để tìm nghiệm ký hiệu & đáp số số học |
 | **Output** | `SolutionGraph` | - `input_facts`: toàn bộ sự kiện đã nạp<br>- `vectors`: danh sách `VectorNode` (yêu cầu FBD + khóa gợi ý)<br>- `equations`: danh sách `EquationNode` (hệ phương trình chuẩn + `deps` + khóa gợi ý)<br>- `error_rules`: danh sách `ErrorRuleNode` (luật chẩn đoán lỗi sai sinh từ `error_rules.clp`)<br>- `trace`: danh sách `TraceEntry` (vết từng bước luật đã kích hoạt, dịch động VI/EN)<br>- `symbolic_solutions`: nghiệm ký hiệu do SymPy giải<br>- `derived_answer`: đáp số số học do máy tự tính |
 
@@ -137,7 +141,9 @@ Tập luật của PyANDES được biểu diễn bằng ngôn ngữ **CLIPS (C 
 python -m pyandes.evaluate --write   # -> docs/KB_EVALUATION.md
 ```
 
-Báo cáo gồm bảng điểm 5 tiêu chí, kết quả từng bài, và **độ phủ luật**. Độ phủ được đo trên **bộ đề mẫu + test corpus dùng chung** (`engine/coverage_cases.py`, ~78 ca) chứ không chỉ bộ đề mẫu — nhờ đó mọi luật phát vết đều có bằng chứng kiểm chứng (hiện **91/91**). `tests/test_kb_evaluation.py` khóa ngưỡng: mọi tiêu chí phải đạt 100% và toàn bộ luật phát vết phải được phủ.
+Báo cáo gồm bảng điểm 5 tiêu chí, kết quả từng bài, và **độ phủ luật**. Độ phủ được đo trên **bộ đề mẫu + test corpus dùng chung** (`engine/coverage_cases.py`, 84 ca) chứ không chỉ bộ đề mẫu — nhờ đó mọi luật phát vết đều có bằng chứng kiểm chứng (hiện **100/100**). `tests/test_kb_evaluation.py` khóa ngưỡng: mọi tiêu chí phải đạt 100% và toàn bộ luật phát vết phải được phủ.
+
+> **Lưu ý diễn giải:** đây là **độ phủ luật (rule coverage)**, **không** đồng nghĩa đã chứng minh **tổng quát hoá (generalization)** cho bài mới nằm ngoài tập mẫu/test. Các ca "adversarial"/held-out và kiểm thử chống bắn nhầm nằm ở `tests/test_kb_guards.py`.
 
 ---
 

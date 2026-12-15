@@ -11,7 +11,7 @@ Các ca này do PyANDES tự soạn (không phụ thuộc kho đề ``.prb`` c�
 """
 from __future__ import annotations
 
-from typing import List, Optional, Sequence, Tuple
+from typing import Dict, List, Optional, Sequence, Tuple
 
 from ..core.schemas import GivenData, ProblemData
 
@@ -100,11 +100,68 @@ CASES: List[Tuple[str, Sequence[Tuple[str, float, str]], str, float]] = [
     ("electric_power", [("U", 12.0, "V"), ("I", 3.0, "A")], "P_e", 36.0),
 ]
 
+# Scenario theo từng ca cho những luật "công thức chuyên biệt ngữ cảnh" nay được
+# phạm vi hoá bằng `(problem-scenario (kind ...))` (chống bắn nhầm). Các định luật
+# phổ quát (p=mv, J=F·dt, W=F·s, K=½mv², U=IR, P=UI, kinematics...) KHÔNG bị guard
+# để giữ khả năng giải "chỉ cần đúng ký hiệu"; ca không có trong map dùng `generic`.
+CASE_SCENARIOS: Dict[str, str] = {
+    # Va chạm: công thức đóng phụ thuộc loại va chạm
+    "inelastic": "inelastic-collision",
+    "elastic_v1f": "elastic-collision",
+    "elastic_v2f": "elastic-collision",
+    # Ròng rọc Atwood: công thức riêng cho một máy cụ thể
+    "atwood_a": "atwood",
+    "atwood_t": "atwood",
+    # Nút Kirchhoff: công thức 2 nhánh phụ thuộc topology
+    "kirchhoff": "junction",
+}
+
 # Facts cho mạch song song (nhiều bước: R_eq -> I).
 PARALLEL_FACTS = [
     '(circuit-element (kind source) (value-var "U"))',
     '(circuit-element (kind resistor) (name "R1") (value-var "R1") (connection parallel))',
     '(circuit-element (kind resistor) (name "R2") (value-var "R2") (connection parallel))',
+]
+
+# Facts cho bài ĐA VẬT (2 vật, kéo ngang không ma sát, mỗi vật một lực + khối lượng).
+MULTI_FACTS = [
+    '(multi-body)',
+    '(surface (kind horizontal) (has-friction no))',
+    '(body (name "b1") (mass-var "m1") (accel-var "a1") (weight-var "P1"))',
+    '(body (name "b2") (mass-var "m2") (accel-var "a2") (weight-var "P2"))',
+    '(applied-force (symbol "F1") (direction right))',
+    '(applied-force (symbol "F2") (direction right))',
+    '(force-on-body (force "F1") (body "b1"))',
+    '(force-on-body (force "F2") (body "b2"))',
+]
+
+# Facts cho MẠNG N ĐIỆN TRỞ (tác giả cung cấp chuỗi tổng).
+SERIES3_FACTS = [
+    '(resistor-network (kind series) (name "net1") (sum "R1 + R2 + R3"))',
+    '(circuit-element (kind source) (value-var "U"))',
+]
+PARALLEL3_FACTS = [
+    '(resistor-network (kind parallel) (name "net1") (sum "1/R1 + 1/R2 + 1/R3"))',
+    '(circuit-element (kind source) (value-var "U"))',
+]
+
+# Facts cho ĐA VẬT mở rộng (ma sát ngang / mặt nghiêng).
+MULTI_FRICTION_FACTS = [
+    '(multi-body)',
+    '(surface (kind horizontal) (has-friction yes) (mu-var "mu"))',
+    '(body (name "b1") (mass-var "m1") (accel-var "a1") (weight-var "P1") (normal-var "N1") (friction-var "f1"))',
+    '(applied-force (symbol "F1") (direction right))',
+    '(force-on-body (force "F1") (body "b1"))',
+]
+MULTI_INCLINE_FACTS = [
+    '(multi-body)',
+    '(surface (kind inclined) (has-friction no) (angle-var "alpha"))',
+    '(body (name "b1") (mass-var "m1") (accel-var "a1") (weight-var "P1"))',
+]
+MULTI_INCLINE_FRICTION_FACTS = [
+    '(multi-body)',
+    '(surface (kind inclined) (has-friction yes) (angle-var "alpha") (mu-var "mu"))',
+    '(body (name "b1") (mass-var "m1") (accel-var "a1") (weight-var "P1") (normal-var "N1") (friction-var "f1"))',
 ]
 
 # Các ca cần `scenario`/`facts`/`subject` đặc biệt: (id, givens, target, expected, facts, scenario, subject)
@@ -125,6 +182,12 @@ _EXTRA: List[
     ("math_linear_eq", [("a", 2.0, ""), ("b", 3.0, ""), ("c", 7.0, "")], "x", 2.0, None, "linear-equation", "math"),
     ("incline_friction", [("m", 2.0, "kg"), ("alpha", 30.0, "°"), ("mu", 0.2, ""), ("g", 9.8, "m/s^2")], "a", 3.20259, None, "inclined-plane", "physics"),
     ("direct_prop", [("k", 3.0, ""), ("x", 4.0, "")], "y", 12.0, None, "direct-proportion", "physics"),
+    ("multi_body_a1", [("m1", 2.0, "kg"), ("m2", 3.0, "kg"), ("g", 10.0, "m/s^2"), ("F1", 10.0, "N"), ("F2", 18.0, "N")], "a1", 5.0, MULTI_FACTS, "generic", "physics"),
+    ("series_three", [("R1", 2.0, ""), ("R2", 3.0, ""), ("R3", 5.0, ""), ("U", 20.0, "V")], "I", 2.0, SERIES3_FACTS, "generic", "physics"),
+    ("parallel_three", [("R1", 2.0, ""), ("R2", 3.0, ""), ("R3", 6.0, ""), ("U", 12.0, "V")], "I", 12.0, PARALLEL3_FACTS, "generic", "physics"),
+    ("multi_body_friction", [("m1", 2.0, "kg"), ("g", 10.0, "m/s^2"), ("mu", 0.2, ""), ("F1", 10.0, "N")], "a1", 3.0, MULTI_FRICTION_FACTS, "generic", "physics"),
+    ("multi_body_incline", [("m1", 2.0, "kg"), ("g", 10.0, "m/s^2"), ("alpha", 30.0, "°")], "a1", 5.0, MULTI_INCLINE_FACTS, "generic", "physics"),
+    ("multi_body_incline_friction", [("m1", 2.0, "kg"), ("g", 10.0, "m/s^2"), ("alpha", 30.0, "°"), ("mu", 0.2, "")], "a1", 3.26795, MULTI_INCLINE_FRICTION_FACTS, "generic", "physics"),
 ]
 
 
@@ -156,7 +219,12 @@ def make_problem(
 
 def coverage_problems() -> List[ProblemData]:
     """Toàn bộ bài synthetic dùng cho golden test và đo độ phủ luật."""
-    problems = [make_problem(pid, giv, tgt, ans) for pid, giv, tgt, ans in CASES]
+    problems = [
+        make_problem(
+            pid, giv, tgt, ans, scenario=CASE_SCENARIOS.get(pid, "generic")
+        )
+        for pid, giv, tgt, ans in CASES
+    ]
     for row in _EXTRA:
         problems.append(make_problem(*row))
     return problems

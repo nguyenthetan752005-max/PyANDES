@@ -2,7 +2,7 @@
 
 - Thư mục KB: `pyandes/kb`
 - Số bài đánh giá: **15**
-- Số ca test bổ sung (coverage): **78**
+- Số ca test bổ sung (coverage): **84**
 - Sinh tự động bởi: `python -m pyandes.evaluate --write`
 
 ## 1. Năm tiêu chí chất lượng
@@ -38,7 +38,13 @@
 ## 3. Độ phủ luật (bộ đề mẫu + test corpus)
 
 - Tệp luật: **23**
-- Tổng luật khai báo: **98** (phát vết: 91, chẩn đoán lỗi: 6)
-- Luật phát vết đã kích hoạt trên bộ đề + 78 ca test: **91/91**
+- Tổng luật khai báo: **111** (phát vết: 100, chẩn đoán lỗi: 10)
+- Luật phát vết đã kích hoạt trên bộ đề + 84 ca test: **100/100**
 - Mọi luật phát vết đều đã được kiểm chứng (bộ đề mẫu + test corpus).
+
+## 4. Diễn giải & giới hạn
+
+- Điểm 100% đo trên **bộ đề mẫu + test corpus dùng chung** (không phải tập held-out độc lập). Đây là **độ phủ luật** (rule coverage), không đồng nghĩa đã chứng minh **tổng quát hoá** cho mọi bài mới.
+- Các luật 'công thức chuyên biệt ngữ cảnh' (Atwood, va chạm đàn hồi/không đàn hồi, rơi tự do, nút Kirchhoff) được phạm vi hoá bằng `(problem-scenario (kind ...))`; bài phải khai báo đúng `scenario`. Định luật phổ quát (p=mv, J=F·dt, W=F·s, K=½mv², U=IR, P=UI, kinematics…) không bị guard để giữ khả năng giải theo ký hiệu.
+- Kiểm thử chống 'bắn nhầm' nằm ở `tests/test_kb_guards.py`.
 

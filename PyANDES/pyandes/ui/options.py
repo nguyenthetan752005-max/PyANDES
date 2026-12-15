@@ -23,5 +23,6 @@ class AppOptions:
     color_incorrect: str = "#C92A2A"
     # Trạng thái UI lưu khi thoát (khôi phục khi mở lại)
     window_geometry: str = ""
+    right_splitter_state: str = ""
     last_problem_id: str = ""
     subject_filter: str = ""

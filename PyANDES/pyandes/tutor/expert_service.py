@@ -34,6 +34,7 @@ from ..core.schemas import (
 )
 from ..core.units import parse_quantity_answer
 from ..engine.algebra import AlgebraCheckResult, check_student_equation
+from ..engine.error_matching import pattern_matches
 from ..engine.inference import ClipsInferenceEngine
 from ..engine.solution_graph import SolutionGraph
 from ..storage.problem_repo import ProblemRepository
@@ -128,11 +129,10 @@ class ExpertTutorService(BaseTutorService):
         hit = super()._match_equation_buggy(raw_text, prob)
         if hit is not None:
             return hit
-        norm = norm_equation(raw_text)
         for rule in self._kb_buggy_rules():
             if rule.kind == "eq_contains":
-                needle = norm_equation(str(rule.params.get("needle", "")))
-                if needle and needle in norm:
+                needle = str(rule.params.get("needle", ""))
+                if needle and pattern_matches(raw_text, needle):
                     return rule
         return None
 
@@ -144,9 +144,9 @@ class ExpertTutorService(BaseTutorService):
             return hit
         for rule in self._kb_buggy_rules():
             if rule.kind == "eq_contains":
-                needle = norm_equation(str(rule.params.get("needle", "")))
+                needle = str(rule.params.get("needle", ""))
                 if needle and any(
-                    needle in norm_equation(e.raw_text) for e in snapshot.equations
+                    pattern_matches(e.raw_text, needle) for e in snapshot.equations
                 ):
                     return rule
         return None

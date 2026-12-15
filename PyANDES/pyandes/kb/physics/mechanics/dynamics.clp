@@ -54,6 +54,7 @@
    (given (symbol ?f))
    (given (symbol ?m))
    (goal (symbol ?a))
+   (not (multi-body))
    (not (equation-derived (id "newton2_x")))
    =>
    (bind ?eq (str-cat ?f " = " ?m " * " ?a))
@@ -83,6 +84,7 @@
    (given (symbol ?g))
    (surface (kind ?sk))
    (test (or (eq ?sk inclined) (eq ?sk horizontal)))
+   (not (multi-body))
    (not (equation-derived (id "weight")))
    =>
    (bind ?eq (str-cat ?p " = " ?m " * " ?g))
@@ -114,6 +116,7 @@
    (gravity-field (weight-var ?p))
    (given (symbol ?mu))
    (equation-derived (id "weight"))
+   (not (multi-body))
    (not (equation-derived (id "friction_x")))
    =>
    (bind ?norm-eq (str-cat ?n " = " ?p))
@@ -147,6 +150,7 @@
    (body (mass-var ?m) (accel-var ?a))
    (equation-derived (id "friction_x"))
    (goal (symbol ?a))
+   (not (multi-body))
    (not (equation-derived (id "newton2_x_friction")))
    =>
    (bind ?eq (str-cat ?f " - " ?fms " = " ?m " * " ?a))
@@ -177,6 +181,7 @@
    (given (symbol ?g))
    (equation-derived (id "weight"))
    (goal (symbol ?a))
+   (not (multi-body))
    (not (equation-derived (id "newton2_incline")))
    =>
    (bind ?eq (str-cat ?m " * " ?a " = " ?p " * sin(" ?alpha ")"))
@@ -203,6 +208,7 @@
    (given (symbol ?mu))
    (equation-derived (id "weight"))
    (goal (symbol ?a))
+   (not (multi-body))
    (not (equation-derived (id "newton2_incline_f")))
    =>
    (assert (equation-derived
@@ -232,6 +238,7 @@
 
 (defrule r-atwood-acceleration
    "Atwood machine acceleration: a = (m1 - m2) * g / (m1 + m2)"
+   (problem-scenario (kind atwood))
    (given (symbol "m1"))
    (given (symbol "m2"))
    (given (symbol "g"))
@@ -253,6 +260,7 @@
 
 (defrule r-atwood-tension
    "Atwood machine tension: T = 2 * m1 * m2 * g / (m1 + m2)"
+   (problem-scenario (kind atwood))
    (given (symbol "m1"))
    (given (symbol "m2"))
    (given (symbol "g"))
@@ -271,3 +279,194 @@
       (principle-key "kb.p.atwood")
       (detail-key "kb.trace.eq_derived")
       (detail-params "eq=T = 2 * m1 * m2 * g / (m1 + m2)"))))
+
+;;; --------------------------------------------------------------------------
+;;; 4. MULTI-BODY (OPTIONAL) -- per-body equations with unique ids.
+;;;    Only active when a problem asserts `(multi-body)` (+ `force-on-body`).
+;;;    Legacy single-body rules are disabled via `(not (multi-body))`, so the
+;;;    default one-body behaviour (and its ids) is unchanged.
+;;; --------------------------------------------------------------------------
+
+(defrule r-weight-force-multi
+   "Per-body weight P_<body> = m * g for multi-body problems"
+   (multi-body)
+   (body (name ?b) (mass-var ?m) (weight-var ?p))
+   (gravity-field (symbol ?g))
+   (given (symbol ?m))
+   (given (symbol ?g))
+   (surface (kind ?sk))
+   (test (or (eq ?sk inclined) (eq ?sk horizontal)))
+   (not (solved-body (rule "weight") (body ?b)))
+   =>
+   (bind ?wid (str-cat "weight_" ?b))
+   (bind ?eq (str-cat ?p " = " ?m " * " ?g))
+   (assert (equation-derived
+      (id ?wid)
+      (principle-key "kb.p.weight")
+      (expr ?eq)
+      (rule "r-weight-force-multi")
+      (deps ?p ?m ?g)
+      (hint-key "kb.hint.weight")
+      (hint-params (str-cat "eq=" ?eq))))
+   (assert (trace-step
+      (rule "r-weight-force-multi")
+      (principle-key "kb.p.weight")
+      (detail-key "kb.trace.eq_weight")
+      (detail-params (str-cat "eq=" ?eq))))
+   (assert (solved-body (rule "weight") (body ?b))))
+
+(defrule r-newton2-horizontal-frictionless-multi
+   "Per-body Newton II on frictionless horizontal surface: F_b = m_b * a_b"
+   (multi-body)
+   (surface (kind horizontal) (has-friction no))
+   (force-on-body (force ?f) (body ?b))
+   (applied-force (symbol ?f))
+   (body (name ?b) (mass-var ?m) (accel-var ?a))
+   (given (symbol ?f))
+   (given (symbol ?m))
+   (goal (symbol ?a))
+   (not (solved-body (rule "newton2_x") (body ?b)))
+   =>
+   (bind ?wid (str-cat "newton2_x_" ?b))
+   (bind ?eq (str-cat ?f " = " ?m " * " ?a))
+   (assert (equation-derived
+      (id ?wid)
+      (principle-key "kb.p.newton2_x")
+      (expr ?eq)
+      (rule "r-newton2-horizontal-frictionless-multi")
+      (deps ?f ?m ?a)
+      (hint-key "kb.hint.newton2_x")
+      (hint-params (str-cat "eq=" ?eq) (str-cat "f=" ?f) (str-cat "m=" ?m))))
+   (assert (trace-step
+      (rule "r-newton2-horizontal-frictionless-multi")
+      (principle-key "kb.p.newton2")
+      (detail-key "kb.trace.eq_derived")
+      (detail-params (str-cat "eq=" ?eq))))
+   (assert (solved-body (rule "newton2_x") (body ?b))))
+
+(defrule r-normal-and-friction-horizontal-multi
+   "Per-body N = P and f = mu*N on horizontal plane (multi-body)"
+   (multi-body)
+   (surface (kind horizontal) (has-friction yes) (mu-var ?mu))
+   (body (name ?b) (mass-var ?m) (weight-var ?p) (normal-var ?n) (friction-var ?fk))
+   (solved-body (rule "weight") (body ?b))
+   (given (symbol ?mu))
+   (given (symbol ?m))
+   (not (solved-body (rule "normal") (body ?b)))
+   =>
+   (bind ?neq (str-cat ?n " = " ?p))
+   (bind ?feq (str-cat ?fk " = " ?mu " * " ?n))
+   (assert (equation-derived
+      (id (str-cat "normal_y_" ?b))
+      (principle-key "kb.p.normal_y")
+      (expr ?neq)
+      (rule "r-normal-and-friction-horizontal-multi")
+      (deps ?n ?p)
+      (hint-key "kb.hint.normal_y")
+      (hint-params (str-cat "eq=" ?neq))))
+   (assert (equation-derived
+      (id (str-cat "friction_x_" ?b))
+      (principle-key "kb.p.kinetic_friction")
+      (expr ?feq)
+      (rule "r-normal-and-friction-horizontal-multi")
+      (deps ?fk ?mu ?n)
+      (hint-key "kb.hint.friction_x")
+      (hint-params (str-cat "eq=" ?feq) (str-cat "mu=" ?mu))))
+   (assert (trace-step
+      (rule "r-normal-and-friction-horizontal-multi")
+      (principle-key "kb.p.normal_friction")
+      (detail-key "kb.trace.normal_friction")
+      (detail-params (str-cat "eq=" ?feq))))
+   (assert (solved-body (rule "normal") (body ?b))))
+
+(defrule r-newton2-horizontal-with-friction-multi
+   "Per-body Newton II on horizontal surface with kinetic friction: F - f = m * a (multi-body)"
+   (multi-body)
+   (surface (kind horizontal) (has-friction yes))
+   (force-on-body (force ?f) (body ?b))
+   (applied-force (symbol ?f))
+   (body (name ?b) (mass-var ?m) (accel-var ?a) (friction-var ?fk))
+   (solved-body (rule "normal") (body ?b))
+   (given (symbol ?f))
+   (given (symbol ?m))
+   (goal (symbol ?a))
+   (not (solved-body (rule "newton2_x_friction") (body ?b)))
+   =>
+   (bind ?eq (str-cat ?f " - " ?fk " = " ?m " * " ?a))
+   (assert (equation-derived
+      (id (str-cat "newton2_x_friction_" ?b))
+      (principle-key "kb.p.newton2_x_friction")
+      (expr ?eq)
+      (rule "r-newton2-horizontal-with-friction-multi")
+      (deps ?f ?fk ?m ?a)
+      (hint-key "kb.hint.newton2_x_friction")
+      (hint-params (str-cat "eq=" ?eq) (str-cat "f=" ?f) (str-cat "m=" ?m))))
+   (assert (trace-step
+      (rule "r-newton2-horizontal-with-friction-multi")
+      (principle-key "kb.p.newton2_x_friction")
+      (detail-key "kb.trace.eq_derived")
+      (detail-params (str-cat "eq=" ?eq))))
+   (assert (solved-body (rule "newton2_x_friction") (body ?b))))
+
+(defrule r-incline-frictionless-multi
+   "Per-body frictionless incline: m * a = P * sin(alpha) (multi-body)"
+   (multi-body)
+   (surface (kind inclined) (has-friction no) (angle-var ?alpha))
+   (body (name ?b) (mass-var ?m) (accel-var ?a) (weight-var ?p))
+   (solved-body (rule "weight") (body ?b))
+   (given (symbol ?alpha))
+   (goal (symbol ?a))
+   (not (solved-body (rule "incline") (body ?b)))
+   =>
+   (bind ?eq (str-cat ?m " * " ?a " = " ?p " * sin(" ?alpha ")"))
+   (assert (equation-derived
+      (id (str-cat "newton2_incline_" ?b))
+      (principle-key "kb.p.newton2_incline")
+      (expr ?eq)
+      (rule "r-incline-frictionless-multi")
+      (deps ?m ?a ?p ?alpha)
+      (hint-key "kb.hint.incline_frictionless")
+      (hint-params (str-cat "eq=" ?eq) (str-cat "alpha=" ?alpha))))
+   (assert (trace-step
+      (rule "r-incline-frictionless-multi")
+      (principle-key "kb.p.newton2_incline")
+      (detail-key "kb.trace.incline_frictionless")
+      (detail-params (str-cat "eq=" ?eq) (str-cat "alpha=" ?alpha))))
+   (assert (solved-body (rule "incline") (body ?b))))
+
+(defrule r-incline-with-friction-multi
+   "Per-body incline with friction: N = P*cos, f = mu*N, m*a = P*sin - f (multi-body)"
+   (multi-body)
+   (surface (kind inclined) (has-friction yes) (angle-var ?alpha) (mu-var ?mu))
+   (body (name ?b) (mass-var ?m) (accel-var ?a) (weight-var ?p) (normal-var ?n) (friction-var ?fk))
+   (solved-body (rule "weight") (body ?b))
+   (given (symbol ?alpha))
+   (given (symbol ?mu))
+   (goal (symbol ?a))
+   (not (solved-body (rule "incline_f") (body ?b)))
+   =>
+   (assert (equation-derived
+      (id (str-cat "normal_incline_" ?b))
+      (principle-key "kb.p.normal_incline")
+      (expr (str-cat ?n " = " ?p " * cos(" ?alpha ")"))
+      (rule "r-incline-with-friction-multi")
+      (deps ?n ?p ?alpha)))
+   (assert (equation-derived
+      (id (str-cat "friction_incline_" ?b))
+      (principle-key "kb.p.kinetic_friction")
+      (expr (str-cat ?fk " = " ?mu " * " ?n))
+      (rule "r-incline-with-friction-multi")
+      (deps ?fk ?mu ?n)))
+   (assert (equation-derived
+      (id (str-cat "newton2_incline_f_" ?b))
+      (principle-key "kb.p.newton2_incline_f")
+      (expr (str-cat ?m " * " ?a " = " ?p " * sin(" ?alpha ") - " ?fk))
+      (rule "r-incline-with-friction-multi")
+      (deps ?m ?a ?p ?alpha ?fk)
+      (hint-key "kb.hint.incline_friction")
+      (hint-params (str-cat "alpha=" ?alpha) (str-cat "mu=" ?mu))))
+   (assert (trace-step
+      (rule "r-incline-with-friction-multi")
+      (principle-key "kb.p.newton2_incline_f")
+      (detail-key "kb.trace.incline_friction")))
+   (assert (solved-body (rule "incline_f") (body ?b))))

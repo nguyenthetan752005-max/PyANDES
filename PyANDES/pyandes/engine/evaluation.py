@@ -144,6 +144,24 @@ class EvaluationReport:
         else:
             lines.append("- Mọi luật phát vết đều đã được kiểm chứng (bộ đề mẫu + test corpus).")
         lines.append("")
+        lines.append("## 4. Diễn giải & giới hạn")
+        lines.append("")
+        lines.append(
+            "- Điểm 100% đo trên **bộ đề mẫu + test corpus dùng chung** (không phải "
+            "tập held-out độc lập). Đây là **độ phủ luật** (rule coverage), không đồng "
+            "nghĩa đã chứng minh **tổng quát hoá** cho mọi bài mới."
+        )
+        lines.append(
+            "- Các luật 'công thức chuyên biệt ngữ cảnh' (Atwood, va chạm đàn hồi/"
+            "không đàn hồi, rơi tự do, nút Kirchhoff) được phạm vi hoá bằng "
+            "`(problem-scenario (kind ...))`; bài phải khai báo đúng `scenario`. "
+            "Định luật phổ quát (p=mv, J=F·dt, W=F·s, K=½mv², U=IR, P=UI, kinematics…) "
+            "không bị guard để giữ khả năng giải theo ký hiệu."
+        )
+        lines.append(
+            "- Kiểm thử chống 'bắn nhầm' nằm ở `tests/test_kb_guards.py`."
+        )
+        lines.append("")
         return "\n".join(lines)
 
 

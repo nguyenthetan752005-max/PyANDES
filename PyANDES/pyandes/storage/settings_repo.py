@@ -47,6 +47,9 @@ class SettingsRepository:
             color_correct=str(raw.get("color_correct", defaults.color_correct)),
             color_incorrect=str(raw.get("color_incorrect", defaults.color_incorrect)),
             window_geometry=str(raw.get("window_geometry", defaults.window_geometry)),
+            right_splitter_state=str(
+                raw.get("right_splitter_state", defaults.right_splitter_state)
+            ),
             last_problem_id=str(raw.get("last_problem_id", defaults.last_problem_id)),
             subject_filter=str(raw.get("subject_filter", defaults.subject_filter)),
         )
@@ -66,6 +69,7 @@ class SettingsRepository:
             "color_correct": options.color_correct,
             "color_incorrect": options.color_incorrect,
             "window_geometry": options.window_geometry,
+            "right_splitter_state": options.right_splitter_state,
             "last_problem_id": options.last_problem_id,
             "subject_filter": options.subject_filter,
         }

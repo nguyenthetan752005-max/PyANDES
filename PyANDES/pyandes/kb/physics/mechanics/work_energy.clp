@@ -51,6 +51,7 @@
 
 (defrule r-mechanical-energy-drop
    "Conservation of mechanical energy for free drop from rest at height h: 0.5 * m * v^2 = m * g * h"
+   (problem-scenario (kind mechanical-energy-drop))
    (given (symbol "m"))
    (given (symbol "h"))
    (given (symbol "g"))

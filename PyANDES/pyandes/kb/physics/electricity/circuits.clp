@@ -146,6 +146,7 @@
 
 (defrule r-kirchhoff-junction
    "Kirchhoff's junction rule: I = I1 + I2"
+   (problem-scenario (kind junction))
    (given (symbol "I1"))
    (given (symbol "I2"))
    (goal (symbol "I"))
@@ -163,4 +164,80 @@
       (principle-key "kb.p.kirchhoff")
       (detail-key "kb.trace.eq_derived")
       (detail-params "eq=I = I1 + I2"))))
+
+;;; --------------------------------------------------------------------------
+;;; N-ELEMENT RESISTOR NETWORKS (OPTIONAL)
+;;;   Author supplies the symbolic sum explicitly (CLIPSpy lacks multifield
+;;;   matching / str-explode):
+;;;     (resistor-network (kind series)   (name "net1") (sum "R1 + R2 + R3"))
+;;;     (resistor-network (kind parallel) (name "net1") (sum "1/R1 + 1/R2 + 1/R3"))
+;;;   Generalises the fixed two-resistor rules above without changing them.
+;;; --------------------------------------------------------------------------
+
+(defrule r-series-network-equivalent
+   "N series resistors: R_eq_<net> = sum(Ri) (author-provided sum string)"
+   (resistor-network (kind series) (name ?net) (sum ?sum))
+   (not (solved-network (kind series) (name ?net)))
+   =>
+   (bind ?req (str-cat "R_eq_" ?net))
+   (bind ?eq (str-cat ?req " = " ?sum))
+   (assert (equation-derived
+      (id (str-cat "req_series_" ?net))
+      (principle-key "kb.p.series_resistance")
+      (expr ?eq)
+      (rule "r-series-network-equivalent")
+      (deps ?req)
+      (hint-key "kb.hint.series_resistance")))
+   (assert (trace-step
+      (rule "r-series-network-equivalent")
+      (principle-key "kb.p.series_resistance")
+      (detail-key "kb.trace.eq_derived")
+      (detail-params (str-cat "eq=" ?eq))))
+   (assert (solved-network (kind series) (name ?net))))
+
+(defrule r-parallel-network-equivalent
+   "N parallel resistors: 1/R_eq_<net> = sum(1/Ri) (author-provided sum string)"
+   (resistor-network (kind parallel) (name ?net) (sum ?sum))
+   (not (solved-network (kind parallel) (name ?net)))
+   =>
+   (bind ?req (str-cat "R_eq_" ?net))
+   (bind ?eq (str-cat "1/" ?req " = " ?sum))
+   (assert (equation-derived
+      (id (str-cat "req_parallel_" ?net))
+      (principle-key "kb.p.parallel_resistance")
+      (expr ?eq)
+      (rule "r-parallel-network-equivalent")
+      (deps ?req)
+      (hint-key "kb.hint.parallel_resistance")))
+   (assert (trace-step
+      (rule "r-parallel-network-equivalent")
+      (principle-key "kb.p.parallel_resistance")
+      (detail-key "kb.trace.eq_derived")
+      (detail-params (str-cat "eq=" ?eq))))
+   (assert (solved-network (kind parallel) (name ?net))))
+
+(defrule r-network-current
+   "Total current from source through an N-resistor network: U = I * R_eq_<net>"
+   (resistor-network (kind ?kind) (name ?net) (sum ?sum))
+   (solved-network (kind ?kind) (name ?net))
+   (circuit-element (kind source) (value-var ?u))
+   (given (symbol ?u))
+   (goal (symbol "I"))
+   (not (solved-network (kind current) (name ?net)))
+   =>
+   (bind ?req (str-cat "R_eq_" ?net))
+   (bind ?eq (str-cat ?u " = I * " ?req))
+   (assert (equation-derived
+      (id (str-cat "req_current_" ?net))
+      (principle-key "kb.p.ohm_law")
+      (expr ?eq)
+      (rule "r-network-current")
+      (deps ?u "I" ?req)
+      (hint-key "kb.hint.ohm_law")))
+   (assert (trace-step
+      (rule "r-network-current")
+      (principle-key "kb.p.ohm_law")
+      (detail-key "kb.trace.eq_derived")
+      (detail-params (str-cat "eq=" ?eq))))
+   (assert (solved-network (kind current) (name ?net))))
 

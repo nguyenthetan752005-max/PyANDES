@@ -96,7 +96,7 @@ QToolBar#AndesToolStrip QToolButton {{
     border-radius: 4px;
     padding: 4px;
     min-width: 34px;
-    min-height: 32px;
+    min-height: 34px;
 }}
 QToolBar#AndesToolStrip QToolButton:hover {{
     background: qlineargradient(x1:0, y1:0, x2:0, y2:1, stop:0 #FFFFFF, stop:1 #D5E4F5);

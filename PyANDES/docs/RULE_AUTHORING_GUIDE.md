@@ -151,6 +151,7 @@ Việc cần làm:
 - **Comment đầu tệp**: mô tả chủ đề, phạm vi, ràng buộc, thứ tự nạp nếu đặc biệt.
 - **Tắt gợi ý**: có thể giữ luật trong KB nhưng loại khỏi gợi ý (ghi chú trong comment).
 - **Không hardcode đáp án** trong luật.
+- **Phạm vi hoá ngữ cảnh**: luật là *công thức chuyên biệt* (Atwood, va chạm đàn hồi/không đàn hồi, rơi tự do, nút Kirchhoff…) **phải** có `(problem-scenario (kind ...))` ở LHS; luật là *định luật phổ quát* (Newton, p=mv, W=F·s, K=½mv², U=IR…) **không** cần guard để vẫn giải theo ký hiệu.
 
 ---
 
@@ -158,7 +159,14 @@ Việc cần làm:
 
 - **Schema/khuôn mẫu** (`core/schemas.py`, `templates.clp`): kiểu dữ liệu dùng chung.
 - **Assumptions/nogood** (tương ứng `NewtonsNogoods.cl`): ràng buộc cấm tổ hợp không hợp lệ (ví dụ hai hệ trục, dạng phương trình trùng). Ở PyANDES thể hiện bằng điều kiện `(not ...)` trong luật và kiểm tra ở `engine/algebra.py`.
-- **Chẩn đoán lỗi** (`error_rules.clp`): sinh `error-diagnosis`, được `tutor`/`engine` diễn giải.
+- **Chẩn đoán lỗi** (`error_rules.clp`): sinh `error-diagnosis`, được `tutor`/`engine` diễn giải. Phân loại (taxonomy) hiện có:
+  1. **Sai dấu `+`/`−`** — vd `err_friction_plus`, `err_incline_friction_sign`, `err_junction_subtract`.
+  2. **Nhầm công thức** (series ↔ parallel) — vd `err_series_parallel_mix`.
+  3. **Nhầm lượng giác** (sin ↔ cos) — vd `err_magnetic_cos`.
+  4. **Sai hướng / đại lượng** — vd `err_buoyancy_g`, `err_snell_inv`, `err_wave_speed_inv`.
+  5. **Khối lượng ↔ trọng lượng** — vd `err_mass_as_weight` (needle `P-m`).
+  6. **Phản lực nghiêng = trọng lượng** — vd `err_normal_incline_equals_weight` (needle `N-P`).
+  - ✅ **Bộ khớp hiện tại là cấu trúc**: `engine/error_matching.py::pattern_matches` kiểm tra biểu thức con bằng SymPy trên `lhs`, `rhs`, `lhs−rhs` (tránh khớp tiền tố kiểu `p=m` khớp `p=m*g`), **fallback** khớp chuỗi con khi không parse được. `needle` là **biểu thức** (vd `P*sin(alpha)+f_ms`, `N-P`). Kiểm thử: `tests/test_kb_error_taxonomy.py`.
 - **Catalog/registries** (`core/catalog.py`): đăng ký nguyên lý, đại lượng, hằng số, đơn vị để hiển thị.
 - **Bài toán mẫu** (`data/problems/*.json`): dùng cho kiểm thử và đối chiếu.
 
@@ -187,6 +195,7 @@ python -m pytest pyandes/tests -q
 
 - [ ] Tệp đặt đúng thư mục môn/chuyên đề; nạp không lỗi.
 - [ ] Mỗi luật sinh kết luận có guard chống lặp.
+- [ ] Công thức chuyên biệt ngữ cảnh có `(problem-scenario (kind ...))`; bài mẫu/ca coverage khai báo đúng `scenario`.
 - [ ] `id`/`principle-key`/`rule` duy nhất.
 - [ ] Có khóa i18n cho tên nguyên lý, gợi ý, vết suy diễn (đủ cả `vi` và `en`).
 - [ ] Có ít nhất một bài test phủ luật mới.
@@ -247,6 +256,65 @@ Fact mặc định theo kịch bản nằm ở **dữ liệu**, không hardcode 
 - `test_all_subject_kb_files_load_in_clips`: nạp toàn bộ KB từng môn (bắt lỗi cú pháp / thiếu template).
 - `test_scenario_registry_is_valid`: `data/scenarios.json` đúng cấu trúc.
 
+### 10.3. Phạm vi hoá luật theo ngữ cảnh (scenario guard)
+
+Engine luôn assert `(problem-scenario (id ...) (subject ...) (kind <scenario>))`, nên luật chuyên biệt thêm pattern:
+
+```clips
+(defrule r-atwood-acceleration
+   "Atwood machine: a = (m1 - m2) * g / (m1 + m2)"
+   (problem-scenario (kind atwood))   ; <-- chỉ chạy khi bài khai báo scenario=atwood
+   (given (symbol "m1")) ...)
+```
+
+- Công thức **chuyên biệt** (Atwood, elastic/inelastic collision, mechanical-energy-drop, junction) → **bắt buộc** guard.
+- Định luật **phổ quát** (Newton, kinematics, p=mv, J=F·dt, W=F·s, K=½mv², U=IR, P=UI) → **không** guard để tác giả chỉ cần dùng đúng ký hiệu là giải được.
+- Bài mẫu/coverage phải khai báo `scenario` khớp kind (xem `engine/coverage_cases.py::CASE_SCENARIOS`).
+- Kiểm thử chống bắn nhầm: `tests/test_kb_guards.py` (bài `m1,m2,g → a` không phải Atwood thì **không** sinh `atwood_a`).
+
+### 10.4. `symbol_map` — cho phép đề dùng ký hiệu riêng
+
+Bài JSON có thể ánh xạ *ký hiệu canonical (luật dùng) → ký hiệu hiển thị của đề*:
+
+```json
+"symbol_map": { "F": "F_net", "a": "a_net" }
+```
+
+- Engine vẫn assert thêm `given`/`goal` theo ký hiệu **canonical** để luật ký hiệu khớp; `SolutionGraph` tự đổi lại **ký hiệu hiển thị** (expr/deps/trace) cho khớp đề.
+- `symbol_map` rỗng ⇒ hành vi y như cũ. Kiểm thử: `tests/test_kb_symbol_map.py`.
+- Ưu điểm: không phải viết lại luật cho từng bộ ký hiệu; vẫn giữ được tính "variable-agnostic" ở tầng fact (body/surface/circuit-element).
+
+### 10.5. Đa vật (multi-body) — tùy chọn, tương thích ngược
+
+Bài nhiều vật khai báo thêm fact `(multi-body)` cùng fact theo từng vật:
+
+```clips
+(multi-body)
+(surface (kind horizontal) (has-friction no))
+(body (name "b1") (mass-var "m1") (accel-var "a1") (weight-var "P1"))
+(body (name "b2") (mass-var "m2") (accel-var "a2") (weight-var "P2"))
+(applied-force (symbol "F1") (direction right))
+(force-on-body (force "F1") (body "b1"))
+```
+
+- Khi có `(multi-body)`, các luật đơn vật cũ bị tắt bằng `(not (multi-body))` để tránh trùng; luật `*-multi` sinh **id theo vật** (`weight_b1`, `newton2_x_b1`, …) nên không đụng id cũ (`weight`, `newton2_x`) và không xung đột khi nhiều vật.
+- Biến có chữ số cuối (`a1`, `P1`, `m1`, …) nay được bộ đại số coi là **ký hiệu nguyên tử** (trước đây `P2` bị hiểu thành `2*P`).
+- Kiểm thử: `tests/test_multi_body.py`, ca coverage `multi_body_a1`.
+
+### 10.6. Mạng N điện trở (tùy chọn)
+
+CLIPSpy trong repo không khớp `$?multifield` và thiếu `str-explode`, nên mạng N phần tử dùng **chuỗi tổng do tác giả cung cấp**:
+
+```clips
+(resistor-network (kind series)   (name "net1") (sum "R1 + R2 + R3"))
+(resistor-network (kind parallel) (name "net1") (sum "1/R1 + 1/R2 + 1/R3"))
+(circuit-element (kind source) (value-var "U"))
+```
+
+- Luật `r-series-network-equivalent` / `r-parallel-network-equivalent` sinh `R_eq_<net> = sum` (id `req_series_<net>`/`req_parallel_<net>`); `r-network-current` sinh `U = I * R_eq_<net>`.
+- Không đụng mạch 2 điện trở cũ (`series_req`…); đây là tính năng opt-in.
+- Kiểm thử: `tests/test_kb_network.py`, ca `series_three` / `parallel_three`.
+
 ---
 
-*Cập nhật lần cuối: bổ sung registry scenario + quality gates; tái cấu trúc repo `PyANDES/` + `ANDES_Origin/`.*
+*Cập nhật lần cuối: thêm scenario guard, `symbol_map`, đa vật (multi-body), mạng N điện trở, matcher lỗi cấu trúc (AST) + taxonomy mở rộng; sửa parser ký hiệu có chữ số; registry scenario + quality gates.*

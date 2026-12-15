@@ -40,6 +40,36 @@ from .diagram_items import (
 )
 from .physics_items import AxesItem, VectorItem
 
+
+def _jsonable(value):
+    """Chuyển QPointF/QRectF (và cấu trúc lồng nhau) sang dạng JSON serialize được."""
+    if isinstance(value, QPointF):
+        return [value.x(), value.y()]
+    if isinstance(value, QRectF):
+        return [value.x(), value.y(), value.width(), value.height()]
+    if isinstance(value, dict):
+        return {k: _jsonable(v) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_jsonable(v) for v in value]
+    return value
+
+
+def _as_point(value) -> QPointF:
+    if isinstance(value, QPointF):
+        return value
+    if isinstance(value, (list, tuple)) and len(value) >= 2:
+        return QPointF(float(value[0]), float(value[1]))
+    return QPointF(0.0, 0.0)
+
+
+def _as_rect(value) -> QRectF:
+    if isinstance(value, QRectF):
+        return value
+    if isinstance(value, (list, tuple)) and len(value) >= 4:
+        return QRectF(float(value[0]), float(value[1]), float(value[2]), float(value[3]))
+    return QRectF()
+
+
 class CanvasScene(QGraphicsScene):
     def __init__(self, options: AppOptions, parent=None) -> None:
         super().__init__(parent)
@@ -82,6 +112,8 @@ class CanvasView(QGraphicsView):
         self._start: Optional[QPointF] = None
         self._draft = None
         self._counter = 0
+        # Preset đại lượng cho vectơ sắp vẽ: (nhãn, quantity_kind). Mặc định Lực (F).
+        self._vector_preset: tuple[str, str] = ("F", QuantityKind.FORCE.value)
 
         # Trạng thái kéo chốt trực tiếp (tip/tail vectơ hoặc xoay hệ trục)
         self._drag_handle: Optional[tuple[QGraphicsItem, str, dict]] = None
@@ -132,6 +164,16 @@ class CanvasView(QGraphicsView):
         else:
             self.setDragMode(QGraphicsView.DragMode.NoDrag)
             self.setCursor(Qt.CursorShape.CrossCursor)
+
+    def set_vector_preset(self, label: str, quantity_kind: str) -> None:
+        """Đặt đại lượng (nhãn + loại) cho vectơ sẽ vẽ tiếp theo (Lực/Vận tốc/...)."""
+        self._vector_preset = (
+            label or "F",
+            quantity_kind or QuantityKind.FORCE.value,
+        )
+
+    def vector_preset(self) -> tuple[str, str]:
+        return self._vector_preset
 
     def tool(self) -> Tool:
         return self._tool
@@ -307,7 +349,8 @@ class CanvasView(QGraphicsView):
                 start=pos,
                 end=pos,
                 options=self.options,
-                label="F",
+                label=self._vector_preset[0],
+                quantity_kind=self._vector_preset[1],
                 on_edit_request=lambda it: self.vector_edit_requested.emit(it),
             )
         elif self._tool == Tool.LINE:
@@ -590,6 +633,18 @@ class CanvasView(QGraphicsView):
             )
         )
 
+    def select_all(self) -> None:
+        """Chọn mọi đối tượng cấp cao đang có trên Canvas (Ctrl+A)."""
+        for item in self.scene().items():
+            if item.parentItem() is None and item.flags() & QGraphicsItem.GraphicsItemFlag.ItemIsSelectable:
+                item.setSelected(True)
+
+    def duplicate_selected(self) -> None:
+        """Nhân bản các vectơ đang chọn (lệch nhẹ để không đè lên bản gốc)."""
+        for item in list(self.scene().selectedItems()):
+            if isinstance(item, VectorItem) and item.parentItem() is None:
+                self._duplicate_vector(item)
+
     def _snapped(self, start: QPointF, end: QPointF) -> QPointF:
         step = int(self.options.angle_snap)
         if step <= 0:
@@ -640,6 +695,131 @@ class CanvasView(QGraphicsView):
         self.undo_stack.clear()
         self.scene().clear()
         self._counter = 0
+
+    # -- Lưu/khôi phục bản vẽ theo bài (dùng cho WorkspaceRepository) ---------
+
+    def serialize_state(self) -> List[dict]:
+        """Trích toàn bộ đối tượng cấp cao thành danh sách bản ghi JSON-được."""
+        records: List[dict] = []
+        for item in self.scene().items():
+            if item.parentItem() is not None:
+                continue
+            record = self._item_to_record(item)
+            if record is not None:
+                records.append(record)
+        return records
+
+    def _item_to_record(self, item) -> Optional[dict]:
+        if isinstance(item, VectorItem):
+            return {"type": "vector", "entry_id": item.entry_id, "state": _jsonable(item.snapshot_state())}
+        if isinstance(item, AxesItem):
+            return {"type": "axes", "entry_id": item.entry_id, "state": _jsonable(item.snapshot_state())}
+        if isinstance(item, CanvasEquationItem):
+            return {"type": "equation", "entry_id": item.entry_id, "state": _jsonable(item.snapshot_state())}
+        if isinstance(item, TextNoteItem):
+            return {"type": "text", "entry_id": None, "state": _jsonable(item.snapshot_state())}
+        if isinstance(item, DiagramLineItem):
+            return {"type": "line", "entry_id": None, "state": _jsonable(item.snapshot_state())}
+        if isinstance(item, DiagramRectItem):
+            return {"type": "rect", "entry_id": None, "state": _jsonable(item.snapshot_state())}
+        if isinstance(item, DiagramEllipseItem):
+            return {"type": "ellipse", "entry_id": None, "state": _jsonable(item.snapshot_state())}
+        return None
+
+    def restore_state(self, records: List[dict]) -> None:
+        """Dựng lại bản vẽ từ danh sách bản ghi (xóa bản vẽ hiện tại, không đẩy Undo)."""
+        self.clear_all()
+        for record in records or []:
+            item = self._record_to_item(record)
+            if item is not None:
+                self.scene().addItem(item)
+        self._counter = self._max_entry_counter(records)
+        self.undo_stack.clear()
+
+    def _record_to_item(self, record) -> Optional[QGraphicsItem]:
+        if not isinstance(record, dict):
+            return None
+        kind = record.get("type")
+        raw = record.get("state") or {}
+        if not isinstance(raw, dict):
+            return None
+        entry_id = str(record.get("entry_id") or self._next_id("item"))
+        origin = _as_point(raw.get("pos"))
+        if kind == "vector":
+            state = dict(raw)
+            state["pos"] = origin
+            state["vec"] = _as_point(raw.get("vec"))
+            offset = raw.get("label_offset")
+            state["label_offset"] = _as_point(offset) if offset else None
+            item = VectorItem(
+                entry_id=entry_id,
+                start=origin,
+                end=origin + state["vec"],
+                options=self.options,
+                on_edit_request=lambda it: self.vector_edit_requested.emit(it),
+            )
+            item.apply_state(state)
+            return item
+        if kind == "axes":
+            state = dict(raw)
+            state["pos"] = origin
+            item = AxesItem(
+                entry_id=entry_id,
+                origin=origin,
+                options=self.options,
+                on_edit_request=lambda it: self.axes_edit_requested.emit(it),
+            )
+            item.apply_state(state)
+            return item
+        if kind == "equation":
+            state = dict(raw)
+            state["pos"] = origin
+            item = CanvasEquationItem(
+                entry_id,
+                str(raw.get("text", "")),
+                origin,
+                self.options,
+                on_changed=lambda it: self.entry_committed.emit(
+                    EquationEntry(it.entry_id, 0, it.toPlainText())
+                ),
+            )
+            item.apply_state(state)
+            return item
+        if kind == "text":
+            state = dict(raw)
+            state["pos"] = origin
+            item = TextNoteItem(str(raw.get("text", "")), origin)
+            item.apply_state(state)
+            return item
+        if kind == "line":
+            state = dict(raw)
+            state["pos"] = origin
+            state["p1"] = _as_point(raw.get("p1"))
+            state["p2"] = _as_point(raw.get("p2"))
+            item = DiagramLineItem(0.0, 0.0, 0.0, 0.0)
+            item.apply_state(state)
+            return item
+        if kind in ("rect", "ellipse"):
+            state = dict(raw)
+            state["pos"] = origin
+            state["rect"] = _as_rect(raw.get("rect"))
+            item = DiagramRectItem(QRectF()) if kind == "rect" else DiagramEllipseItem(QRectF())
+            item.apply_state(state)
+            return item
+        return None
+
+    @staticmethod
+    def _max_entry_counter(records: List[dict]) -> int:
+        max_n = 0
+        for record in records or []:
+            if not isinstance(record, dict):
+                continue
+            entry_id = str(record.get("entry_id") or "")
+            if "_" in entry_id:
+                tail = entry_id.rsplit("_", 1)[-1]
+                if tail.isdigit():
+                    max_n = max(max_n, int(tail))
+        return max_n
 
     def add_vector_programmatic(
         self,

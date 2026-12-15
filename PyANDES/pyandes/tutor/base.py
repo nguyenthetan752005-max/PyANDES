@@ -34,6 +34,7 @@ from ..core.schemas import (
     parse_number,
 )
 from ..storage.problem_repo import ProblemRepository
+from ..engine.error_matching import pattern_matches
 from .bkt import BKTParams, BayesianKnowledgeTracing, StudentModel
 from .socratic import (
     DialogueContext,
@@ -302,11 +303,10 @@ class BaseTutorService(ABC):
     def _match_equation_buggy(
         self, raw_text: str, prob: ProblemData
     ) -> Optional[BuggyRuleSpec]:
-        norm = norm_equation(raw_text)
         for rule in prob.get_buggy_rules(i18n.language()):
             if rule.kind == "eq_contains":
-                needle = norm_equation(str(rule.params.get("needle", "")))
-                if needle and needle in norm:
+                needle = str(rule.params.get("needle", ""))
+                if needle and pattern_matches(raw_text, needle):
                     return rule
         return None
 
@@ -321,9 +321,9 @@ class BaseTutorService(ABC):
                 if abs(ans_val - val) <= tol:
                     return rule
             elif rule.kind == "eq_contains":
-                needle = norm_equation(str(rule.params.get("needle", "")))
+                needle = str(rule.params.get("needle", ""))
                 if needle and any(
-                    needle in norm_equation(e.raw_text) for e in snapshot.equations
+                    pattern_matches(e.raw_text, needle) for e in snapshot.equations
                 ):
                     return rule
             elif rule.kind == "vector_direction":

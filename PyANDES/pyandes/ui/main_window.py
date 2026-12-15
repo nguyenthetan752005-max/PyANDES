@@ -2,14 +2,17 @@
 """Cửa sổ chính PyAndes Workbench — chuẩn Andes gốc + nút bánh răng Cài đặt + i18n Anh/Việt."""
 from __future__ import annotations
 
+import re
+from pathlib import Path
 from typing import Dict
 
-from PyQt6.QtCore import QByteArray, QSize, Qt, QTimer
-from PyQt6.QtGui import QAction, QActionGroup, QKeySequence
+from PyQt6.QtCore import QByteArray, QRectF, QSize, Qt, QTimer
+from PyQt6.QtGui import QAction, QActionGroup, QColor, QImage, QKeySequence, QPainter
 from PyQt6.QtWidgets import (
     QApplication,
     QCheckBox,
     QDialog,
+    QFileDialog,
     QFrame,
     QHBoxLayout,
     QLabel,
@@ -34,11 +37,12 @@ from ..core.protocol import (
     ITutorService,
     TutorResponse,
 )
-from ..core.schemas import CheckMode, ProblemData, WorkspaceSnapshot
+from ..core.schemas import CheckMode, ProblemData, QuantityKind, WorkspaceSnapshot
 from ..core.subject_profile import SubjectProfile, available_subjects, get_subject_profile
 from ..storage.history_repo import HistoryRepository
 from ..storage.problem_repo import ProblemRepository
 from ..storage.settings_repo import SettingsRepository
+from ..storage.workspace_repo import WorkspaceRepository
 from . import theme
 from .canvas import AxesItem, CanvasScene, CanvasView, Tool, VectorItem
 from .commands import ModifyItemStateCommand
@@ -59,6 +63,16 @@ from .panels import EquationPanel, SkillPanel, TutorPanel, VariablePanel
 from .qt_translator import apply_qt_builtin_language
 
 
+# Preset vectơ nhanh (nhãn ASCII, loại đại lượng canonical) — nhãn hiển thị lấy từ khóa `qty.*`.
+_VECTOR_PRESETS = (
+    ("F", QuantityKind.FORCE.value),
+    ("v", QuantityKind.VELOCITY.value),
+    ("a", QuantityKind.ACCELERATION.value),
+    ("d", QuantityKind.DISPLACEMENT.value),
+    ("p", QuantityKind.MOMENTUM.value),
+)
+
+
 class MainWindow(QMainWindow):
     def __init__(
         self,
@@ -76,6 +90,12 @@ class MainWindow(QMainWindow):
         # vào settings thật khi dựng cửa sổ tạm trong test).
         self._persist_state = settings_repo is not None
         self.settings_repo = settings_repo or SettingsRepository()
+        # Bản vẽ lưu theo bài nằm cạnh settings (tự cô lập khi test dùng settings tạm).
+        self.workspace_repo = (
+            WorkspaceRepository(self.settings_repo.path.parent / "workspaces")
+            if self._persist_state
+            else None
+        )
         self.options = options or self.settings_repo.load()
         i18n.set_language(self.options.language)
 
@@ -121,8 +141,9 @@ class MainWindow(QMainWindow):
         top_layout.setContentsMargins(10, 5, 10, 5)
         top_layout.setSpacing(8)
 
-        self.code_badge = QLabel("fma")
+        self.code_badge = QLabel("")
         self.code_badge.setObjectName("ProblemCodeBadge")
+        self.code_badge.setMaximumWidth(300)
         top_layout.addWidget(self.code_badge)
 
         self.mode_badge = QLabel("")
@@ -175,6 +196,10 @@ class MainWindow(QMainWindow):
         top_layout.addWidget(self.grid_btn)
 
         top_layout.addStretch(1)
+
+        self.timer_caption = QLabel("")
+        self.timer_caption.setObjectName("Muted")
+        top_layout.addWidget(self.timer_caption)
 
         self.timer_label = QLabel("00:00")
         self.timer_label.setObjectName("Muted")
@@ -248,8 +273,9 @@ class MainWindow(QMainWindow):
         right_splitter.setHandleWidth(7)
         right_splitter.addWidget(self.work_tabs)
         right_splitter.addWidget(self.tutor_panel)
-        right_splitter.setSizes([310, 410])
+        right_splitter.setSizes([290, 430])
         right_splitter.setChildrenCollapsible(False)
+        self.right_splitter = right_splitter
 
         main_splitter = QSplitter(Qt.Orientation.Horizontal)
         main_splitter.setHandleWidth(7)
@@ -284,12 +310,19 @@ class MainWindow(QMainWindow):
         )
         self.problem_menu = bar.addMenu("")
         self.subject_menu = bar.addMenu("")
+        self.edit_menu = bar.addMenu("")
+        self.diagram_menu = bar.addMenu("")
         self.physics_menu = bar.addMenu("")
+        self.view_menu = bar.addMenu("")
         self.help_menu = bar.addMenu("")
 
         self._physics_actions: Dict[str, QAction] = {}
+        self._diagram_tool_actions: Dict[Tool, QAction] = {}
 
         self._rebuild_subject_menu()
+        self._build_edit_menu()
+        self._build_diagram_menu()
+        self._build_view_menu()
 
         self.docs_act = QAction("", self)
         self.docs_act.setShortcut("Ctrl+Shift+D")
@@ -330,11 +363,152 @@ class MainWindow(QMainWindow):
         quit_act.triggered.connect(self.close)
         self.problem_menu.addAction(quit_act)
 
+    # ------------------------------------------------------------------
+    # Menu mở rộng chuẩn Andes gốc: Sửa / Sơ đồ / Xem (khám phá chức năng)
+    # ------------------------------------------------------------------
+
+    def _build_edit_menu(self) -> None:
+        self.edit_menu.clear()
+        # Lưu ý: KHÔNG đặt lại phím tắt Undo/Redo/Delete cho QAction vì các nút
+        # trên thanh trên (self.undo_btn...) đã sở hữu phím tắt đó — tránh xung đột
+        # "ambigous shortcut" khiến cả hai ngừng hoạt động.
+        self.undo_act = QAction(tr("menu.edit.undo"), self)
+        self.undo_act.triggered.connect(self.canvas.undo_stack.undo)
+        self.redo_act = QAction(tr("menu.edit.redo"), self)
+        self.redo_act.triggered.connect(self.canvas.undo_stack.redo)
+        self.delete_act = QAction(tr("menu.edit.delete"), self)
+        self.delete_act.triggered.connect(self.canvas.delete_selected)
+        self.duplicate_act = QAction(tr("menu.edit.duplicate"), self)
+        self.duplicate_act.setShortcut("Ctrl+D")
+        self.duplicate_act.triggered.connect(self.canvas.duplicate_selected)
+        self.clear_canvas_act = QAction(tr("menu.edit.clear"), self)
+        self.clear_canvas_act.triggered.connect(self.canvas.clear_via_undo)
+        self.select_all_act = QAction(tr("menu.edit.select_all"), self)
+        self.select_all_act.setShortcut(QKeySequence.StandardKey.SelectAll)
+        self.select_all_act.triggered.connect(self.canvas.select_all)
+
+        self.edit_menu.addAction(self.undo_act)
+        self.edit_menu.addAction(self.redo_act)
+        self.edit_menu.addSeparator()
+        self.edit_menu.addAction(self.delete_act)
+        self.edit_menu.addAction(self.duplicate_act)
+        self.edit_menu.addAction(self.clear_canvas_act)
+        self.edit_menu.addSeparator()
+        self.edit_menu.addAction(self.select_all_act)
+
+        self.undo_act.setEnabled(False)
+        self.redo_act.setEnabled(False)
+        self.delete_act.setEnabled(False)
+        self.duplicate_act.setEnabled(False)
+
+    def _build_diagram_menu(self) -> None:
+        self.diagram_menu.clear()
+        tool_items = (
+            (Tool.LINE, "menu.diagram.line"),
+            (Tool.RECT, "menu.diagram.rect"),
+            (Tool.ELLIPSE, "menu.diagram.ellipse"),
+            (Tool.TEXT, "menu.diagram.text"),
+            (Tool.EQUATION, "menu.diagram.equation"),
+            (Tool.AXES, "menu.diagram.axes"),
+        )
+        for tool, key in tool_items:
+            act = QAction(tr(key), self)
+            act.triggered.connect(lambda _c=False, t=tool: self._select_tool(t))
+            self.diagram_menu.addAction(act)
+            self._diagram_tool_actions[tool] = act
+
+        self.vector_menu = self.diagram_menu.addMenu(
+            tr("menu.diagram.vector").replace("&", "&&")
+        )
+        for label, kind in _VECTOR_PRESETS:
+            act = QAction(tr(f"qty.{kind}"), self)
+            act.triggered.connect(
+                lambda _c=False, l=label, k=kind: self._select_vector_preset(l, k)
+            )
+            self.vector_menu.addAction(act)
+
+        self.diagram_menu.addSeparator()
+        self.export_act = QAction(tr("menu.diagram.export"), self)
+        self.export_act.triggered.connect(self._export_diagram)
+        self.print_act = QAction(tr("menu.diagram.print"), self)
+        self.print_act.triggered.connect(self._print_diagram)
+        self.diagram_menu.addAction(self.export_act)
+        self.diagram_menu.addAction(self.print_act)
+        self.diagram_menu.addSeparator()
+        self.select_tool_act = QAction(tr("menu.diagram.select"), self)
+        self.select_tool_act.triggered.connect(lambda: self._select_tool(Tool.SELECT))
+        self.diagram_menu.addAction(self.select_tool_act)
+
+    def _build_view_menu(self) -> None:
+        self.view_menu.clear()
+        self.right_pane_act = QAction(tr("menu.view.toggle_right"), self)
+        self.right_pane_act.setCheckable(True)
+        self.right_pane_act.setChecked(True)
+        self.right_pane_act.toggled.connect(self._toggle_right_pane)
+
+        self.toolstrip_act = QAction(tr("menu.view.toggle_toolstrip"), self)
+        self.toolstrip_act.setCheckable(True)
+        self.toolstrip_act.setChecked(True)
+        self.toolstrip_act.toggled.connect(self._toggle_toolstrip)
+
+        self.zoombar_act = QAction(tr("menu.view.toggle_zoom"), self)
+        self.zoombar_act.setCheckable(True)
+        self.zoombar_act.setChecked(True)
+        self.zoombar_act.toggled.connect(self._toggle_zoom_bar)
+
+        self.grid_act = QAction(tr("menu.view.grid"), self)
+        self.grid_act.setCheckable(True)
+        self.grid_act.setChecked(self.options.show_grid)
+        self.grid_act.toggled.connect(self._on_grid_act_toggled)
+
+        self.zoom_in_act = QAction(tr("menu.view.zoom_in"), self)
+        self.zoom_in_act.triggered.connect(self.canvas.zoom_in)
+        self.zoom_out_act = QAction(tr("menu.view.zoom_out"), self)
+        self.zoom_out_act.triggered.connect(self.canvas.zoom_out)
+        self.zoom_fit_act = QAction(tr("menu.view.zoom_fit"), self)
+        self.zoom_fit_act.triggered.connect(self.canvas.fit_view)
+        self.zoom_reset_act = QAction(tr("menu.view.zoom_reset"), self)
+        self.zoom_reset_act.triggered.connect(self.canvas.zoom_reset)
+
+        self.view_menu.addAction(self.right_pane_act)
+        self.view_menu.addAction(self.toolstrip_act)
+        self.view_menu.addAction(self.zoombar_act)
+        self.view_menu.addSeparator()
+        self.view_menu.addAction(self.grid_act)
+        self.view_menu.addSeparator()
+        self.view_menu.addAction(self.zoom_in_act)
+        self.view_menu.addAction(self.zoom_out_act)
+        self.view_menu.addAction(self.zoom_fit_act)
+        self.view_menu.addAction(self.zoom_reset_act)
+
+    def _toggle_right_pane(self, checked: bool) -> None:
+        self.right_splitter.setVisible(checked)
+
+    def _toggle_toolstrip(self, checked: bool) -> None:
+        if hasattr(self, "toolstrip") and self.toolstrip is not None:
+            self.toolstrip.setVisible(checked)
+
+    def _toggle_zoom_bar(self, checked: bool) -> None:
+        self.canvas.zoom_bar.setVisible(checked)
+
+    def _on_grid_act_toggled(self, checked: bool) -> None:
+        self.options.show_grid = checked
+        self.scene.update()
+        self._sync_grid_button(checked)
+
     def _restore_window_state(self) -> None:
         geom = getattr(self.options, "window_geometry", "") or ""
         if geom:
             try:
                 self.restoreGeometry(QByteArray.fromBase64(geom.encode("ascii")))
+            except Exception:
+                pass
+        splitter_state = getattr(self.options, "right_splitter_state", "") or ""
+        if splitter_state:
+            try:
+                self.right_splitter.restoreState(
+                    QByteArray.fromBase64(splitter_state.encode("ascii"))
+                )
             except Exception:
                 pass
 
@@ -371,7 +545,11 @@ class MainWindow(QMainWindow):
         strip.setObjectName("AndesToolStrip")
         strip.setMovable(False)
         strip.setToolButtonStyle(Qt.ToolButtonStyle.ToolButtonIconOnly)
+        # Icon vẽ ở 24px nhưng vùng chứa của nút nhỏ hơn (padding+border) khiến icon
+        # bị cắt cạnh. Đặt icon-size rõ ràng (20px) để icon luôn nằm lọt trong nút.
+        strip.setIconSize(QSize(20, 20))
         self.addToolBar(Qt.ToolBarArea.LeftToolBarArea, strip)
+        self.toolstrip = strip
 
         group = QActionGroup(self)
         group.setExclusive(True)
@@ -408,8 +586,9 @@ class MainWindow(QMainWindow):
     def _build_status(self) -> None:
         bar = QStatusBar()
         self.status_hint = QLabel("")
-        self.coord_label = QLabel("x=0, y=0")
+        self.coord_label = QLabel("")
         self.coord_label.setObjectName("Muted")
+        self.coord_label.setToolTip(tr("status.coord_tip"))
         bar.addWidget(self.status_hint, 1)
         bar.addPermanentWidget(self.coord_label)
         self.setStatusBar(bar)
@@ -419,21 +598,27 @@ class MainWindow(QMainWindow):
         self.redo_btn.clicked.connect(self.canvas.undo_stack.redo)
         self.canvas.undo_stack.canUndoChanged.connect(self.undo_btn.setEnabled)
         self.canvas.undo_stack.canRedoChanged.connect(self.redo_btn.setEnabled)
+        # Đồng bộ trạng thái bật/tắt cho các mục menu "Sửa"
+        self.canvas.undo_stack.canUndoChanged.connect(self.undo_act.setEnabled)
+        self.canvas.undo_stack.canRedoChanged.connect(self.redo_act.setEnabled)
 
         self.delete_btn.clicked.connect(self.canvas.delete_selected)
         self.clear_btn.clicked.connect(self.canvas.clear_via_undo)
         self.grid_btn.toggled.connect(self._on_grid_btn_toggled)
         self.canvas.grid_toggled.connect(self._sync_grid_button)
         self.scene.selectionChanged.connect(self._update_delete_btn_state)
+        self.scene.selectionChanged.connect(self._update_edit_actions_state)
         self.canvas.tool_auto_reset.connect(lambda: self._select_tool(Tool.SELECT))
 
         self.canvas.entry_committed.connect(self._on_entry_committed)
+        self.canvas.entry_deleted.connect(lambda _eid: self._refresh_vector_table())
         self.canvas.cursor_moved.connect(self._on_cursor_moved)
         self.canvas.vector_edit_requested.connect(self._edit_vector)
         self.canvas.axes_edit_requested.connect(self._edit_axes)
 
         self.var_panel.variable_committed.connect(self._on_entry_committed)
         self.eq_panel.equation_committed.connect(self._on_entry_committed)
+        self.eq_panel.validate_requested.connect(self._check_equation)
 
         self.tutor_panel.check_requested.connect(self._check_all)
         self.tutor_panel.hint_requested.connect(self._request_hint)
@@ -450,11 +635,15 @@ class MainWindow(QMainWindow):
         # Menus
         self.problem_menu.setTitle(tr("menu.problem"))
         self._rebuild_subject_menu()
+        self.edit_menu.setTitle(tr("menu.edit").replace("&", "&&"))
+        self.diagram_menu.setTitle(tr("menu.diagram").replace("&", "&&"))
+        self.view_menu.setTitle(tr("menu.view").replace("&", "&&"))
         self.help_menu.setTitle(tr("menu.help"))
         self.docs_act.setText(tr("menu.help.docs"))
         self.about_act.setText(tr("menu.help.about"))
         self._apply_subject_profile(get_subject_profile(self._problem.subject))
         self._rebuild_problem_menu()
+        self._retranslate_extra_menus()
 
         # Top bar
         self.undo_btn.setToolTip(tr("topbar.undo_tip"))
@@ -464,7 +653,11 @@ class MainWindow(QMainWindow):
         self.grid_btn.setToolTip(tr("topbar.grid_tip"))
         self.browse_btn.setText(tr("topbar.library"))
         self.kb_trace_btn.setText(tr("topbar.kb_trace"))
+        self.kb_trace_btn.setToolTip(tr("topbar.kb_trace_tip"))
+        self.browse_btn.setToolTip(tr("topbar.library_tip"))
         self.settings_btn.setToolTip(tr("topbar.settings_tip"))
+        self.timer_caption.setText(tr("topbar.timer"))
+        self.coord_label.setToolTip(tr("status.coord_tip"))
 
         # Toolstrip tooltips
         tool_keys = {
@@ -503,8 +696,45 @@ class MainWindow(QMainWindow):
         self.tutor_panel.retranslate_ui()
         self.status_hint.setText(tr("status.ready"))
 
+    def _retranslate_extra_menus(self) -> None:
+        """Cập nhật nhãn cho các menu Sửa / Sơ đồ / Xem khi hot-switch ngôn ngữ."""
+        self.undo_act.setText(tr("menu.edit.undo"))
+        self.redo_act.setText(tr("menu.edit.redo"))
+        self.delete_act.setText(tr("menu.edit.delete"))
+        self.duplicate_act.setText(tr("menu.edit.duplicate"))
+        self.clear_canvas_act.setText(tr("menu.edit.clear"))
+        self.select_all_act.setText(tr("menu.edit.select_all"))
+
+        diag_keys = {
+            Tool.LINE: "menu.diagram.line",
+            Tool.RECT: "menu.diagram.rect",
+            Tool.ELLIPSE: "menu.diagram.ellipse",
+            Tool.TEXT: "menu.diagram.text",
+            Tool.EQUATION: "menu.diagram.equation",
+            Tool.AXES: "menu.diagram.axes",
+        }
+        for tool, key in diag_keys.items():
+            if tool in self._diagram_tool_actions:
+                self._diagram_tool_actions[tool].setText(tr(key).replace("&", "&&"))
+        self.vector_menu.setTitle(tr("menu.diagram.vector").replace("&", "&&"))
+        self.export_act.setText(tr("menu.diagram.export"))
+        self.print_act.setText(tr("menu.diagram.print"))
+        self.select_tool_act.setText(tr("menu.diagram.select"))
+
+        self.right_pane_act.setText(tr("menu.view.toggle_right"))
+        self.toolstrip_act.setText(tr("menu.view.toggle_toolstrip"))
+        self.zoombar_act.setText(tr("menu.view.toggle_zoom"))
+        self.grid_act.setText(tr("menu.view.grid"))
+        self.zoom_in_act.setText(tr("menu.view.zoom_in"))
+        self.zoom_out_act.setText(tr("menu.view.zoom_out"))
+        self.zoom_fit_act.setText(tr("menu.view.zoom_fit"))
+        self.zoom_reset_act.setText(tr("menu.view.zoom_reset"))
+
     def _refresh_problem_header(self) -> None:
         lang = i18n.language()
+        # Badge hiển thị tiêu đề thân thiện (đã bản địa hóa); mã bài chỉ ở tooltip.
+        self.code_badge.setText(self._problem.get_title(lang))
+        self.code_badge.setToolTip(tr("topbar.problem_code", code=self._problem.id))
         self.title_label.setText(
             f"{self._problem.get_title(lang)}  "
             f"[{self._problem.get_topic(lang)} • {self._problem.get_difficulty(lang)}]"
@@ -540,9 +770,16 @@ class MainWindow(QMainWindow):
         # 1) Bật/ẩn công cụ vẽ theo môn trên thanh dọc bên trái
         for tool, act in self._tool_actions.items():
             act.setVisible(tool.value in profile.enabled_tools)
+        # 1b) Đồng bộ ẩn/hiện công cụ trong menu "Sơ đồ" và submenu "Vectơ" theo môn
+        for tool, act in getattr(self, "_diagram_tool_actions", {}).items():
+            act.setVisible(tool.value in profile.enabled_tools)
+        if hasattr(self, "vector_menu"):
+            self.vector_menu.menuAction().setVisible("vector" in profile.enabled_tools)
         # 2) Cập nhật thanh ký hiệu nhanh & placeholder của khung Phương trình
         self.eq_panel.set_symbol_buttons(
-            profile.symbol_buttons, placeholder_key=profile.equation_placeholder_key
+            profile.symbol_buttons,
+            placeholder_key=profile.equation_placeholder_key,
+            variable_symbols=self._problem_variable_symbols(),
         )
         # 3) Cập nhật menu tra cứu chuyên ngành
         self.physics_menu.setTitle(tr(profile.menu_title_key).replace("&", "&&"))
@@ -557,7 +794,28 @@ class MainWindow(QMainWindow):
         if hasattr(self, "subject_badge"):
             self.subject_badge.setText(tr(f"subject.{profile.subject_id}"))
 
-    def _load_problem(self, problem_id: str) -> None:
+    def _problem_variable_symbols(self) -> tuple[str, ...]:
+        """Biến hợp lệ của bài hiện tại (givens + target) để ưu tiên trên thanh ký hiệu."""
+        names = [g.name.strip() for g in self._problem.givens]
+        names.append(self._problem.target.strip())
+        result: list[str] = []
+        for name in names:
+            if (
+                name
+                and name not in result
+                and re.match(r"^[A-Za-z][A-Za-z0-9_]*$", name)
+            ):
+                result.append(name)
+        return tuple(result[:6])
+
+    def _load_problem(self, problem_id: str, save_current: bool = True) -> None:
+        # Lưu bản vẽ của bài đang mở trước khi chuyển bài (bỏ qua nếu cùng bài).
+        if (
+            save_current
+            and self.workspace_repo is not None
+            and self._problem.id != problem_id
+        ):
+            self._save_workspace(self._problem.id)
         self._problem = self.tutor.open_problem(problem_id)
         # Đồng bộ bộ lọc/ workbench theo môn của bài đang mở.
         self._subject_filter = self._problem.subject
@@ -568,14 +826,22 @@ class MainWindow(QMainWindow):
         self._last_exhausted_hint_key: str | None = None
         self.timer_label.setText("00:00")
 
-        self.code_badge.setText(self._problem.id)
         self._apply_subject_profile(get_subject_profile(self._problem.subject))
         self._refresh_problem_header()
 
-        self.canvas.clear_all()
+        restored = (
+            self.workspace_repo.load(self._problem.id)
+            if self.workspace_repo is not None
+            else None
+        )
+        if restored:
+            self.canvas.restore_state(restored)
+        else:
+            self.canvas.clear_all()
         self.var_panel.load_givens(
             self._problem.get_givens(lang), self._problem.target, self._problem.unit
         )
+        self._refresh_vector_table()
         self.eq_panel.reset_lines(4)
         self.tutor_panel.reset(
             self._problem.target, self._problem.unit, self._problem.get_intro(lang)
@@ -598,7 +864,25 @@ class MainWindow(QMainWindow):
         self.tutor_panel.set_quick_prompts(resp.quick_prompts)
 
     def _reset_current(self) -> None:
-        self._load_problem(self._problem.id)
+        if self.workspace_repo is not None:
+            try:
+                self.workspace_repo.delete(self._problem.id)
+            except Exception:
+                pass
+        self._load_problem(self._problem.id, save_current=False)
+
+    def _save_workspace(self, problem_id: str) -> None:
+        """Lưu bản vẽ hiện tại của một bài (xóa tệp nếu bảng vẽ trống)."""
+        if self.workspace_repo is None:
+            return
+        try:
+            records = self.canvas.serialize_state()
+            if records:
+                self.workspace_repo.save(problem_id, records)
+            else:
+                self.workspace_repo.delete(problem_id)
+        except Exception:
+            pass
 
     def _snapshot(self) -> WorkspaceSnapshot:
         all_eqs = self.eq_panel.equations() + self.canvas.canvas_equations()
@@ -617,6 +901,22 @@ class MainWindow(QMainWindow):
             self._apply_response(resp)
         else:
             self.status_hint.setText(tr("status.recorded_manual"))
+        self._refresh_vector_table()
+
+    def _refresh_vector_table(self) -> None:
+        """Cập nhật bảng Vectơ (Hướng/X-Comp/Y-Comp) theo các vectơ đang vẽ trên Canvas."""
+        self.var_panel.set_vectors(self.canvas.vectors())
+
+    def _check_equation(self, entry) -> None:
+        """Chấm riêng một công thức (nút ✓ trên từng dòng) — parity với nút 'x=?' của Andes gốc."""
+        if entry is None or not str(getattr(entry, "raw_text", "")).strip():
+            return
+        self._set_busy(True)
+        try:
+            resp = self.tutor.evaluate_entry(entry, self._snapshot())
+            self._apply_response(resp)
+        finally:
+            self._set_busy(False)
 
     def _set_busy(self, busy: bool) -> None:
         """Khóa tạm nút + đổi con trỏ khi xử lý để tránh thao tác lặp/lỗi."""
@@ -664,6 +964,7 @@ class MainWindow(QMainWindow):
             self.tutor_panel.say(msg)
         if resp.solved:
             self.status_hint.setText(tr("status.solved"))
+        self._refresh_vector_table()
 
     def _request_hint(self) -> None:
         self._set_busy(True)
@@ -752,22 +1053,45 @@ class MainWindow(QMainWindow):
             tr("status.tool_selected", tool=tr(f"tool.name.{tool.value}"))
         )
 
+    def _select_vector_preset(self, label: str, kind: str) -> None:
+        """Chọn nhanh loại vectơ (Lực/Vận tốc/...) rồi kích hoạt công cụ vẽ vectơ."""
+        self.canvas.set_vector_preset(label, kind)
+        self._select_tool(Tool.VECTOR)
+        self.status_hint.setText(tr("status.vector_preset", qty=tr(f"qty.{kind}")))
+
     def _on_grid_btn_toggled(self, checked: bool) -> None:
         self.options.show_grid = checked
         self.scene.update()
+        if hasattr(self, "grid_act"):
+            self.grid_act.blockSignals(True)
+            self.grid_act.setChecked(checked)
+            self.grid_act.blockSignals(False)
 
     def _sync_grid_button(self, checked: bool) -> None:
         self.grid_btn.blockSignals(True)
         self.grid_btn.setChecked(checked)
         self.grid_btn.blockSignals(False)
+        if hasattr(self, "grid_act"):
+            self.grid_act.blockSignals(True)
+            self.grid_act.setChecked(checked)
+            self.grid_act.blockSignals(False)
 
     def _update_delete_btn_state(self) -> None:
         self.delete_btn.setEnabled(bool(self.scene.selectedItems()))
 
+    def _update_edit_actions_state(self) -> None:
+        selected = self.scene.selectedItems()
+        has_items = bool(self.scene.items())
+        self.delete_act.setEnabled(bool(selected))
+        self.duplicate_act.setEnabled(
+            any(isinstance(it, VectorItem) for it in selected)
+        )
+        self.select_all_act.setEnabled(has_items)
+        self.clear_canvas_act.setEnabled(has_items)
+
     def _on_cursor_moved(self, x: float, y: float, extra: str) -> None:
-        txt = f"x={x:.0f}, y={-y:.0f}"
-        if extra:
-            txt = f"{extra}   |   {txt}"
+        coord = tr("status.coord", x=f"{x:.0f}", y=f"{-y:.0f}")
+        txt = f"{extra}   |   {coord}" if extra else coord
         self.coord_label.setText(txt)
 
     def _open_options(self) -> None:
@@ -800,6 +1124,7 @@ class MainWindow(QMainWindow):
         self._sync_grid_button(self.options.show_grid)
         self.scene.update()
         self.timer_label.setVisible(self.options.show_timer)
+        self.timer_caption.setVisible(self.options.show_timer)
         if self.options.show_timer:
             if not self._timer.isActive():
                 self._timer.start()
@@ -858,16 +1183,80 @@ class MainWindow(QMainWindow):
     def _show_about(self) -> None:
         QMessageBox.about(self, tr("dlg.about.title"), tr("dlg.about.body"))
 
+    def _diagram_render_rect(self) -> QRectF:
+        """Vùng bao của sơ đồ (có đệm) hoặc toàn scene nếu trống — dùng cho xuất ảnh/in."""
+        rect = self.scene.itemsBoundingRect()
+        if rect.isEmpty():
+            rect = self.scene.sceneRect()
+        return rect.adjusted(-30, -30, 30, 30)
+
+    def _export_diagram(self) -> None:
+        """Xuất bảng vẽ FBD ra ảnh PNG (nền trắng, ẩn chốt chọn khi kết xuất)."""
+        path, _selected_filter = QFileDialog.getSaveFileName(
+            self,
+            tr("dlg.export.title"),
+            "diagram.png",
+            tr("dlg.export.filter"),
+        )
+        if not path:
+            return
+        rect = self._diagram_render_rect()
+        width = max(1, int(round(rect.width())))
+        height = max(1, int(round(rect.height())))
+        image = QImage(width, height, QImage.Format.Format_ARGB32)
+        image.fill(QColor("#FFFFFF"))
+        selected = list(self.scene.selectedItems())
+        self.scene.clearSelection()
+        try:
+            painter = QPainter(image)
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            self.scene.render(painter, QRectF(0, 0, width, height), rect)
+            painter.end()
+        finally:
+            for item in selected:
+                item.setSelected(True)
+        if image.save(path):
+            self.status_hint.setText(tr("dlg.export.saved", path=Path(path).name))
+        else:
+            QMessageBox.warning(self, tr("dlg.export.title"), tr("dlg.export.error"))
+
+    def _print_diagram(self) -> None:
+        """In bảng vẽ FBD qua QtPrintSupport (bỏ qua an toàn nếu môi trường không hỗ trợ)."""
+        try:
+            from PyQt6.QtPrintSupport import QPrintDialog, QPrinter
+        except Exception:
+            QMessageBox.warning(self, tr("dlg.print.title"), tr("dlg.print.error"))
+            return
+        rect = self._diagram_render_rect()
+        printer = QPrinter(QPrinter.PrinterMode.HighResolution)
+        dialog = QPrintDialog(printer, self)
+        if dialog.exec() != QDialog.DialogCode.Accepted:
+            return
+        painter = QPainter(printer)
+        try:
+            painter.setRenderHint(QPainter.RenderHint.Antialiasing)
+            target = QRectF(painter.viewport())
+            self.scene.render(painter, target, rect, Qt.AspectRatioMode.KeepAspectRatio)
+        finally:
+            painter.end()
+
     def _tick(self) -> None:
         self._elapsed += 1
         m, s = divmod(self._elapsed, 60)
         self.timer_label.setText(f"{m:02d}:{s:02d}")
 
     def closeEvent(self, event) -> None:
-        """Lưu trạng thái UI (kích thước cửa sổ, bài đang mở, bộ lọc môn) khi thoát."""
+        """Lưu trạng thái UI (kích thước cửa sổ, bài đang mở, môn đang lọc) khi thoát."""
         if self._persist_state:
             try:
+                self._save_workspace(self._problem.id)
+            except Exception:
+                pass
+            try:
                 self.options.window_geometry = bytes(self.saveGeometry().toBase64()).decode("ascii")
+                self.options.right_splitter_state = bytes(
+                    self.right_splitter.saveState().toBase64()
+                ).decode("ascii")
                 self.options.last_problem_id = self._problem.id
                 self.options.subject_filter = self._subject_filter or ""
                 self.settings_repo.save(self.options)

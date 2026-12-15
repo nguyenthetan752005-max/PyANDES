@@ -208,6 +208,9 @@ class ProblemData:
     buggy_rules: List[BuggyRuleSpec] = field(default_factory=list)
     scenario: Optional[str] = None
     facts: List[str] = field(default_factory=list)
+    # Ánh xạ ký hiệu canonical (luật dùng) -> ký hiệu hiển thị của đề (tùy chọn).
+    # Vd {"F": "F_net", "a": "a_net"}: luật vẫn khớp "F"/"a" còn UI/hiển thị dùng "F_net"/"a_net".
+    symbol_map: Dict[str, str] = field(default_factory=dict)
     i18n: Dict[str, Dict[str, Any]] = field(default_factory=dict)
 
     def _tr_block(self, lang: Optional[str]) -> Dict[str, Any]:
@@ -300,6 +303,8 @@ class ProblemData:
             d["scenario"] = self.scenario
         if self.facts:
             d["facts"] = list(self.facts)
+        if self.symbol_map:
+            d["symbol_map"] = dict(self.symbol_map)
         if self.i18n:
             d["i18n"] = self.i18n
         return d
@@ -308,6 +313,7 @@ class ProblemData:
     def from_dict(cls, data: Dict[str, Any]) -> "ProblemData":
         raw_i18n = data.get("i18n", {})
         raw_facts = data.get("facts", [])
+        raw_symbol_map = data.get("symbol_map", {})
         return cls(
             id=str(data["id"]),
             subject=str(data.get("subject", "physics")).strip().lower() or "physics",
@@ -332,6 +338,11 @@ class ProblemData:
             ],
             scenario=str(data["scenario"]) if data.get("scenario") else None,
             facts=[str(f) for f in raw_facts] if isinstance(raw_facts, list) else [],
+            symbol_map=(
+                {str(k): str(v) for k, v in raw_symbol_map.items()}
+                if isinstance(raw_symbol_map, dict)
+                else {}
+            ),
             i18n=dict(raw_i18n) if isinstance(raw_i18n, dict) else {},
         )
 
