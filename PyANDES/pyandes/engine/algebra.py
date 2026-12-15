@@ -225,6 +225,30 @@ def parse_equation(
         return None
 
 
+def equations_equivalent(a: str, b: str) -> bool:
+    """True nếu hai phương trình ``a`` và ``b`` tương đương đại số (best-effort).
+
+    Hai phương trình coi là tương đương khi hiệu hai vế của chúng tỉ lệ với nhau
+    (bội số hằng số khác 0). Có rào chắn an toàn qua ``parse_equation``.
+    """
+    pa = parse_equation(a)
+    pb = parse_equation(b)
+    if pa is None or pb is None:
+        return False
+    (l1, r1), (l2, r2) = pa, pb
+    try:
+        d1 = sp.simplify(l1 - r1)
+        d2 = sp.simplify(l2 - r2)
+        if d1 == 0 and d2 == 0:
+            return True
+        if d1 == 0 or d2 == 0:
+            return False
+        ratio = sp.simplify(d1 / d2)
+        return bool(ratio.free_symbols == set() and ratio != 0)
+    except (Exception, RecursionError, MemoryError):
+        return False
+
+
 def parse_expression(raw: str, known_vars: Iterable[str] = ()) -> Optional[sp.Expr]:
     """Parse một biểu thức (không có '=') thành SymPy; mọi định danh là ký hiệu nguyên tử."""
     if not _is_safe_expression(raw or ""):

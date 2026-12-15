@@ -32,6 +32,7 @@ from PyQt6.QtWidgets import (
 )
 
 from ..core.i18n import tr
+from ..core.principle_tree import PRINCIPLE_TREE
 from ..core.protocol import EntryUpdate, FeedbackMessage
 from ..core.schemas import EntryStatus, EquationEntry, GivenData, QuantityKind, VariableEntry
 from . import theme
@@ -615,28 +616,59 @@ class SkillPanel(QFrame):
         super().__init__(parent)
         self.setObjectName("TabPaneBody")
         self._last_skills: Dict[str, float] = {}
+        self._last_principle_skills: Dict[str, float] = {}
 
         root = QVBoxLayout(self)
         root.setContentsMargins(12, 10, 12, 10)
         root.setSpacing(8)
 
         self._skills_box = QVBoxLayout()
-        self._skills_box.setSpacing(8)
+        self._skills_box.setSpacing(6)
         root.addLayout(self._skills_box)
         root.addStretch(1)
         self.retranslate_ui()
 
     def retranslate_ui(self) -> None:
-        self.set_skills(self._last_skills)
+        if self._last_principle_skills:
+            self.set_principle_skills(self._last_principle_skills)
+        else:
+            self.set_skills(self._last_skills)
 
-    def set_skills(self, skills: Dict[str, float]) -> None:
-        self._last_skills = dict(skills)
+    def _clear(self) -> None:
         while self._skills_box.count():
             item = self._skills_box.takeAt(0)
             w = item.widget()
             if w is not None:
                 w.setParent(None)
                 w.deleteLater()
+
+    def _add_row(self, name: str, val: float, bold: bool = False, indent: bool = False) -> None:
+        pct = max(0, min(100, int(round(val * 100))))
+        row = QWidget()
+        rl = QHBoxLayout(row)
+        rl.setContentsMargins(14 if indent else 0, 0, 0, 0)
+        rl.setSpacing(8)
+        lbl = QLabel(name)
+        lbl.setWordWrap(True)
+        if bold:
+            lbl.setStyleSheet("font-weight: 600;")
+        pct_lbl = QLabel(f"{pct}%")
+        pct_lbl.setObjectName("Muted")
+        pct_lbl.setFixedWidth(36)
+        pct_lbl.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
+        bar = QProgressBar()
+        bar.setRange(0, 100)
+        bar.setValue(pct)
+        bar.setTextVisible(False)
+        bar.setFixedWidth(100)
+        rl.addWidget(lbl, 1)
+        rl.addWidget(bar)
+        rl.addWidget(pct_lbl)
+        self._skills_box.addWidget(row)
+
+    def set_skills(self, skills: Dict[str, float]) -> None:
+        self._last_skills = dict(skills)
+        self._clear()
         if not skills:
             ph = QLabel(tr("panel.tutor.skills_empty"))
             ph.setObjectName("Muted")
@@ -644,26 +676,26 @@ class SkillPanel(QFrame):
             self._skills_box.addWidget(ph)
             return
         for name, val in skills.items():
-            pct = max(0, min(100, int(round(val * 100))))
-            row = QWidget()
-            rl = QHBoxLayout(row)
-            rl.setContentsMargins(0, 0, 0, 0)
-            rl.setSpacing(8)
-            lbl = QLabel(name)
-            lbl.setWordWrap(True)
-            pct_lbl = QLabel(f"{pct}%")
-            pct_lbl.setObjectName("Muted")
-            pct_lbl.setFixedWidth(36)
-            pct_lbl.setAlignment(Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)
-            bar = QProgressBar()
-            bar.setRange(0, 100)
-            bar.setValue(pct)
-            bar.setTextVisible(False)
-            bar.setFixedWidth(100)
-            rl.addWidget(lbl, 1)
-            rl.addWidget(bar)
-            rl.addWidget(pct_lbl)
-            self._skills_box.addWidget(row)
+            self._add_row(name, val)
+
+    def set_principle_skills(self, mastery: Dict[str, float]) -> None:
+        """Hiển thị cây nguyên lý 2 cấp (nhóm cha → nguyên lý con) với % nắm vững."""
+        self._last_principle_skills = dict(mastery)
+        self._clear()
+        if not mastery:
+            ph = QLabel(tr("panel.tutor.skills_empty"))
+            ph.setObjectName("Muted")
+            ph.setWordWrap(True)
+            self._skills_box.addWidget(ph)
+            return
+        for group in PRINCIPLE_TREE:
+            children = [(c, mastery[c]) for c in group.children if c in mastery]
+            if not children:
+                continue
+            group_val = sum(v for _, v in children) / len(children)
+            self._add_row(tr(group.label_key), group_val, bold=True)
+            for child, val in children:
+                self._add_row(tr(child), val, indent=True)
 
 
 # --------------------------------------------------------------------------
@@ -854,3 +886,7 @@ class TutorPanel(QFrame):
         self._last_skills = dict(skills)
         if self._skill_panel is not None:
             self._skill_panel.set_skills(skills)
+
+    def set_principle_skills(self, mastery: Dict[str, float]) -> None:
+        if self._skill_panel is not None:
+            self._skill_panel.set_principle_skills(mastery)

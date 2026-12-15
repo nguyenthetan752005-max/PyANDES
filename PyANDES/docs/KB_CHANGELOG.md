@@ -4,6 +4,17 @@
 
 ---
 
+## 2026-12-15
+
+**Cây nguyên lý 2 cấp + BKT theo nguyên lý cha (M2)**
+- `core/principle_tree.py`: cây **14 nhóm cha → 85 `principle-key`** (mô phỏng `*principle-tree*` của Andes gốc) + `group_of`, `aggregate_group`, `display_rows`.
+- `tutor/base.py`: BKT riêng theo `principle-key` (`principle_model`, `principle_mastery`, `_record_principle`).
+- `tutor/expert_service.py`: ghi nhận nguyên lý khi phương trình đúng — khớp canonical qua `engine/algebra.equations_equivalent`.
+- `ui/panels.py`: tab **Kỹ năng** hiển thị cây 2 cấp (nhóm cha + nguyên lý con) với % nắm vững.
+- i18n: thêm 14 khóa `kb.tree.*` (VI/EN). Test: `tests/test_principle_tree.py` (5 test).
+
+---
+
 ## 2026-12-13
 
 **Củng cố KB — chống bắn nhầm, ký hiệu tùy biến, đa vật, N điện trở, matcher lỗi**

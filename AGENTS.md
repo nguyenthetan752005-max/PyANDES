@@ -14,7 +14,7 @@
 - **Andes gốc:** chỉ đọc ở `ANDES_Origin/`; tài liệu gốc chi tiết ở `PyANDES/docs/reference/*.docx`
   (KB Dictionary + Phân tích tập luật) và `ANDES_Origin/source/andes-master/documentation/` — tóm tắt đầy đủ ở **§1.1**.
 - **Chạy app:** `cd D:\ANDES\PyANDES` → `pip install -r requirements.txt` → `python -m pyandes.main`
-- **Chạy test:** `python -m pytest pyandes/tests -q` → **180 test** (headless, `QT_QPA_PLATFORM=offscreen`).
+- **Chạy test:** `python -m pytest pyandes/tests -q` → **185 test** (headless, `QT_QPA_PLATFORM=offscreen`).
 - **Đánh giá KB:** `python -m pyandes.evaluate` (in báo cáo) · `--write` (ghi `docs/KB_EVALUATION.md`).
 - **5 bất biến không được phá:**
   1. `pyandes/ui/**` **KHÔNG được import** `pyandes.engine` (chỉ nói qua protocol trong `core/protocol.py`).
@@ -201,7 +201,7 @@ D:\ANDES\
 │   │   ├── storage\          # problem_repo, history_repo (SQLite), settings_repo, workspace_repo
 │   │   ├── ui\               # PyQt6: main_window, canvas/, panels, dialogs/, commands, zoom_bar, theme, icons, i18n Qt
 │   │   ├── data\             # problems/*.json, i18n/{vi,en}.json, scenarios.json, (runtime: settings.json, workspaces/, history.db)
-│   │   └── tests\            # 180 test
+│   │   └── tests\            # 185 test
 │   └── .pytest_cache\        # ignore
 └── ANDES_Origin\             # Andes gốc — chỉ đọc
     ├── source\{andes-master, AndysComet-master}
@@ -218,7 +218,7 @@ cd D:\ANDES\PyANDES
 pip install -r requirements.txt
 
 python -m pyandes.main                 # mở app GUI (PyQt6 Fusion)
-python -m pytest pyandes/tests -q      # 180 test
+python -m pytest pyandes/tests -q      # 185 test
 python -m pyandes.evaluate             # in báo cáo 5 tiêu chí KB
 python -m pyandes.evaluate --write     # ghi docs/KB_EVALUATION.md
 python -m pyandes.evaluate --held-out  # đo bộ held-out (tổng quát hoá)
@@ -399,6 +399,7 @@ Ví dụ khung `defrule` (rút gọn):
 | `core/subject_profile.py` | Hồ sơ UI theo môn (OCP) | `SubjectProfile`, `register_subject_profile`, `get_subject_profile`, `available_subjects` |
 | `core/i18n.py` | i18n hot-switch | `I18nManager`, `i18n`, `tr()` |
 | `core/catalog.py` | Bảng tra cứu nguyên lý/đại lượng/đơn vị/hằng số theo môn | `rows_for(section, lang)` |
+| `core/principle_tree.py` | Cây nguyên lý 2 cấp (nhóm cha → `principle-key`) + tổng hợp BKT | `PRINCIPLE_TREE`, `group_of`, `aggregate_group`, `display_rows` |
 | `core/errors.py` | Exception + log lỗi | `PyAndesError`, `record_exception` |
 | `engine/inference.py` | **Nạp KB + chạy CLIPSpy** | `ClipsInferenceEngine.solve(problem)`, `.rule_files(subject)`, `_order_clp_files`, scenario cache mtime |
 | `engine/solution_graph.py` | Đồ thị lời giải | `SolutionGraph`, `VectorNode`, `EquationNode`, `TraceEntry`, `ErrorRuleNode`, `has_inferred_solution` |
@@ -456,7 +457,7 @@ Ví dụ khung `defrule` (rút gọn):
 
 ## 9. Kiểm thử
 
-- **180 test**, chạy headless: `python -m pytest pyandes/tests -q` (~30s collect).
+- **185 test**, chạy headless: `python -m pytest pyandes/tests -q` (~30s collect).
 - Nhóm test tiêu biểu:
   - `test_architecture.py` — rào chắn SOLID/DIP + AST (UI↔engine, i18n key, `.clp` tiếng Anh).
   - `test_expert_engine.py` — CLIPSpy+SymPy giải fma/incline/vec1ay/newton_friction, chẩn đoán lỗi.
@@ -471,11 +472,12 @@ Ví dụ khung `defrule` (rút gọn):
 
 ## 10. Trạng thái hiện tại (đo mới nhất, 2026-12-15)
 
-- **180 test** collected (`pytest --collect-only -q`).
+- **185 test** collected (`pytest --collect-only -q`).
 - **15 bài mẫu** (`data/problems/*.json`), **84 ca coverage** (`engine/coverage_cases.py`).
 - **23 file luật**, **111 luật khai báo** (100 phát vết + 10 chẩn đoán lỗi), **độ phủ 100/100** trên bộ đề + coverage.
 - **5/5 tiêu chí chất lượng KB đạt 100%** (`python -m pyandes.evaluate`).
 - **Held-out (M1): 20/20 = 100%** (ngưỡng 90%) — `python -m pyandes.evaluate --held-out`; báo cáo `docs/KB_HELDOUT.md`.
+- **Cây nguyên lý 2 cấp (M2):** `core/principle_tree.py` (14 nhóm, 85 nguyên lý) + BKT theo nguyên lý cha trong tab Kỹ năng.
 - Git: nhánh `main`; các thay đổi M0/M1 đã commit sạch (không tự ý commit thêm).
 - ⚠️ **Số liệu trong tài liệu cũ có thể lệch** (vd README/`KNOWLEDGE_BASE_SPEC` từng ghi 91/91, 140, 177 test;
   `KB_CATALOG` ghi 106 luật). **Nguồn chuẩn = chạy `python -m pyandes.evaluate` + `pytest`**, không tin số trong doc cũ.

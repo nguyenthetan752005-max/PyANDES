@@ -53,6 +53,7 @@ class BaseTutorService(ABC):
     ) -> None:
         self.repo = repo
         self.student = StudentModel()
+        self.principle_model = BayesianKnowledgeTracing()
         self.advisor: IConversationalAdvisor = advisor or RuleBasedSocraticAdvisor()
         self._problem: ProblemData = self._first_problem()
         self._hint_levels: Dict[str, int] = {}
@@ -92,6 +93,7 @@ class BaseTutorService(ABC):
 
     def reset_session(self) -> None:
         self.student.reset()
+        self.principle_model.reset()
         self._hint_levels.clear()
         self._hints_used = 0
         self._attempts = 0
@@ -128,6 +130,15 @@ class BaseTutorService(ABC):
 
     def current_skills(self) -> Dict[str, float]:
         return self.student.snapshot()
+
+    def principle_mastery(self) -> Dict[str, float]:
+        """Mức nắm vững BKT theo từng ``principle-key`` (cấp nguyên lý con)."""
+        return self.principle_model.snapshot()
+
+    def _record_principle(self, principle_key: Optional[str], ok: bool) -> None:
+        """Cập nhật BKT cho một nguyên lý (bỏ qua nếu không xác định được)."""
+        if principle_key:
+            self.principle_model.observe(principle_key, ok)
 
     def hints_used(self) -> int:
         return self._hints_used

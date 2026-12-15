@@ -960,6 +960,11 @@ class MainWindow(QMainWindow):
         self.eq_panel.apply_updates(resp.entry_updates)
         self.tutor_panel.set_score(resp.score_percent)
         self.tutor_panel.set_skills(resp.skills)
+        principle_fn = getattr(self.tutor, "principle_mastery", None)
+        if callable(principle_fn):
+            principle_mastery = principle_fn()
+            if principle_mastery:
+                self.tutor_panel.set_principle_skills(principle_mastery)
         for msg in resp.messages:
             self.tutor_panel.say(msg)
         if resp.solved:
@@ -980,6 +985,11 @@ class MainWindow(QMainWindow):
             self._last_exhausted_hint_key = None
             self.tutor_panel.say(FeedbackMessage(hint.text, "hint"))
             self.tutor_panel.set_skills(self.tutor.current_skills())
+            principle_fn = getattr(self.tutor, "principle_mastery", None)
+            if callable(principle_fn):
+                principle_mastery = principle_fn()
+                if principle_mastery:
+                    self.tutor_panel.set_principle_skills(principle_mastery)
         finally:
             self._set_busy(False)
 

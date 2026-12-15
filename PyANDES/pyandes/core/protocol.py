@@ -58,6 +58,7 @@ class TutorResponse:
     entry_updates: List[EntryUpdate] = field(default_factory=list)
     messages: List[FeedbackMessage] = field(default_factory=list)
     skills: Dict[str, float] = field(default_factory=dict)
+    principle_skills: Dict[str, float] = field(default_factory=dict)
     duplicate_submission: bool = False
 
 

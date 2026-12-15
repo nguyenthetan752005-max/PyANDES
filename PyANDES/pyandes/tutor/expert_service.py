@@ -33,7 +33,11 @@ from ..core.schemas import (
     vector_matches_spec,
 )
 from ..core.units import parse_quantity_answer
-from ..engine.algebra import AlgebraCheckResult, check_student_equation
+from ..engine.algebra import (
+    AlgebraCheckResult,
+    check_student_equation,
+    equations_equivalent,
+)
 from ..engine.error_matching import pattern_matches
 from ..engine.inference import ClipsInferenceEngine
 from ..engine.solution_graph import SolutionGraph
@@ -174,6 +178,17 @@ class ExpertTutorService(BaseTutorService):
             error_kind=None if ok else "wrong",
         )
 
+    def _principle_for_equation(self, raw_text: str) -> Optional[str]:
+        """Tìm ``principle-key`` của phương trình chuẩn tương đương với bài làm."""
+        if not self._graph:
+            return None
+        for node in self._graph.equations:
+            expr = node.expr or ""
+            key = node.principle_key or ""
+            if key and expr and equations_equivalent(raw_text, expr):
+                return key
+        return None
+
     def _check_single_vector_expert(self, vec: VectorEntry) -> tuple[bool, str]:
         specs = self._effective_vector_specs()
         if not specs:
@@ -238,6 +253,10 @@ class ExpertTutorService(BaseTutorService):
                         )
                     )
                     self.student.record(tr("tutor.skill.equation"), res.valid)
+                    if res.valid:
+                        self._record_principle(
+                            self._principle_for_equation(entry.raw_text), True
+                        )
                     if not res.valid:
                         failed_step = "equation"
 
@@ -308,6 +327,10 @@ class ExpertTutorService(BaseTutorService):
                     res.reason,
                 )
             )
+
+        for eq, res in eq_results:
+            if res.valid:
+                self._record_principle(self._principle_for_equation(eq.raw_text), True)
 
         for ax in snapshot.axes:
             updates.append(EntryUpdate(ax.entry_id, EntryStatus.CORRECT))

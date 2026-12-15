@@ -49,7 +49,7 @@ python -m pyandes.main
 python -m pytest pyandes/tests -v
 ```
 
-*(Hiện có **180 test tự động** kiểm chứng suy diễn CLIPSpy đa môn học & biến tùy biến, toàn bộ chuyên đề Vật lý (cơ học, chất lưu, điện–từ, sóng, quang) và luật lỗi KB, tương đương đại số SymPy & bảo mật biểu thức, phân tích thứ nguyên SI 5 chiều `[M, L, T, I, N]`, mô hình người học **Bayesian Knowledge Tracing (BKT)**, Gia sư Socratic & rào chắn chống lộ đáp án, chống spam gợi ý/kiểm tra trùng, lưu trữ JSON/SQLite, giao diện PyQt6 headless thích ứng theo `SubjectProfile`, cô lập giữa các môn, i18n/định danh KB, golden test cho mọi bài mẫu, **đánh giá 5 tiêu chí chất lượng KB + độ phủ luật**, **cải tiến UX (menu Sửa/Sơ đồ/Xem, xuất ảnh, kiểm tra từng công thức, bảng Vectơ, lưu bản vẽ theo bài, icon HiDPI)**, và rào chắn kiến trúc SOLID + kiểm tra AST tĩnh.)*
+*(Hiện có **185 test tự động** kiểm chứng suy diễn CLIPSpy đa môn học & biến tùy biến, toàn bộ chuyên đề Vật lý (cơ học, chất lưu, điện–từ, sóng, quang) và luật lỗi KB, tương đương đại số SymPy & bảo mật biểu thức, phân tích thứ nguyên SI 5 chiều `[M, L, T, I, N]`, mô hình người học **Bayesian Knowledge Tracing (BKT)** + **cây nguyên lý 2 cấp** (BKT theo nguyên lý cha), Gia sư Socratic & rào chắn chống lộ đáp án, chống spam gợi ý/kiểm tra trùng, lưu trữ JSON/SQLite, giao diện PyQt6 headless thích ứng theo `SubjectProfile`, cô lập giữa các môn, i18n/định danh KB, golden test cho mọi bài mẫu, **đánh giá 5 tiêu chí chất lượng KB + độ phủ luật**, **cải tiến UX (menu Sửa/Sơ đồ/Xem, xuất ảnh, kiểm tra từng công thức, bảng Vectơ, lưu bản vẽ theo bài, icon HiDPI)**, và rào chắn kiến trúc SOLID + kiểm tra AST tĩnh.)*
 
 ## Đánh giá chất lượng Cơ sở Tri thức
 
@@ -99,7 +99,7 @@ pyandes/
 │   ├── scenarios.json           # Registry scenario → fact mặc định (scope theo môn)
 │   ├── workspaces/              # Bản vẽ Canvas theo từng bài (sinh tự động khi có thao tác vẽ)
 │   └── problems/                # 15 bài tập mẫu JSON đa môn
-└── tests/                       # 180 kiểm thử tự động (expert engine, units, tutor/storage, UI workbench, UI improvements, SOLID + AST, socratic & hardening, KB expansion, KB quality, KB guards, KB symbol map, KB error taxonomy, KB matcher, multi-body, multi-body ext, KB network, physics extended, problems golden, subject isolation, BKT, KB evaluation)
+└── tests/                       # 185 kiểm thử tự động (expert engine, units, tutor/storage, UI workbench, UI improvements, SOLID + AST, socratic & hardening, KB expansion, KB quality, KB guards, KB symbol map, KB error taxonomy, KB matcher, multi-body, multi-body ext, KB network, physics extended, problems golden, subject isolation, BKT, KB evaluation)
 ```
 
 ## Ánh xạ kiến trúc Andes gốc → PyANDES
@@ -270,7 +270,7 @@ D:\ANDES\ANDES_Origin\references\installer\Andes1311.exe   (26.5 MB)
 | Build solver C++ | ✅ `solver-program` + `libSolver.so` |
 | Help server + JSON-RPC | ✅ (Hunchentoot, port 8080) |
 | `open-problem` (mở đề + chạy solver) | ⚠️ Nạp `.prb`, chạy solver, dựng đồ thị → **lỗi `TYPE-ERROR: NIL not CONS`** |
-| PyANDES (PyQt6 + CLIPSpy + SymPy) | ✅ Chạy ngay (`python -m pyandes.main`), 180/180 test pass |
+| PyANDES (PyQt6 + CLIPSpy + SymPy) | ✅ Chạy ngay (`python -m pyandes.main`), 185/185 test pass |
 | Andes desktop 2011 | ⚠️ **Chưa kiểm chứng** (mới xác nhận installer tự chứa) |
 
 ## Còn thiếu / cần xử lý
