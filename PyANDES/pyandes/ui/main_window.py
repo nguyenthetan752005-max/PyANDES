@@ -197,6 +197,10 @@ class MainWindow(QMainWindow):
 
         top_layout.addStretch(1)
 
+        self.progress_label = QLabel("")
+        self.progress_label.setObjectName("Muted")
+        top_layout.addWidget(self.progress_label)
+
         self.timer_caption = QLabel("")
         self.timer_caption.setObjectName("Muted")
         top_layout.addWidget(self.timer_caption)
@@ -659,6 +663,7 @@ class MainWindow(QMainWindow):
         self.timer_caption.setText("⏱ " + tr("topbar.timer"))
         self.timer_caption.setToolTip(tr("topbar.timer_tip"))
         self.timer_label.setToolTip(tr("topbar.timer_tip"))
+        self._update_progress()
         self.coord_label.setToolTip(tr("status.coord_tip"))
 
         # Toolstrip tooltips
@@ -908,6 +913,38 @@ class MainWindow(QMainWindow):
     def _refresh_vector_table(self) -> None:
         """Cập nhật bảng Vectơ (Hướng/X-Comp/Y-Comp) theo các vectơ đang vẽ trên Canvas."""
         self.var_panel.set_vectors(self.canvas.vectors())
+        self._update_progress()
+
+    def _update_progress(self) -> None:
+        """Cập nhật thanh tiến độ: phương trình đã kiểm tra · vectơ đã vẽ."""
+        try:
+            rows = getattr(self.eq_panel, "_rows", [])
+            total_eq = len(rows)
+            graph_fn = getattr(self.tutor, "solution_graph", None)
+            if callable(graph_fn):
+                graph = graph_fn()
+                if graph is not None:
+                    total_eq = len(getattr(graph, "equations", []) or []) or total_eq
+            checked = sum(
+                1
+                for row in rows
+                if row.status_btn.property("state") in ("correct", "incorrect")
+            )
+            drawn = len(self.canvas.vectors())
+            specs = getattr(self._problem, "vector_specs", []) or []
+            total_vec = sum(1 for s in specs if not getattr(s, "optional", False))
+            self.progress_label.setText(
+                tr(
+                    "status.progress",
+                    eq=checked,
+                    eq_total=total_eq,
+                    vec=drawn,
+                    vec_total=total_vec,
+                )
+            )
+            self.progress_label.setVisible(bool(total_eq or total_vec))
+        except Exception:
+            self.progress_label.setVisible(False)
 
     def _check_equation(self, entry) -> None:
         """Chấm riêng một công thức (nút ✓ trên từng dòng) — parity với nút 'x=?' của Andes gốc."""

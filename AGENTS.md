@@ -478,7 +478,7 @@ Ví dụ khung `defrule` (rút gọn):
 - **5/5 tiêu chí chất lượng KB đạt 100%** (`python -m pyandes.evaluate`).
 - **Held-out (M1): 20/20 = 100%** (ngưỡng 90%) — `python -m pyandes.evaluate --held-out`; báo cáo `docs/KB_HELDOUT.md`.
 - **Cây nguyên lý 2 cấp (M2):** `core/principle_tree.py` (14 nhóm, 85 nguyên lý) + BKT theo nguyên lý cha trong tab Kỹ năng.
-- **UX polish (M3, mức nhanh):** badge trạng thái phương trình (✓ xanh / ✗ đỏ / ? xám, có viền), viền thẻ chấm bài đúng/sai, timer có icon ⏱ + tooltip, nút zoom `1:1`, nhãn `+ Phương trình` (hết nhập nhằng).
+- **UX polish (M3):** badge trạng thái phương trình (✓ xanh / ✗ đỏ / ? xám, có viền), viền thẻ chấm bài đúng/sai, timer có icon ⏱ + tooltip, nút zoom `1:1`, nhãn `+ Phương trình`; **chat bubble Gia sư/Bạn**, **empty-state canvas**, **thanh tiến độ** (phương trình đã kiểm tra · vectơ đã vẽ).
 - Git: nhánh `main`; các thay đổi M0/M1 đã commit sạch (không tự ý commit thêm).
 - ⚠️ **Số liệu trong tài liệu cũ có thể lệch** (vd README/`KNOWLEDGE_BASE_SPEC` từng ghi 91/91, 140, 177 test;
   `KB_CATALOG` ghi 106 luật). **Nguồn chuẩn = chạy `python -m pyandes.evaluate` + `pytest`**, không tin số trong doc cũ.

@@ -93,6 +93,34 @@ class CanvasScene(QGraphicsScene):
             painter.drawLine(QPointF(rect.left(), y), QPointF(rect.right(), y))
             y += step
 
+    def _has_user_items(self) -> bool:
+        for item in self.items():
+            if isinstance(
+                item,
+                (
+                    VectorItem,
+                    CanvasEquationItem,
+                    DiagramRectItem,
+                    DiagramEllipseItem,
+                    DiagramLineItem,
+                    TextNoteItem,
+                ),
+            ):
+                return True
+        return False
+
+    def drawForeground(self, painter: QPainter, rect: QRectF) -> None:
+        if self._has_user_items():
+            return
+        painter.save()
+        painter.setPen(QColor("#94A3B8"))
+        font = painter.font()
+        font.setPointSize(14)
+        font.setItalic(True)
+        painter.setFont(font)
+        painter.drawText(self.sceneRect(), Qt.AlignmentFlag.AlignCenter, tr("canvas.empty_hint"))
+        painter.restore()
+
 
 class CanvasView(QGraphicsView):
     entry_committed = pyqtSignal(object)  # VectorEntry | AxesEntry | EquationEntry

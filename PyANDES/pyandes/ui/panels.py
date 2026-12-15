@@ -833,9 +833,12 @@ class TutorPanel(QFrame):
 
     def say_student(self, text: str) -> None:
         body = html.escape(text).replace("\n", "<br/>")
+        role = html.escape(tr("panel.tutor.role_student"))
         self.history.append(
-            f'<div style="margin:6px 0 3px 0; color:#1D5FB8; '
-            f'border-left:3px solid #1D5FB8; padding-left:6px;">{body}</div>'
+            '<table width="100%" cellspacing="0" cellpadding="0"><tr><td align="right">'
+            '<table cellspacing="0" cellpadding="6" bgcolor="#1D5FB8"><tr>'
+            f'<td><font color="#FFFFFF"><b>{role}</b><br/>{body}</font></td>'
+            "</tr></table></td></tr></table>"
         )
         bar = self.history.verticalScrollBar()
         bar.setValue(bar.maximum())
@@ -863,10 +866,22 @@ class TutorPanel(QFrame):
             "hint": theme.WARN,
             "warning": theme.WARN,
         }
+        backgrounds = {
+            "info": "#F1F5F9",
+            "correct": "#E7F6EC",
+            "error": "#FBEAEA",
+            "hint": "#FFF7E6",
+            "warning": "#FFF7E6",
+        }
         color = colors.get(msg.kind, theme.TEXT)
+        bg = backgrounds.get(msg.kind, "#F1F5F9")
         body = html.escape(msg.text).replace("\n", "<br/>")
+        role = html.escape(tr("panel.tutor.role_tutor"))
         self.history.append(
-            f'<div style="margin:5px 0; color:{color};">{body}</div>'
+            '<table width="100%" cellspacing="0" cellpadding="0"><tr><td align="left">'
+            f'<table cellspacing="0" cellpadding="6" bgcolor="{bg}"><tr>'
+            f'<td><font color="{color}"><b>{role}</b><br/>{body}</font></td>'
+            "</tr></table></td></tr></table>"
         )
         bar = self.history.verticalScrollBar()
         bar.setValue(bar.maximum())
