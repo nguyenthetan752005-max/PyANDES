@@ -426,6 +426,7 @@ class EquationPanel(QFrame):
         if self._title_lbl is not None:
             self._title_lbl.setText(tr("panel.equations.title"))
         self.add_btn.setText(tr("panel.equations.add_line"))
+        self.add_btn.setToolTip(tr("panel.equations.add_tip"))
         if self._rows:
             self._rows[0].edit.setPlaceholderText(tr(self._placeholder_key))
         for row in self._rows:
@@ -455,7 +456,10 @@ class EquationPanel(QFrame):
         row.edit.setToolTip("")
         row.status_btn.setProperty("state", "unknown")
         row.status_btn.setText("?")
-        row.status_btn.setStyleSheet("color: #94A3B8; font-weight: 700;")
+        row.status_btn.setStyleSheet(
+            "color: #94A3B8; border: 1px solid #CBD5E1; border-radius: 10px;"
+            " background: #F8FAFC; font-weight: 700;"
+        )
         row.status_btn.setToolTip(tr("panel.equations.check_tip"))
 
     def _set_status_visual(self, row: "_EquationRow", state: str, tooltip: str) -> None:
@@ -466,18 +470,27 @@ class EquationPanel(QFrame):
                 f"QLineEdit {{ border: 1.5px solid {color}; background: #EFFAF3; }}"
             )
             row.status_btn.setText("✓")
-            row.status_btn.setStyleSheet(f"color: {color}; font-weight: 700;")
+            row.status_btn.setStyleSheet(
+                f"color: {color}; border: 1px solid {color}; border-radius: 10px;"
+                " background: #E7F6EC; font-weight: 700;"
+            )
         elif state == "incorrect":
             color = self.options.color_incorrect
             row.edit.setStyleSheet(
                 f"QLineEdit {{ border: 1.5px solid {color}; background: #FEF2F2; }}"
             )
             row.status_btn.setText("✗")
-            row.status_btn.setStyleSheet(f"color: {color}; font-weight: 700;")
+            row.status_btn.setStyleSheet(
+                f"color: {color}; border: 1px solid {color}; border-radius: 10px;"
+                " background: #FBEAEA; font-weight: 700;"
+            )
         else:
             row.edit.setStyleSheet("")
             row.status_btn.setText("?")
-            row.status_btn.setStyleSheet("color: #94A3B8; font-weight: 700;")
+            row.status_btn.setStyleSheet(
+                "color: #94A3B8; border: 1px solid #CBD5E1; border-radius: 10px;"
+                " background: #F8FAFC; font-weight: 700;"
+            )
         row.status_btn.setToolTip(tooltip or tr("panel.equations.check_tip"))
         row.edit.setToolTip(tooltip)
 
@@ -763,12 +776,10 @@ class TutorPanel(QFrame):
         ask_row.addWidget(self.ask_button)
         root.addWidget(ask_bar)
 
-        bottom = QFrame()
-        bottom.setObjectName("TutorBottom")
-        bottom.setStyleSheet(
-            f"QFrame#TutorBottom {{ border-top: 1px solid {theme.BORDER}; background: {theme.CHROME_BG}; }}"
-        )
-        b_layout = QVBoxLayout(bottom)
+        self._bottom = QFrame()
+        self._bottom.setObjectName("TutorBottom")
+        self.set_check_state("")
+        b_layout = QVBoxLayout(self._bottom)
         b_layout.setContentsMargins(10, 8, 10, 9)
         b_layout.setSpacing(7)
 
@@ -796,7 +807,7 @@ class TutorPanel(QFrame):
         btn_row.addWidget(self.hint_button)
         b_layout.addLayout(btn_row)
 
-        root.addWidget(bottom)
+        root.addWidget(self._bottom)
         self.retranslate_ui()
 
     def _emit_question(self) -> None:
@@ -865,6 +876,25 @@ class TutorPanel(QFrame):
         self.score_label.setText(tr("panel.tutor.score", score=self._last_score))
         self.score_label.setVisible(True)
 
+    def set_check_state(self, state: str) -> None:
+        """Viền thẻ chấm bài: '' (trung tính) | 'correct' | 'incorrect'."""
+        if state == "correct":
+            css = (
+                f"QFrame#TutorBottom {{ border: 2px solid {theme.CORRECT};"
+                " border-radius: 6px; background: #F3FBF6; }}"
+            )
+        elif state == "incorrect":
+            css = (
+                f"QFrame#TutorBottom {{ border: 2px solid {theme.INCORRECT};"
+                " border-radius: 6px; background: #FFF5F5; }}"
+            )
+        else:
+            css = (
+                f"QFrame#TutorBottom {{ border-top: 1px solid {theme.BORDER};"
+                f" background: {theme.CHROME_BG}; }}"
+            )
+        self._bottom.setStyleSheet(css)
+
     def reset(self, target: str, unit: str, intro: str = "") -> None:
         self.history.clear()
         self.ask_edit.clear()
@@ -874,6 +904,7 @@ class TutorPanel(QFrame):
         self._last_score = 0
         self.score_label.setText("")
         self.score_label.setVisible(False)
+        self.set_check_state("")
         self.set_skills({})
         self.set_quick_prompts([])
         if intro:

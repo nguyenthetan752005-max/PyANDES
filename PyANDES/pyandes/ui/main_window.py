@@ -656,7 +656,9 @@ class MainWindow(QMainWindow):
         self.kb_trace_btn.setToolTip(tr("topbar.kb_trace_tip"))
         self.browse_btn.setToolTip(tr("topbar.library_tip"))
         self.settings_btn.setToolTip(tr("topbar.settings_tip"))
-        self.timer_caption.setText(tr("topbar.timer"))
+        self.timer_caption.setText("⏱ " + tr("topbar.timer"))
+        self.timer_caption.setToolTip(tr("topbar.timer_tip"))
+        self.timer_label.setToolTip(tr("topbar.timer_tip"))
         self.coord_label.setToolTip(tr("status.coord_tip"))
 
         # Toolstrip tooltips
@@ -959,6 +961,12 @@ class MainWindow(QMainWindow):
         self.canvas.apply_updates(resp.entry_updates)
         self.eq_panel.apply_updates(resp.entry_updates)
         self.tutor_panel.set_score(resp.score_percent)
+        if resp.solved:
+            self.tutor_panel.set_check_state("correct")
+        elif resp.failed_step or resp.buggy_key:
+            self.tutor_panel.set_check_state("incorrect")
+        else:
+            self.tutor_panel.set_check_state("")
         self.tutor_panel.set_skills(resp.skills)
         principle_fn = getattr(self.tutor, "principle_mastery", None)
         if callable(principle_fn):

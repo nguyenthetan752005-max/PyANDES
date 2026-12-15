@@ -73,6 +73,7 @@ def test_per_equation_validate_marks_status(qapp, tmp_path: Path):
     row.edit.setText("F = m * a")
     row.status_btn.click()
     assert row.status_btn.text() == "✓"
+    assert "border-radius" in row.status_btn.styleSheet()
     win.close()
 
 
