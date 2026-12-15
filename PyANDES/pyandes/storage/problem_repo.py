@@ -110,8 +110,6 @@ class ProblemRepository:
     def get(self, problem_id: str) -> ProblemData:
         if problem_id in self._cache:
             return self._cache[problem_id]
-        if self._cache:
-            return next(iter(self._cache.values()))
         raise KeyError(f"Không tìm thấy bài tập '{problem_id}' trong {self.directory}")
 
     def all_problems(self) -> List[ProblemData]:

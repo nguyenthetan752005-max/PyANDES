@@ -204,7 +204,7 @@ def test_ui_general_adapts_to_subject_profile_and_locks_given_delete(qtbot, tmp_
     srepo = SettingsRepository(tmp_path / "settings.json")
     srepo.save(AppOptions(language="vi", check_mode=CheckMode.MANUAL))
 
-    win = MainWindow(tutor, history, srepo)
+    win = MainWindow(tutor, repo, history, settings_repo=srepo)
     qtbot.addWidget(win)
     win.show()
 
@@ -241,93 +241,6 @@ def test_ui_general_adapts_to_subject_profile_and_locks_given_delete(qtbot, tmp_
     log_text = win.tutor_panel.history.toPlainText()
     assert "0.4" not in log_text
     assert "không nói thẳng đáp số" in log_text.lower()
-
-
-def test_all_dialogs_and_catalog_sections_open_cleanly(qtbot, tmp_path):
-    """Kiểm thử smoke mọi hộp thoại & menu tra cứu (Catalog, Author, Browser, History, Trace, Options, Properties)."""
-    from pyandes.core.catalog import rows_for
-    from pyandes.core.errors import record_exception
-    from pyandes.core.subject_profile import available_subjects, get_subject_profile
-    from pyandes.ui.dialogs import (
-        AxesPropertiesDialog,
-        CatalogDialog,
-        ExpertTraceDialog,
-        HistoryDialog,
-        OptionsDialog,
-        ProblemAuthorDialog,
-        ProblemBrowserDialog,
-        VectorPropertiesDialog,
-    )
-
-    i18n.set_language("vi")
-    repo = ProblemRepository()
-    tutor = ExpertTutorService(repo)
-    history = HistoryRepository(tmp_path / "hist.db")
-    srepo = SettingsRepository(tmp_path / "settings.json")
-    opts = AppOptions(language="vi", check_mode=CheckMode.MANUAL)
-    srepo.save(opts)
-
-    # 1) Mọi CatalogDialog theo từng môn (Vật lý / Toán / Hóa / General) ở cả VI & EN
-    for lang in ("vi", "en"):
-        i18n.set_language(lang)
-        for subj in available_subjects():
-            profile = get_subject_profile(subj)
-            for sec_id, _key in profile.catalog_sections:
-                title, headers, rows = rows_for(sec_id, lang=lang)
-                dlg = CatalogDialog(title, headers, rows)
-                qtbot.addWidget(dlg)
-                dlg.close()
-
-    # 2) Soạn bài JSON (ProblemAuthorDialog) ở cả VI & EN
-    i18n.set_language("vi")
-    author_dlg = ProblemAuthorDialog(repo, initial=repo.get("fma"))
-    qtbot.addWidget(author_dlg)
-    author_dlg._sync_form_to_json()
-    author_dlg.close()
-
-    # 3) Thư viện bài tập, Lịch sử, Cài đặt, Suy luận, Vectơ, Hệ trục
-    browser_dlg = ProblemBrowserDialog(tutor.list_problems(), set(), "fma")
-    qtbot.addWidget(browser_dlg)
-    browser_dlg.close()
-
-    hist_dlg = HistoryDialog(history.list_records(), history.topic_averages(), repo)
-    qtbot.addWidget(hist_dlg)
-    hist_dlg.close()
-
-    opt_dlg = OptionsDialog(opts)
-    qtbot.addWidget(opt_dlg)
-    assert opt_dlg.result_options().language == "vi"
-    opt_dlg.close()
-
-    trace_dlg = ExpertTraceDialog(repo.get("fma"), tutor=tutor)
-    qtbot.addWidget(trace_dlg)
-    trace_dlg.test_eq_edit.setText("F = m * a")
-    trace_dlg._run_algebra_test()
-    assert "✅" in trace_dlg.test_result_lbl.text()
-    trace_dlg.close()
-
-    vec_dlg = VectorPropertiesDialog("F", "force", "block", 0.0, 80.0)
-    qtbot.addWidget(vec_dlg)
-    assert vec_dlg.values()["label"] == "F"
-    vec_dlg.close()
-
-    ax_dlg = AxesPropertiesDialog(30.0, "x", "y")
-    qtbot.addWidget(ax_dlg)
-    assert ax_dlg.values() == (30.0, "x", "y")
-    ax_dlg.close()
-
-    # 4) Lớp ghi nhật ký lỗi tập trung (core/errors.py) hoạt động an toàn
-    log_file = tmp_path / "errors.log"
-    try:
-        raise RuntimeError("Simulated dialog failure")
-    except RuntimeError as exc:
-        short, full = record_exception(
-            type(exc), exc, exc.__traceback__, log_path=log_file, context="test-smoke"
-        )
-    assert "RuntimeError: Simulated dialog failure" in short
-    assert "[test-smoke]" in full
-    assert log_file.exists() and "Simulated dialog failure" in log_file.read_text(encoding="utf-8")
-
 
 
 def test_all_dialogs_and_catalog_sections_open_cleanly(qtbot, tmp_path):

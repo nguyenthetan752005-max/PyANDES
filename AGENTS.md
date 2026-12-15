@@ -412,7 +412,7 @@ Ví dụ khung `defrule` (rút gọn):
 | `tutor/socratic.py` | Đối thoại Socratic + chống lộ đáp án | `RuleBasedSocraticAdvisor`, `AntiSpoilerGuard`, `DialogueContext.to_safe_ai_payload()` |
 | `storage/problem_repo.py` | Nạp/validate/lưu bài JSON | `ProblemRepository`, `validate_problem_dict` |
 | `storage/history_repo.py` | Lịch sử SQLite | `HistoryRepository` (bảng `session_history`) |
-| `storage/settings_repo.py` | Lưu `settings.json` | `SettingsRepository` (⚠️ import `AppOptions` từ `ui/options`) |
+| `storage/settings_repo.py` | Lưu `settings.json` | `SettingsRepository` (dùng `AppOptions` ở `core/options.py`) |
 | `storage/workspace_repo.py` | Bản vẽ canvas theo bài | `WorkspaceRepository` |
 | `ui/main_window.py` | Workbench thích nghi theo `SubjectProfile` | `MainWindow` (`_load_problem`, `_check_all`, `_request_hint`, `_open_kb_trace`, `retranslate_ui`) |
 | `ui/panels.py` | Cột phải: Equation/Variable/Skill/Tutor | `EquationPanel`, `VariablePanel`, `SkillPanel`, `TutorPanel` |
@@ -443,12 +443,12 @@ Ví dụ khung `defrule` (rút gọn):
 12. **Đơn vị đáp số:** số trần dùng đơn vị của đề; có đơn vị thì quy đổi thứ nguyên; sai thứ nguyên → `unit_mismatch`.
 13. **BKT:** tham số phải `0 < p < 1`; gợi ý là bằng chứng yếu (không áp bước học).
 14. **AntiSpoilerGuard:** chỉ che đáp án cuối/derived khi chưa giải; `to_safe_ai_payload()` **không bao giờ** chứa `answer`/`derived_answer`.
-15. **Bẫy `ProblemRepository.get`:** id lạ trả **bài đầu tiên** trong cache (không raise) khi cache khác rỗng.
-16. **Bẫy layering:** `storage/settings_repo.py` import `AppOptions` từ `ui/options` (phụ thuộc ngược) — đừng nhân rộng kiểu này.
+15. **`ProblemRepository.get`:** id lạ **ném `KeyError`** (đã bỏ fallback trả bài đầu — đóng nợ M0, 2026-12-15).
+16. **Layering:** `AppOptions` nay ở `core/options.py`; `ui/options.py` chỉ re-export (đã sửa phụ thuộc ngược storage→ui — đóng nợ M0, 2026-12-15).
 17. **`solve()` không cache hệ SymPy** → mỗi lần gợi ý/chấm có thể giải lại; tối ưu nếu cần nhưng giữ đúng hành vi.
 18. **`schema_version` chỉ ghi, không validate** khi nạp.
-19. **Test hygiene:** trong `tests/test_socratic_and_hardening.py` có 1 tên test định nghĩa trùng (chỉ bản sau được collect)
-    và 1 chỗ gọi `MainWindow(...)` sai số tham số — cẩn thận khi sửa file này.
+19. **Test hygiene:** đã gỡ test trùng tên và sửa call `MainWindow(...)` sai tham số trong
+    `tests/test_socratic_and_hardening.py` (đóng nợ M0, 2026-12-15).
 20. **Không commit** `__pycache__/`, `*.pyc`, `.pytest_cache/`, `data/settings.json`, `data/workspaces/`, `data/*.db`, `*.log`.
 
 ---

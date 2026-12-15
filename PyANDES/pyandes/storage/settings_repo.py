@@ -6,7 +6,7 @@ import json
 from pathlib import Path
 
 from ..core.schemas import CheckMode
-from ..ui.options import AppOptions
+from ..core.options import AppOptions
 
 
 def default_settings_path() -> Path:

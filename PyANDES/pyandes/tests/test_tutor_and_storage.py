@@ -4,6 +4,8 @@ from __future__ import annotations
 
 from pathlib import Path
 
+import pytest
+
 from pyandes.core.schemas import (
     EntryStatus,
     EquationEntry,
@@ -21,6 +23,12 @@ def test_problem_repo_loads_default_json_problems():
     repo = ProblemRepository()
     ids = {s.id for s in repo.list_summaries()}
     assert {"fma", "incline", "vec1ay"}.issubset(ids)
+
+
+def test_problem_repo_get_unknown_id_raises():
+    repo = ProblemRepository()
+    with pytest.raises(KeyError):
+        repo.get("__does_not_exist__")
 
 
 def test_problem_validation_and_save(tmp_path: Path):
