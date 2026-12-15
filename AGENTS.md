@@ -14,7 +14,7 @@
 - **Andes gốc:** chỉ đọc ở `ANDES_Origin/`; tài liệu gốc chi tiết ở `PyANDES/docs/reference/*.docx`
   (KB Dictionary + Phân tích tập luật) và `ANDES_Origin/source/andes-master/documentation/` — tóm tắt đầy đủ ở **§1.1**.
 - **Chạy app:** `cd D:\ANDES\PyANDES` → `pip install -r requirements.txt` → `python -m pyandes.main`
-- **Chạy test:** `python -m pytest pyandes/tests -q` → **179 test** (headless, `QT_QPA_PLATFORM=offscreen`).
+- **Chạy test:** `python -m pytest pyandes/tests -q` → **180 test** (headless, `QT_QPA_PLATFORM=offscreen`).
 - **Đánh giá KB:** `python -m pyandes.evaluate` (in báo cáo) · `--write` (ghi `docs/KB_EVALUATION.md`).
 - **5 bất biến không được phá:**
   1. `pyandes/ui/**` **KHÔNG được import** `pyandes.engine` (chỉ nói qua protocol trong `core/protocol.py`).
@@ -201,7 +201,7 @@ D:\ANDES\
 │   │   ├── storage\          # problem_repo, history_repo (SQLite), settings_repo, workspace_repo
 │   │   ├── ui\               # PyQt6: main_window, canvas/, panels, dialogs/, commands, zoom_bar, theme, icons, i18n Qt
 │   │   ├── data\             # problems/*.json, i18n/{vi,en}.json, scenarios.json, (runtime: settings.json, workspaces/, history.db)
-│   │   └── tests\            # 179 test
+│   │   └── tests\            # 180 test
 │   └── .pytest_cache\        # ignore
 └── ANDES_Origin\             # Andes gốc — chỉ đọc
     ├── source\{andes-master, AndysComet-master}
@@ -218,7 +218,7 @@ cd D:\ANDES\PyANDES
 pip install -r requirements.txt
 
 python -m pyandes.main                 # mở app GUI (PyQt6 Fusion)
-python -m pytest pyandes/tests -q      # 179 test
+python -m pytest pyandes/tests -q      # 180 test
 python -m pyandes.evaluate             # in báo cáo 5 tiêu chí KB
 python -m pyandes.evaluate --write     # ghi docs/KB_EVALUATION.md
 ```
@@ -455,7 +455,7 @@ Ví dụ khung `defrule` (rút gọn):
 
 ## 9. Kiểm thử
 
-- **179 test**, chạy headless: `python -m pytest pyandes/tests -q` (~30s collect).
+- **180 test**, chạy headless: `python -m pytest pyandes/tests -q` (~30s collect).
 - Nhóm test tiêu biểu:
   - `test_architecture.py` — rào chắn SOLID/DIP + AST (UI↔engine, i18n key, `.clp` tiếng Anh).
   - `test_expert_engine.py` — CLIPSpy+SymPy giải fma/incline/vec1ay/newton_friction, chẩn đoán lỗi.
@@ -470,7 +470,7 @@ Ví dụ khung `defrule` (rút gọn):
 
 ## 10. Trạng thái hiện tại (đo mới nhất, 2026-12-15)
 
-- **179 test** collected (`pytest --collect-only -q`).
+- **180 test** collected (`pytest --collect-only -q`).
 - **15 bài mẫu** (`data/problems/*.json`), **84 ca coverage** (`engine/coverage_cases.py`).
 - **23 file luật**, **111 luật khai báo** (100 phát vết + 10 chẩn đoán lỗi), **độ phủ 100/100** trên bộ đề + coverage.
 - **5/5 tiêu chí chất lượng KB đạt 100%** (`python -m pyandes.evaluate`).
