@@ -1,0 +1,22 @@
+{
+  "id": "ho_proj_vy",
+  "subject": "physics",
+  "title": "Vertical launch velocity",
+  "statement": "A projectile is launched at 20 m/s at 30 degrees above the horizontal. Find the vertical velocity component.",
+  "target": "v0y",
+  "unit": "m/s",
+  "answer": 10.0,
+  "tolerance": 0.02,
+  "givens": [
+    {
+      "name": "v0",
+      "value": 20,
+      "unit": "m/s"
+    },
+    {
+      "name": "theta",
+      "value": 30,
+      "unit": "°"
+    }
+  ]
+}

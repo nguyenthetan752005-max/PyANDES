@@ -1,0 +1,22 @@
+{
+  "id": "ho_spring_pe",
+  "subject": "physics",
+  "title": "Elastic potential energy",
+  "statement": "A spring with stiffness 200 N/m is stretched by 0.1 m. Find its elastic potential energy.",
+  "target": "U_s",
+  "unit": "J",
+  "answer": 1.0,
+  "tolerance": 0.02,
+  "givens": [
+    {
+      "name": "k",
+      "value": 200,
+      "unit": "N/m"
+    },
+    {
+      "name": "x",
+      "value": 0.1,
+      "unit": "m"
+    }
+  ]
+}

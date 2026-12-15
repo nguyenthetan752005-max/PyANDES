@@ -1,0 +1,28 @@
+{
+  "id": "ho_chem_molarity",
+  "subject": "chemistry",
+  "title": "Molar concentration",
+  "statement": "5.85 g of NaCl (M = 58.5 g/mol) is dissolved to make 0.2 L of solution. Find the molarity.",
+  "target": "C",
+  "unit": "mol/L",
+  "answer": 0.5,
+  "tolerance": 0.02,
+  "givens": [
+    {
+      "name": "m",
+      "value": 5.85,
+      "unit": "g"
+    },
+    {
+      "name": "M",
+      "value": 58.5,
+      "unit": "g/mol"
+    },
+    {
+      "name": "V",
+      "value": 0.2,
+      "unit": "L"
+    }
+  ],
+  "scenario": "molarity"
+}

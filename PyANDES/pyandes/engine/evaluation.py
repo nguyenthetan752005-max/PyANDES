@@ -165,6 +165,56 @@ class EvaluationReport:
         return "\n".join(lines)
 
 
+@dataclass
+class HeldOutReport:
+    """Kết quả đo trên bộ held-out độc lập (tổng quát hoá)."""
+
+    problems: List[ProblemEvaluation]
+    threshold: float = 0.9
+
+    @property
+    def total(self) -> int:
+        return len(self.problems)
+
+    @property
+    def passed_count(self) -> int:
+        return sum(1 for p in self.problems if p.answer_ok)
+
+    @property
+    def rate(self) -> float:
+        return (self.passed_count / self.total) if self.total else 0.0
+
+    @property
+    def passed(self) -> bool:
+        return self.total > 0 and self.rate >= self.threshold
+
+    def to_markdown(self) -> str:
+        """Sinh báo cáo Markdown cho kỳ thi held-out."""
+        lines: List[str] = []
+        lines.append("# PyANDES — Kỳ thi held-out (kiểm chứng tổng quát hoá)")
+        lines.append("")
+        lines.append(f"- Số bài: **{self.total}**")
+        lines.append(
+            f"- Giải đúng: **{self.passed_count}/{self.total}** ({self.rate:.0%})"
+        )
+        lines.append(
+            f"- Ngưỡng đạt: **{self.threshold:.0%}** → "
+            f"{'✅ ĐẠT' if self.passed else '❌ CHƯA ĐẠT'}"
+        )
+        lines.append("")
+        lines.append("| Bài | Môn | Suy diễn | Đáp số | Kỳ vọng | Đúng | Ghi chú |")
+        lines.append("|---|---|---|---|---|---|---|")
+        for p in self.problems:
+            got = "—" if p.derived_answer is None else f"{p.derived_answer:.4g}"
+            note = "; ".join(p.notes).replace("|", "/")
+            subject = p.subject.replace("|", "/")
+            lines.append(
+                f"| `{p.problem_id}` | {subject} | {'✓' if p.inferred else '✗'} | "
+                f"{got} | {p.expected_answer:.4g} | {'✓' if p.answer_ok else '✗'} | {note} |"
+            )
+        return "\n".join(lines)
+
+
 class KnowledgeBaseEvaluator:
     """Chấm 5 tiêu chí chất lượng KB trên một tập `ProblemData`."""
 
@@ -398,3 +448,10 @@ class KnowledgeBaseEvaluator:
             coverage_cases=coverage_cases,
             uncovered_rules=uncovered,
         )
+
+    def evaluate_held_out(
+        self, problems: Iterable[ProblemData], threshold: float = 0.9
+    ) -> HeldOutReport:
+        """Đo bộ held-out: tỉ lệ bài suy ra đúng đáp số, so với ngưỡng."""
+        details = [self._evaluate_problem(p) for p in problems]
+        return HeldOutReport(problems=details, threshold=threshold)

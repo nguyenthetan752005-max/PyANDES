@@ -1,0 +1,27 @@
+{
+  "id": "ho_kin_v2",
+  "subject": "physics",
+  "title": "Velocity from displacement",
+  "statement": "A body with initial velocity 3 m/s accelerates at 2 m/s^2 over 4 m. Find its final velocity.",
+  "target": "v",
+  "unit": "m/s",
+  "answer": 5.0,
+  "tolerance": 0.02,
+  "givens": [
+    {
+      "name": "v0",
+      "value": 3,
+      "unit": "m/s"
+    },
+    {
+      "name": "a",
+      "value": 2,
+      "unit": "m/s²"
+    },
+    {
+      "name": "s",
+      "value": 4,
+      "unit": "m"
+    }
+  ]
+}

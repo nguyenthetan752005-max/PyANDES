@@ -1,0 +1,17 @@
+{
+  "id": "ho_lens_power",
+  "subject": "physics",
+  "title": "Lens power",
+  "statement": "A converging lens has focal length 0.5 m. Find its power.",
+  "target": "P_lens",
+  "unit": "1/m",
+  "answer": 2.0,
+  "tolerance": 0.02,
+  "givens": [
+    {
+      "name": "f",
+      "value": 0.5,
+      "unit": "m"
+    }
+  ]
+}

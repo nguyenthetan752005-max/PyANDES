@@ -1,0 +1,22 @@
+{
+  "id": "ho_momentum",
+  "subject": "physics",
+  "title": "Linear momentum",
+  "statement": "A 3 kg body moves at 6 m/s. Find its momentum.",
+  "target": "p",
+  "unit": "kg·m/s",
+  "answer": 18.0,
+  "tolerance": 0.02,
+  "givens": [
+    {
+      "name": "m",
+      "value": 3,
+      "unit": "kg"
+    },
+    {
+      "name": "v",
+      "value": 6,
+      "unit": "m/s"
+    }
+  ]
+}

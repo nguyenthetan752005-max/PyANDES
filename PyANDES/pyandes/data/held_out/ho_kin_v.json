@@ -1,0 +1,27 @@
+{
+  "id": "ho_kin_v",
+  "subject": "physics",
+  "title": "Final velocity",
+  "statement": "A car moves with initial velocity 5 m/s and acceleration 2 m/s^2 for 3 s. Find its final velocity.",
+  "target": "v",
+  "unit": "m/s",
+  "answer": 11.0,
+  "tolerance": 0.02,
+  "givens": [
+    {
+      "name": "v0",
+      "value": 5,
+      "unit": "m/s"
+    },
+    {
+      "name": "a",
+      "value": 2,
+      "unit": "m/s²"
+    },
+    {
+      "name": "t",
+      "value": 3,
+      "unit": "s"
+    }
+  ]
+}

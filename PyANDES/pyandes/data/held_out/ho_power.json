@@ -1,0 +1,22 @@
+{
+  "id": "ho_power",
+  "subject": "physics",
+  "title": "Mechanical power",
+  "statement": "A constant force of 10 N moves a body at 4 m/s. Find the mechanical power delivered.",
+  "target": "P",
+  "unit": "W",
+  "answer": 40.0,
+  "tolerance": 0.02,
+  "givens": [
+    {
+      "name": "F",
+      "value": 10,
+      "unit": "N"
+    },
+    {
+      "name": "v",
+      "value": 4,
+      "unit": "m/s"
+    }
+  ]
+}

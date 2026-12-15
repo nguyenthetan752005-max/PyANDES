@@ -1,0 +1,22 @@
+{
+  "id": "ho_wave_string",
+  "subject": "physics",
+  "title": "Wave speed on a string",
+  "statement": "A string has tension 100 N and linear density 0.04 kg/m. Find the wave speed.",
+  "target": "v",
+  "unit": "m/s",
+  "answer": 50.0,
+  "tolerance": 0.02,
+  "givens": [
+    {
+      "name": "Ft",
+      "value": 100,
+      "unit": "N"
+    },
+    {
+      "name": "mu",
+      "value": 0.04,
+      "unit": "kg/m"
+    }
+  ]
+}

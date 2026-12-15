@@ -1,0 +1,22 @@
+{
+  "id": "ho_work",
+  "subject": "physics",
+  "title": "Work by a constant force",
+  "statement": "A constant force of 20 N acts through a displacement of 3 m along its direction. Find the work done.",
+  "target": "W",
+  "unit": "J",
+  "answer": 60.0,
+  "tolerance": 0.02,
+  "givens": [
+    {
+      "name": "F",
+      "value": 20,
+      "unit": "N"
+    },
+    {
+      "name": "s",
+      "value": 3,
+      "unit": "m"
+    }
+  ]
+}
