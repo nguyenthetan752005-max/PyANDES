@@ -181,9 +181,9 @@ def test_zoom_reset_label_is_not_duplicate_100(qapp, tmp_path: Path):
 def test_equation_delete_line_renumbers(qapp, tmp_path: Path):
     win = _make_window(tmp_path)
     win._load_problem("fma")
-    assert len(win.eq_panel._rows) == 4
+    assert len(win.eq_panel._rows) == 2
     win.eq_panel._rows[0].delete_btn.click()
-    assert len(win.eq_panel._rows) == 3
+    assert len(win.eq_panel._rows) == 1
     assert win.eq_panel._rows[0].number.text() == "1."
     win.close()
 

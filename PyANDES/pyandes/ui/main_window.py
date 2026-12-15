@@ -660,7 +660,7 @@ class MainWindow(QMainWindow):
         self.kb_trace_btn.setToolTip(tr("topbar.kb_trace_tip"))
         self.browse_btn.setToolTip(tr("topbar.library_tip"))
         self.settings_btn.setToolTip(tr("topbar.settings_tip"))
-        self.timer_caption.setText("⏱ " + tr("topbar.timer"))
+        self.timer_caption.setText("⏱")
         self.timer_caption.setToolTip(tr("topbar.timer_tip"))
         self.timer_label.setToolTip(tr("topbar.timer_tip"))
         self._update_progress()
@@ -740,8 +740,10 @@ class MainWindow(QMainWindow):
     def _refresh_problem_header(self) -> None:
         lang = i18n.language()
         # Badge hiển thị tiêu đề thân thiện (đã bản địa hóa); mã bài chỉ ở tooltip.
-        self.code_badge.setText(self._problem.get_title(lang))
-        self.code_badge.setToolTip(tr("topbar.problem_code", code=self._problem.id))
+        self.code_badge.setText(self._problem.id)
+        self.code_badge.setToolTip(
+            f"{self._problem.get_title(lang)}  ({self._problem.id})"
+        )
         self.title_label.setText(
             f"{self._problem.get_title(lang)}  "
             f"[{self._problem.get_topic(lang)} • {self._problem.get_difficulty(lang)}]"
@@ -849,14 +851,20 @@ class MainWindow(QMainWindow):
             self._problem.get_givens(lang), self._problem.target, self._problem.unit
         )
         self._refresh_vector_table()
-        self.eq_panel.reset_lines(4)
+        has_vectors = any(
+            not getattr(spec, "optional", False)
+            for spec in (self._problem.vector_specs or [])
+        )
+        self.canvas.set_empty_hint_key(
+            "canvas.empty_hint" if has_vectors else "canvas.empty_hint_generic"
+        )
+        self.eq_panel.reset_lines(2)
         self.tutor_panel.reset(
             self._problem.target, self._problem.unit, self._problem.get_intro(lang)
         )
         # Hỏi mức độ hiểu đề ban đầu (Socratic Onboarding) qua IConversationalTutor
         if isinstance(self.tutor, IConversationalTutor):
             onboard = self.tutor.onboarding_prompt()
-            self.tutor_panel.say(FeedbackMessage(onboard.text, "info"))
             self.tutor_panel.set_quick_prompts(onboard.quick_prompts)
 
         self._select_tool(Tool.SELECT)
@@ -933,15 +941,17 @@ class MainWindow(QMainWindow):
             drawn = len(self.canvas.vectors())
             specs = getattr(self._problem, "vector_specs", []) or []
             total_vec = sum(1 for s in specs if not getattr(s, "optional", False))
-            self.progress_label.setText(
-                tr(
+            if total_vec > 0:
+                text = tr(
                     "status.progress",
                     eq=checked,
                     eq_total=total_eq,
                     vec=drawn,
                     vec_total=total_vec,
                 )
-            )
+            else:
+                text = tr("status.progress_eq", eq=checked, eq_total=total_eq)
+            self.progress_label.setText(text)
             self.progress_label.setVisible(bool(total_eq or total_vec))
         except Exception:
             self.progress_label.setVisible(False)
@@ -1145,6 +1155,10 @@ class MainWindow(QMainWindow):
         self.clear_canvas_act.setEnabled(has_items)
 
     def _on_cursor_moved(self, x: float, y: float, extra: str) -> None:
+        relevant = getattr(self.canvas, "coords_relevant", None)
+        if callable(relevant) and not relevant():
+            self.coord_label.setText("")
+            return
         coord = tr("status.coord", x=f"{x:.0f}", y=f"{-y:.0f}")
         txt = f"{extra}   |   {coord}" if extra else coord
         self.coord_label.setText(txt)

@@ -74,6 +74,7 @@ class CanvasScene(QGraphicsScene):
     def __init__(self, options: AppOptions, parent=None) -> None:
         super().__init__(parent)
         self.options = options
+        self._empty_hint_key = "canvas.empty_hint"
         self.setSceneRect(-600, -450, 1200, 900)
 
     def drawBackground(self, painter: QPainter, rect: QRectF) -> None:
@@ -118,8 +119,15 @@ class CanvasScene(QGraphicsScene):
         font.setPointSize(14)
         font.setItalic(True)
         painter.setFont(font)
-        painter.drawText(self.sceneRect(), Qt.AlignmentFlag.AlignCenter, tr("canvas.empty_hint"))
+        painter.drawText(
+            self.sceneRect(), Qt.AlignmentFlag.AlignCenter, tr(self._empty_hint_key)
+        )
         painter.restore()
+
+    def set_empty_hint_key(self, key: str) -> None:
+        """Chọn câu gợi ý khi canvas trống (theo ngữ cảnh môn/bài)."""
+        self._empty_hint_key = key or "canvas.empty_hint"
+        self.update()
 
 
 class CanvasView(QGraphicsView):
@@ -179,6 +187,17 @@ class CanvasView(QGraphicsView):
     def resizeEvent(self, event) -> None:
         super().resizeEvent(event)
         self._position_zoom_bar()
+
+    def coords_relevant(self) -> bool:
+        """Chỉ hiện toạ độ khi đang vẽ hoặc canvas đã có hệ trục."""
+        if self._tool != Tool.SELECT:
+            return True
+        return any(isinstance(item, AxesItem) for item in self.scene().items())
+
+    def set_empty_hint_key(self, key: str) -> None:
+        scene = self.scene()
+        if isinstance(scene, CanvasScene):
+            scene.set_empty_hint_key(key)
 
     def _next_id(self, prefix: str) -> str:
         self._counter += 1
