@@ -1,0 +1,22 @@
+{
+  "id": "ho_circular",
+  "subject": "physics",
+  "title": "Centripetal acceleration",
+  "statement": "A body moves on a circle of radius 2 m at 10 m/s. Find its centripetal acceleration.",
+  "target": "a_c",
+  "unit": "m/s²",
+  "answer": 50.0,
+  "tolerance": 0.02,
+  "givens": [
+    {
+      "name": "v",
+      "value": 10,
+      "unit": "m/s"
+    },
+    {
+      "name": "r",
+      "value": 2,
+      "unit": "m"
+    }
+  ]
+}

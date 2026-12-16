@@ -1,0 +1,28 @@
+{
+  "id": "ho_math_linear",
+  "subject": "math",
+  "title": "Linear equation",
+  "statement": "Solve 2x + 3 = 11.",
+  "target": "x",
+  "unit": "",
+  "answer": 4.0,
+  "tolerance": 0.02,
+  "givens": [
+    {
+      "name": "a",
+      "value": 2,
+      "unit": ""
+    },
+    {
+      "name": "b",
+      "value": 3,
+      "unit": ""
+    },
+    {
+      "name": "c",
+      "value": 11,
+      "unit": ""
+    }
+  ],
+  "scenario": "linear-equation"
+}

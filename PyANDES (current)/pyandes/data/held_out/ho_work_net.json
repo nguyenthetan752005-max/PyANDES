@@ -1,0 +1,27 @@
+{
+  "id": "ho_work_net",
+  "subject": "physics",
+  "title": "Work-energy theorem",
+  "statement": "A 2 kg body speeds up from 3 m/s to 5 m/s. Find the net work done on it.",
+  "target": "W_net",
+  "unit": "J",
+  "answer": 16.0,
+  "tolerance": 0.02,
+  "givens": [
+    {
+      "name": "m",
+      "value": 2,
+      "unit": "kg"
+    },
+    {
+      "name": "v1",
+      "value": 3,
+      "unit": "m/s"
+    },
+    {
+      "name": "v2",
+      "value": 5,
+      "unit": "m/s"
+    }
+  ]
+}

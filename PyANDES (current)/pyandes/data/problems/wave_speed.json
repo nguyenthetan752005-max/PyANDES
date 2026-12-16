@@ -1,0 +1,36 @@
+{
+  "schema_version": "1.0",
+  "id": "wave_speed",
+  "subject": "physics",
+  "scenario": "wave",
+  "facts": [],
+  "title": "Vận tốc sóng",
+  "topic": "Sóng — Dao động",
+  "difficulty": "Cơ bản",
+  "intro": "Liên hệ vận tốc sóng với tần số và bước sóng.",
+  "statement": "Một sóng có tần số f = 50 Hz và bước sóng wl = 2 m. Tính vận tốc truyền sóng v.",
+  "givens": [
+    {"name": "f", "value": 50.0, "unit": "Hz", "description": "Tần số sóng"},
+    {"name": "wl", "value": 2.0, "unit": "m", "description": "Bước sóng"}
+  ],
+  "target": "v",
+  "unit": "m/s",
+  "answer": 100.0,
+  "tolerance": 0.05,
+  "steps": [
+    {"key": "equation", "title": "Lập công thức vận tốc sóng", "hints": [
+      "Vận tốc sóng liên hệ tần số và bước sóng thế nào?",
+      "Dùng v = f.wl.",
+      "Nhập phương trình v = f * wl."
+    ]},
+    {"key": "answer", "title": "Tính vận tốc", "hints": [
+      "Thay f và wl vào công thức.",
+      "Tính 50 . 2.",
+      "Nhập kết quả theo m/s."
+    ]}
+  ],
+  "vector_specs": [],
+  "equation_patterns": [],
+  "equation_required_tokens": [],
+  "buggy_rules": []
+}

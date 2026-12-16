@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "id": "magnetic_force",
+  "subject": "physics",
+  "scenario": "magnetic-force",
+  "facts": [],
+  "title": "Lực từ lên đoạn dây dẫn",
+  "topic": "Điện học — Từ học",
+  "difficulty": "Cơ bản",
+  "intro": "Tính lực từ tác dụng lên đoạn dây mang dòng điện trong từ trường đều.",
+  "statement": "Một đoạn dây dài L = 0,3 m mang dòng điện I = 2 A đặt trong từ trường đều B = 0,5 T. Góc giữa dây và vectơ cảm ứng từ là theta = 30°. Tính độ lớn lực từ F.",
+  "givens": [
+    {"name": "B", "value": 0.5, "unit": "T", "description": "Cảm ứng từ"},
+    {"name": "I", "value": 2.0, "unit": "A", "description": "Cường độ dòng điện"},
+    {"name": "L", "value": 0.3, "unit": "m", "description": "Chiều dài đoạn dây"},
+    {"name": "theta", "value": 30.0, "unit": "°", "description": "Góc giữa dây và cảm ứng từ"}
+  ],
+  "target": "F",
+  "unit": "N",
+  "answer": 0.15,
+  "tolerance": 0.05,
+  "steps": [
+    {"key": "equation", "title": "Lập công thức lực từ", "hints": [
+      "Lực từ phụ thuộc B, I, L và góc theta thế nào?",
+      "Dùng F = B.I.L.sin(theta).",
+      "Nhập phương trình F = B * I * L * sin(theta)."
+    ]},
+    {"key": "answer", "title": "Tính lực từ", "hints": [
+      "Thay các giá trị đã cho vào công thức.",
+      "Tính sin(30°) = 0,5 rồi nhân với B, I, L.",
+      "Nhập kết quả theo Newton (N)."
+    ]}
+  ],
+  "vector_specs": [],
+  "equation_patterns": [],
+  "equation_required_tokens": [],
+  "buggy_rules": []
+}

@@ -1,0 +1,22 @@
+{
+  "id": "ho_impulse",
+  "subject": "physics",
+  "title": "Impulse of a force",
+  "statement": "A constant force of 15 N acts for 2 s. Find the impulse.",
+  "target": "J",
+  "unit": "N·s",
+  "answer": 30.0,
+  "tolerance": 0.02,
+  "givens": [
+    {
+      "name": "F",
+      "value": 15,
+      "unit": "N"
+    },
+    {
+      "name": "dt",
+      "value": 2,
+      "unit": "s"
+    }
+  ]
+}

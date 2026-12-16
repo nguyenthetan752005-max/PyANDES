@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "id": "fluid_buoyancy",
+  "subject": "physics",
+  "scenario": "buoyancy",
+  "facts": [],
+  "title": "Lực đẩy Archimedes",
+  "topic": "Chất lưu — Lực đẩy",
+  "difficulty": "Cơ bản",
+  "intro": "Tính lực đẩy Archimedes khi vật chiếm chỗ một thể tích chất lỏng.",
+  "statement": "Một vật chiếm chỗ thể tích V = 0,002 m³ trong nước có khối lượng riêng rho = 1000 kg/m³. Lấy g = 9,8 m/s². Tính lực đẩy Archimedes F_A tác dụng lên vật.",
+  "givens": [
+    {"name": "rho", "value": 1000.0, "unit": "kg/m³", "description": "Khối lượng riêng chất lỏng"},
+    {"name": "g", "value": 9.8, "unit": "m/s²", "description": "Gia tốc trọng trường"},
+    {"name": "V", "value": 0.002, "unit": "m³", "description": "Thể tích chất lỏng bị chiếm chỗ"}
+  ],
+  "target": "F_A",
+  "unit": "N",
+  "answer": 19.6,
+  "tolerance": 0.05,
+  "steps": [
+    {"key": "equation", "title": "Lập công thức lực đẩy", "hints": [
+      "Lực đẩy phụ thuộc khối lượng riêng, gia tốc trọng trường và thể tích thế nào?",
+      "Dùng F_A = rho.g.V.",
+      "Nhập phương trình F_A = rho * g * V."
+    ]},
+    {"key": "answer", "title": "Tính lực đẩy", "hints": [
+      "Thay các giá trị đã cho vào công thức.",
+      "Tính 1000 . 9,8 . 0,002.",
+      "Nhập kết quả theo Newton (N)."
+    ]}
+  ],
+  "vector_specs": [],
+  "equation_patterns": [],
+  "equation_required_tokens": [],
+  "buggy_rules": []
+}

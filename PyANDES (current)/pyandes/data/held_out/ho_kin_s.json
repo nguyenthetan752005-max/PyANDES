@@ -1,0 +1,27 @@
+{
+  "id": "ho_kin_s",
+  "subject": "physics",
+  "title": "Displacement under constant acceleration",
+  "statement": "A body starts at 4 m/s and accelerates at 2 m/s^2 for 5 s. Find its displacement.",
+  "target": "s",
+  "unit": "m",
+  "answer": 45.0,
+  "tolerance": 0.02,
+  "givens": [
+    {
+      "name": "v0",
+      "value": 4,
+      "unit": "m/s"
+    },
+    {
+      "name": "a",
+      "value": 2,
+      "unit": "m/s²"
+    },
+    {
+      "name": "t",
+      "value": 5,
+      "unit": "s"
+    }
+  ]
+}

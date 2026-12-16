@@ -1,0 +1,148 @@
+{
+  "schema_version": "1.0",
+  "id": "fma",
+  "title": "Định luật II Newton (kéo ngang)",
+  "topic": "Động lực học",
+  "difficulty": "Cơ bản",
+  "statement": "Một vật khối lượng m = 2 kg chịu lực kéo F = 10 N theo phương ngang sang phải. Bỏ qua ma sát. Hãy vẽ vectơ lực kéo F, lập phương trình động lực học và tính gia tốc a của vật.",
+  "intro": "Bài mở đầu: áp dụng định luật II Newton theo phương ngang khi bỏ qua ma sát.",
+  "givens": [
+    {"name": "m", "value": 2.0, "unit": "kg", "description": "Khối lượng vật"},
+    {"name": "F", "value": 10.0, "unit": "N", "description": "Lực kéo theo phương ngang"}
+  ],
+  "target": "a",
+  "unit": "m/s²",
+  "answer": 5.0,
+  "tolerance": 0.05,
+  "steps": [
+    {
+      "key": "vectors",
+      "title": "Biểu diễn lực",
+      "hints": [
+        "Vật đang chịu lực kéo nào theo phương chuyển động?",
+        "Chọn công cụ Vectơ bên thanh trái, kéo từ vật sang phải và đặt ký hiệu 'F'.",
+        "Vẽ 1 vectơ lực ký hiệu F hướng sang phải (góc ≈ 0°)."
+      ]
+    },
+    {
+      "key": "equation",
+      "title": "Lập phương trình",
+      "hints": [
+        "Định luật II Newton liên hệ giữa F, m và a như thế nào?",
+        "Áp dụng F = m·a, suy ra a = F / m.",
+        "Nhập phương trình 'F = m * a' hoặc 'a = F / m' vào khung phương trình."
+      ]
+    },
+    {
+      "key": "answer",
+      "title": "Tính gia tốc",
+      "hints": [
+        "Thay các giá trị đã cho vào công thức vừa lập.",
+        "Áp dụng a = F / m với F = 10 N và m = 2 kg.",
+        "Hãy thực hiện phép chia 10 / 2 và nhập kết quả thu được (đơn vị m/s²)."
+      ]
+    }
+  ],
+  "vector_specs": [
+    {
+      "label": "F",
+      "direction": "right",
+      "quantity_kind": "Lực",
+      "min_mag": 25.0,
+      "optional": false
+    }
+  ],
+  "equation_patterns": [
+    "f=m*a",
+    "f=ma",
+    "a=f/m",
+    "f/m=a",
+    "m*a=f",
+    "ma=f"
+  ],
+  "equation_required_tokens": [],
+  "buggy_rules": [
+    {
+      "key": "multiply",
+      "step_key": "answer",
+      "kind": "answer_near",
+      "message": "Có vẻ em đã nhân F với m (ra 20). Theo F = m·a thì cần chia: a = F / m.",
+      "params": {"value": 20.0, "tol": 0.6}
+    },
+    {
+      "key": "subtract",
+      "step_key": "answer",
+      "kind": "answer_near",
+      "message": "Trừ F cho m (ra 8) không đúng định luật II Newton. Hãy dùng a = F / m.",
+      "params": {"value": 8.0, "tol": 0.6}
+    },
+    {
+      "key": "invert",
+      "step_key": "answer",
+      "kind": "answer_near",
+      "message": "Em đang chia ngược thành m / F (ra 0.2). Đúng phải là a = F / m.",
+      "params": {"value": 0.2, "tol": 0.05}
+    },
+    {
+      "key": "eq_add",
+      "step_key": "equation",
+      "kind": "eq_contains",
+      "message": "Phương trình đúng là F = m·a (phép nhân), không phải F = m + a.",
+      "params": {"needle": "f=m+a"}
+    },
+    {
+      "key": "vector_left",
+      "step_key": "vectors",
+      "kind": "vector_direction",
+      "message": "Vectơ lực F đang hướng sang trái, trong khi đề bài cho lực kéo sang phải.",
+      "params": {"label": "F", "wrong_direction": "left"}
+    }
+  ],
+  "i18n": {
+    "en": {
+      "title": "Newton's Second Law (Horizontal Pull)",
+      "topic": "Dynamics",
+      "difficulty": "Basic",
+      "statement": "A block of mass m = 2 kg is pulled horizontally to the right by a force F = 10 N on a frictionless surface. Draw the pulling force vector F, write the equation of motion, and find the acceleration a.",
+      "intro": "Introductory problem: apply Newton's second law along a frictionless horizontal axis.",
+      "givens": {
+        "m": "Mass of the block",
+        "F": "Horizontal pulling force"
+      },
+      "steps": {
+        "vectors": {
+          "title": "Draw Force Vector",
+          "hints": [
+            "Which force acts on the block along the direction of motion?",
+            "Pick the Vector tool on the left, drag to the right, and label it 'F'.",
+            "Draw a force vector labeled F pointing to the right (angle ≈ 0°)."
+          ]
+        },
+        "equation": {
+          "title": "Write Equation",
+          "hints": [
+            "How does Newton's second law relate F, m, and a?",
+            "Apply F = m·a, which gives a = F / m.",
+            "Enter 'F = m * a' or 'a = F / m' in the Equations panel."
+          ]
+        },
+        "answer": {
+          "title": "Compute Acceleration",
+          "hints": [
+            "Substitute the given values into your equation.",
+            "Apply a = F / m with F = 10 N and m = 2 kg.",
+            "Compute the ratio 10 / 2 and enter your result (in m/s²)."
+          ]
+        }
+      },
+      "buggy_rules": {
+        "multiply": "It looks like you multiplied F by m (getting 20). From F = m·a, you should divide: a = F / m.",
+        "subtract": "Subtracting m from F (8) does not follow Newton's second law. Use a = F / m.",
+        "invert": "You inverted the ratio to m / F (0.2). It should be a = F / m.",
+        "eq_add": "Newton's second law is F = m·a (multiplication), not F = m + a.",
+        "vector_left": "Force vector F is pointing left, while the problem specifies a pull to the right."
+      }
+    }
+  }
+}
+

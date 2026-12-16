@@ -1,0 +1,144 @@
+{
+  "schema_version": "1.0",
+  "id": "vec1ay",
+  "title": "Phân tích vectơ độ dời",
+  "topic": "Vectơ & Động học",
+  "difficulty": "Cơ bản",
+  "statement": "Một người bơi hướng tới chiếc phao cách vị trí xuất phát d = 200 m theo hướng lệch θ = 35° về phía Tây so với hướng Bắc (góc 125° so với trục Ox hướng Đông). Hãy vẽ vectơ độ dời d, lập phương trình tìm thành phần theo trục Oy (hướng Bắc) và tính d_y.",
+  "intro": "Phân tích vectơ độ dời thành hai thành phần trên hai trục vuông góc.",
+  "givens": [
+    {
+      "name": "d",
+      "value": 200.0,
+      "unit": "m",
+      "description": "Độ lớn độ dời tới phao"
+    },
+    {
+      "name": "theta",
+      "value": 35.0,
+      "unit": "°",
+      "description": "Góc lệch về phía Tây so với hướng Bắc"
+    }
+  ],
+  "target": "dy",
+  "unit": "m",
+  "answer": 163.83,
+  "tolerance": 1.0,
+  "steps": [
+    {
+      "key": "vectors",
+      "title": "Vẽ vectơ độ dời d",
+      "hints": [
+        "Vectơ độ dời d nằm ở góc phần tư thứ hai (lệch 35° sang trái so với hướng Bắc / trục +Oy).",
+        "Chọn công cụ Vectơ, đặt loại Độ dời, ký hiệu 'd', hướng lên trên và hơi chếch sang trái (góc khoảng 125°).",
+        "Kéo vectơ 'd' lên trên-trái tạo góc khoảng 125° so với trục Ox."
+      ]
+    },
+    {
+      "key": "equation",
+      "title": "Lập phương trình thành phần Oy",
+      "hints": [
+        "Góc θ = 35° kề với trục nào (Ox hay Oy)?",
+        "Vì θ kề trục Bắc (+Oy), thành phần d_y = d·cos(θ).",
+        "Nhập phương trình 'dy = d * cos(theta)' vào khung phương trình."
+      ]
+    },
+    {
+      "key": "answer",
+      "title": "Tính thành phần d_y",
+      "hints": [
+        "Thay d = 200 m và θ = 35° vào công thức d_y = d·cos(θ).",
+        "Tính cos(35°) ≈ 0.8192 rồi nhân với độ lớn d = 200 m.",
+        "Thực hiện phép nhân 200 × cos(35°) (làm tròn 1 chữ số thập phân) và nhập kết quả."
+      ]
+    }
+  ],
+  "vector_specs": [
+    {
+      "label": "d",
+      "direction": "angle",
+      "angle_deg": 125.0,
+      "angle_tolerance": 25.0,
+      "quantity_kind": "Độ dời",
+      "min_mag": 25.0,
+      "optional": false
+    }
+  ],
+  "equation_patterns": [
+    "dy=d*cos(theta)",
+    "dy=dcos(theta)",
+    "d_y=d*cos(theta)",
+    "dy=d*sin(125)",
+    "dy=d*cos(35)"
+  ],
+  "equation_required_tokens": [
+    "=",
+    "d",
+    "cos",
+    "dy"
+  ],
+  "buggy_rules": [
+    {
+      "key": "use_sin_instead_cos",
+      "step_key": "answer",
+      "kind": "answer_near",
+      "message": "Em đang tính 200·sin(35°) ≈ 114.7 m (đây là độ lớn thành phần x). Vì góc 35° kề với trục Bắc (+Oy), thành phần y phải dùng cos(35°).",
+      "params": {
+        "value": 114.72,
+        "tol": 2.0
+      }
+    },
+    {
+      "key": "eq_sin",
+      "step_key": "equation",
+      "kind": "eq_contains",
+      "message": "Góc θ = 35° đo so với hướng Bắc (+Oy) nên thành phần d_y dùng cos(θ), không phải sin(θ).",
+      "params": {
+        "needle": "sin(theta)"
+      }
+    }
+  ],
+  "i18n": {
+    "en": {
+      "title": "Resolving a Displacement Vector",
+      "topic": "Vectors & Kinematics",
+      "difficulty": "Basic",
+      "statement": "A swimmer wishes to reach a swimming float d = 200 m away at θ = 35° west of north (angle 125° from the +x east axis). Draw the displacement vector d, write the equation for its north (+y) component, and compute dy.",
+      "intro": "Resolve a displacement vector into two components on perpendicular axes.",
+      "givens": {
+        "d": "Magnitude of displacement to the float",
+        "theta": "Angle west of north"
+      },
+      "steps": {
+        "vectors": {
+          "title": "Draw Displacement Vector d",
+          "hints": [
+            "Vector d lies in the second quadrant (35° left of north / +y axis).",
+            "Pick the Vector tool, choose Displacement, label it 'd', and point up-left (≈ 125°).",
+            "Drag vector 'd' up and left at roughly 125° from +Ox."
+          ]
+        },
+        "equation": {
+          "title": "Write y-Component Equation",
+          "hints": [
+            "Which axis is the angle θ = 35° adjacent to (+x or +y)?",
+            "Because θ is adjacent to the north (+y) axis, dy = d·cos(θ).",
+            "Enter 'dy = d * cos(theta)' in the Equations panel."
+          ]
+        },
+        "answer": {
+          "title": "Compute dy",
+          "hints": [
+            "Substitute d = 200 m and θ = 35° into dy = d·cos(θ).",
+            "Use cos(35°) ≈ 0.8192 and multiply by d = 200 m.",
+            "Compute 200 × cos(35°) (rounded to 1 decimal place) and enter your result."
+          ]
+        }
+      },
+      "buggy_rules": {
+        "use_sin_instead_cos": "You computed 200·sin(35°) ≈ 114.7 m (the magnitude of the x-component). Since 35° is measured from north (+y), dy uses cos(35°).",
+        "eq_sin": "Angle θ = 35° is adjacent to north (+y), so dy uses cos(θ), not sin(θ)."
+      }
+    }
+  }
+}

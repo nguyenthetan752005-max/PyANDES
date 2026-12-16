@@ -1,0 +1,17 @@
+{
+  "language": "vi",
+  "check_mode": "manual",
+  "auto_open_vector_dialog": true,
+  "z_axis_vector": false,
+  "angle_snap": 15,
+  "show_grid": true,
+  "show_timer": true,
+  "font_size": 13,
+  "color_unknown": "#1C2434",
+  "color_correct": "#0B8A3E",
+  "color_incorrect": "#C92A2A",
+  "window_geometry": "AdnQywADAAAAAAAA////+QAABf8AAAMvAAAABwAAAB4AAAVCAAADZQAAAAACAAAABgAAAAAAAAAAFwAABf8AAAMv",
+  "right_splitter_state": "AAAA/wAAAAEAAAACAAABIgAAAa4AAAAABwEAAAACAA==",
+  "last_problem_id": "fluid_buoyancy",
+  "subject_filter": "physics"
+}

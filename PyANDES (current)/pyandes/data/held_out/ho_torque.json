@@ -1,0 +1,27 @@
+{
+  "id": "ho_torque",
+  "subject": "physics",
+  "title": "Torque",
+  "statement": "A 50 N force acts at 0.2 m from the axis, perpendicular to the radius. Find the torque.",
+  "target": "tau",
+  "unit": "N·m",
+  "answer": 10.0,
+  "tolerance": 0.02,
+  "givens": [
+    {
+      "name": "F",
+      "value": 50,
+      "unit": "N"
+    },
+    {
+      "name": "r",
+      "value": 0.2,
+      "unit": "m"
+    },
+    {
+      "name": "theta",
+      "value": 90,
+      "unit": "°"
+    }
+  ]
+}

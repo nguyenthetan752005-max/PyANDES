@@ -1,0 +1,22 @@
+{
+  "id": "ho_hooke",
+  "subject": "physics",
+  "title": "Spring force",
+  "statement": "A spring with stiffness 200 N/m is stretched by 0.1 m. Find the restoring force magnitude.",
+  "target": "F_s",
+  "unit": "N",
+  "answer": 20.0,
+  "tolerance": 0.02,
+  "givens": [
+    {
+      "name": "k",
+      "value": 200,
+      "unit": "N/m"
+    },
+    {
+      "name": "x",
+      "value": 0.1,
+      "unit": "m"
+    }
+  ]
+}

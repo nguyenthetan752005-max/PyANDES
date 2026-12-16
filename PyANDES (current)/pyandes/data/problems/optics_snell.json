@@ -1,0 +1,37 @@
+{
+  "schema_version": "1.0",
+  "id": "optics_snell",
+  "subject": "physics",
+  "scenario": "snell",
+  "facts": [],
+  "title": "Khúc xạ ánh sáng (định luật Snell)",
+  "topic": "Quang học — Khúc xạ",
+  "difficulty": "Cơ bản",
+  "intro": "Áp dụng định luật Snell cho tia sáng đi từ không khí sang môi trường có chiết suất lớn hơn.",
+  "statement": "Tia sáng truyền từ không khí (n1 = 1) sang thủy tinh (n2 = 1,5) với góc tới theta1 = 30°. Tính góc khúc xạ theta2 (theo độ).",
+  "givens": [
+    {"name": "n1", "value": 1.0, "unit": "", "description": "Chiết suất môi trường 1"},
+    {"name": "n2", "value": 1.5, "unit": "", "description": "Chiết suất môi trường 2"},
+    {"name": "theta1", "value": 30.0, "unit": "°", "description": "Góc tới"}
+  ],
+  "target": "theta2",
+  "unit": "°",
+  "answer": 19.4712,
+  "tolerance": 0.05,
+  "steps": [
+    {"key": "equation", "title": "Lập định luật Snell", "hints": [
+      "Khi ánh sáng đổi môi trường, góc tới và góc khúc xạ liên hệ thế nào?",
+      "Dùng n1.sin(theta1) = n2.sin(theta2).",
+      "Nhập phương trình định luật Snell."
+    ]},
+    {"key": "answer", "title": "Tính góc khúc xạ", "hints": [
+      "Suy ra sin(theta2) = n1.sin(theta1)/n2.",
+      "Tính sin(30°) rồi lấy arcsin.",
+      "Nhập kết quả theo độ (°)."
+    ]}
+  ],
+  "vector_specs": [],
+  "equation_patterns": [],
+  "equation_required_tokens": [],
+  "buggy_rules": []
+}

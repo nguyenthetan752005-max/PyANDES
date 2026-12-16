@@ -1,0 +1,41 @@
+{
+  "schema_version": "1.0",
+  "id": "circuit_parallel",
+  "subject": "physics",
+  "scenario": "parallel-circuit",
+  "facts": [
+    "(circuit-element (kind source) (value-var \"U\"))",
+    "(circuit-element (kind resistor) (name \"R1\") (value-var \"R1\") (connection parallel))",
+    "(circuit-element (kind resistor) (name \"R2\") (value-var \"R2\") (connection parallel))"
+  ],
+  "title": "Mạch điện song song",
+  "topic": "Điện học — Mạch điện",
+  "difficulty": "Cơ bản",
+  "intro": "Áp dụng điện trở tương đương mắc song song và định luật Ôm cho mạch song song.",
+  "statement": "Hai điện trở R1 = 4 Ω và R2 = 2 Ω mắc song song vào nguồn U = 12 V. Tính cường độ dòng điện tổng I trong mạch.",
+  "givens": [
+    {"name": "U", "value": 12.0, "unit": "V", "description": "Hiệu điện thế nguồn"},
+    {"name": "R1", "value": 4.0, "unit": "Ω", "description": "Điện trở thứ nhất"},
+    {"name": "R2", "value": 2.0, "unit": "Ω", "description": "Điện trở thứ hai"}
+  ],
+  "target": "I",
+  "unit": "A",
+  "answer": 9.0,
+  "tolerance": 0.05,
+  "steps": [
+    {"key": "equation", "title": "Lập phương trình mạch song song", "hints": [
+      "Điện trở tương đương của hai điện trở song song tính thế nào?",
+      "Dùng 1/R_eq = 1/R1 + 1/R2 rồi U = I.R_eq.",
+      "Nhập '1/R_eq = 1/R1 + 1/R2' và 'U = I * R_eq'."
+    ]},
+    {"key": "answer", "title": "Tính dòng điện tổng", "hints": [
+      "Tính R_eq trước, rồi lấy U chia R_eq.",
+      "Với R1 = 4 Ω, R2 = 2 Ω thì R_eq = 4/3 Ω.",
+      "Nhập kết quả theo Ampe (A)."
+    ]}
+  ],
+  "vector_specs": [],
+  "equation_patterns": [],
+  "equation_required_tokens": [],
+  "buggy_rules": []
+}

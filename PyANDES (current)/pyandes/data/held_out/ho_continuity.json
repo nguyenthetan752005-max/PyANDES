@@ -1,0 +1,27 @@
+{
+  "id": "ho_continuity",
+  "subject": "physics",
+  "title": "Continuity equation",
+  "statement": "Fluid flows from a 0.1 m^2 pipe at 2 m/s into a 0.05 m^2 pipe. Find the outlet speed.",
+  "target": "v2",
+  "unit": "m/s",
+  "answer": 4.0,
+  "tolerance": 0.02,
+  "givens": [
+    {
+      "name": "A1",
+      "value": 0.1,
+      "unit": "m²"
+    },
+    {
+      "name": "v1",
+      "value": 2,
+      "unit": "m/s"
+    },
+    {
+      "name": "A2",
+      "value": 0.05,
+      "unit": "m²"
+    }
+  ]
+}

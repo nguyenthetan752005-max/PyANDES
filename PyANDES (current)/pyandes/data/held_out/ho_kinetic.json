@@ -1,0 +1,22 @@
+{
+  "id": "ho_kinetic",
+  "subject": "physics",
+  "title": "Kinetic energy",
+  "statement": "A 4 kg body moves at 5 m/s. Find its kinetic energy.",
+  "target": "K",
+  "unit": "J",
+  "answer": 50.0,
+  "tolerance": 0.02,
+  "givens": [
+    {
+      "name": "m",
+      "value": 4,
+      "unit": "kg"
+    },
+    {
+      "name": "v",
+      "value": 5,
+      "unit": "m/s"
+    }
+  ]
+}

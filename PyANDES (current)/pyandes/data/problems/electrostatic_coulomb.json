@@ -1,0 +1,38 @@
+{
+  "schema_version": "1.0",
+  "id": "electrostatic_coulomb",
+  "subject": "physics",
+  "scenario": "coulomb",
+  "facts": [],
+  "title": "Lực Coulomb giữa hai điện tích",
+  "topic": "Điện học — Tĩnh điện",
+  "difficulty": "Cơ bản",
+  "intro": "Áp dụng định luật Coulomb cho hai điện tích điểm.",
+  "statement": "Hai điện tích điểm q1 = 1 μC và q2 = 2 μC đặt cách nhau r = 0,1 m trong chân không. Lấy k = 9.10⁹ N.m²/C². Tính độ lớn lực tương tác F.",
+  "givens": [
+    {"name": "k", "value": 9000000000.0, "unit": "N.m²/C²", "description": "Hằng số Coulomb"},
+    {"name": "q1", "value": 0.000001, "unit": "C", "description": "Điện tích 1"},
+    {"name": "q2", "value": 0.000002, "unit": "C", "description": "Điện tích 2"},
+    {"name": "r", "value": 0.1, "unit": "m", "description": "Khoảng cách giữa hai điện tích"}
+  ],
+  "target": "F",
+  "unit": "N",
+  "answer": 1.8,
+  "tolerance": 0.05,
+  "steps": [
+    {"key": "equation", "title": "Lập công thức Coulomb", "hints": [
+      "Lực tương tác phụ thuộc độ lớn hai điện tích và khoảng cách thế nào?",
+      "Dùng F = k.q1.q2/r².",
+      "Nhập phương trình F = k * q1 * q2 / r^2."
+    ]},
+    {"key": "answer", "title": "Tính lực", "hints": [
+      "Thay các giá trị đã cho vào công thức.",
+      "Chú ý đổi μC sang C và bình phương khoảng cách.",
+      "Nhập kết quả theo Newton (N)."
+    ]}
+  ],
+  "vector_specs": [],
+  "equation_patterns": [],
+  "equation_required_tokens": [],
+  "buggy_rules": []
+}
