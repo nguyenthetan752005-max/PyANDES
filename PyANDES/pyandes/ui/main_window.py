@@ -55,6 +55,7 @@ from .dialogs import (
     OptionsDialog,
     ProblemAuthorDialog,
     ProblemBrowserDialog,
+    QuickTourDialog,
     VectorPropertiesDialog,
 )
 from .icons import make_tool_icon
@@ -327,6 +328,10 @@ class MainWindow(QMainWindow):
         self._build_edit_menu()
         self._build_diagram_menu()
         self._build_view_menu()
+
+        self.tour_act = QAction("", self)
+        self.tour_act.triggered.connect(self._show_quick_tour)
+        self.help_menu.addAction(self.tour_act)
 
         self.docs_act = QAction("", self)
         self.docs_act.setShortcut("Ctrl+Shift+D")
@@ -643,6 +648,7 @@ class MainWindow(QMainWindow):
         self.diagram_menu.setTitle(tr("menu.diagram").replace("&", "&&"))
         self.view_menu.setTitle(tr("menu.view").replace("&", "&&"))
         self.help_menu.setTitle(tr("menu.help"))
+        self.tour_act.setText(tr("menu.help.tour"))
         self.docs_act.setText(tr("menu.help.docs"))
         self.about_act.setText(tr("menu.help.about"))
         self._apply_subject_profile(get_subject_profile(self._problem.subject))
@@ -1251,6 +1257,9 @@ class MainWindow(QMainWindow):
 
     def _show_about(self) -> None:
         QMessageBox.about(self, tr("dlg.about.title"), tr("dlg.about.body"))
+
+    def _show_quick_tour(self) -> None:
+        QuickTourDialog(parent=self).exec()
 
     def _diagram_render_rect(self) -> QRectF:
         """Vùng bao của sơ đồ (có đệm) hoặc toàn scene nếu trống — dùng cho xuất ảnh/in."""

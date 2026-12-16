@@ -8,6 +8,7 @@ from .options import OptionsDialog
 from .problem_author import ProblemAuthorDialog
 from .problem_browser import ProblemBrowserDialog
 from .properties import AxesPropertiesDialog, VectorPropertiesDialog
+from .quick_tour import QuickTourDialog
 
 __all__ = [
     "AxesPropertiesDialog",
@@ -18,5 +19,6 @@ __all__ = [
     "OptionsDialog",
     "ProblemAuthorDialog",
     "ProblemBrowserDialog",
+    "QuickTourDialog",
     "VectorPropertiesDialog",
 ]

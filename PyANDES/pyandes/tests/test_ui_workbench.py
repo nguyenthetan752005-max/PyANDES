@@ -436,3 +436,13 @@ def test_all_canvas_shapes_and_text_are_resizable_with_undo(qapp, tmp_path: Path
     assert note.resize_from_scene_pos(QPointF(80, 90)) > 11.0
 
     win.close()
+
+
+def test_quick_tour_dialog_builds(qapp):
+    from pyandes.ui.dialogs import QuickTourDialog
+
+    dlg = QuickTourDialog()
+    text = dlg.viewer.toPlainText()
+    assert ("Thư viện" in text) or ("Library" in text)
+    assert ("Kiểm tra" in text) or ("Check" in text)
+    dlg.close()
