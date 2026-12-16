@@ -1,5 +1,9 @@
 # -*- coding: utf-8 -*-
 """Bảng màu và QSS theo phong cách Andes Workbench gốc (cổ điển, rõ nét)."""
+from __future__ import annotations
+
+from PyQt6.QtCore import Qt
+from PyQt6.QtGui import QGuiApplication, QPalette
 
 # Tông màu xanh-xám đặc trưng thanh trên & khung Tutor của Andes3/Andes2
 CHROME_BG = "#D8E4F0"
@@ -18,7 +22,45 @@ INCORRECT = "#C92A2A"
 WARN = "#B4690E"
 
 
-def build_qss(font_size: int = 13) -> str:
+def is_system_dark_mode() -> bool:
+    """Phát hiện hệ điều hành đang dùng Dark Mode (Qt 6.5+ styleHints hoặc QPalette)."""
+    try:
+        hints = QGuiApplication.styleHints()
+        if hints is not None and hints.colorScheme() == Qt.ColorScheme.Dark:
+            return True
+        if hints is not None and hints.colorScheme() == Qt.ColorScheme.Light:
+            return False
+    except Exception:
+        pass
+    try:
+        pal = QGuiApplication.palette()
+        return pal.color(QPalette.ColorRole.Window).lightness() < 128
+    except Exception:
+        return False
+
+
+def build_qss(font_size: int = 13, dark: bool | None = None) -> str:
+    use_dark = is_system_dark_mode() if dark is None else bool(dark)
+    if use_dark:
+        ctrl_bg = "#1E293B"
+        ctrl_text = "#F8FAFC"
+        ctrl_border = "#475569"
+        ctrl_hover = "#334155"
+        popup_sel_bg = "#2563EB"
+        popup_sel_text = "#FFFFFF"
+        dis_bg = "#0F172A"
+        dis_text = "#94A3B8"
+        dis_border = "#334155"
+    else:
+        ctrl_bg = PANEL
+        ctrl_text = TEXT
+        ctrl_border = BORDER
+        ctrl_hover = "#E2E8F0"
+        popup_sel_bg = "#D8E6F7"
+        popup_sel_text = TEXT
+        dis_bg = "#F1F5F9"
+        dis_text = "#64748B"
+        dis_border = "#CBD5E1"
     return f"""
 * {{
     font-family: "Segoe UI", Arial, sans-serif;
@@ -225,6 +267,64 @@ QAbstractSpinBox QLineEdit {{
     border: none;
     padding: 0px;
     background: transparent;
+    color: {ctrl_text};
+}}
+QAbstractSpinBox {{
+    background: {ctrl_bg};
+    color: {ctrl_text};
+    border: 1px solid {ctrl_border};
+    border-radius: 3px;
+    padding: 3px 6px;
+}}
+QAbstractSpinBox:disabled, QAbstractSpinBox:disabled QLineEdit {{
+    background: {dis_bg};
+    color: {dis_text};
+    border-color: {dis_border};
+}}
+QComboBox {{
+    background: {ctrl_bg};
+    color: {ctrl_text};
+    border: 1px solid {ctrl_border};
+    border-radius: 3px;
+    padding: 4px 8px;
+}}
+QComboBox:hover {{
+    border-color: {ACCENT};
+}}
+QComboBox:disabled {{
+    background: {dis_bg};
+    color: {dis_text};
+    border-color: {dis_border};
+}}
+QComboBox::drop-down {{
+    border: none;
+    width: 20px;
+}}
+QComboBox QAbstractItemView {{
+    background: {ctrl_bg};
+    color: {ctrl_text};
+    border: 1px solid {ctrl_border};
+    selection-background-color: {popup_sel_bg};
+    selection-color: {popup_sel_text};
+    outline: none;
+}}
+QComboBox QAbstractItemView::item {{
+    padding: 4px 8px;
+    color: {ctrl_text};
+    background: {ctrl_bg};
+}}
+QComboBox QAbstractItemView::item:selected,
+QComboBox QAbstractItemView::item:hover {{
+    background: {popup_sel_bg};
+    color: {popup_sel_text};
+}}
+QCheckBox:disabled {{
+    color: {dis_text};
+}}
+QLineEdit:disabled, QTextEdit:disabled, QPlainTextEdit:disabled {{
+    background: {dis_bg};
+    color: {dis_text};
+    border-color: {dis_border};
 }}
 QLineEdit:focus, QTextEdit:focus {{
     border: 1px solid {ACCENT};

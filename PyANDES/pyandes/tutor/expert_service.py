@@ -141,16 +141,32 @@ class ExpertTutorService(BaseTutorService):
         return None
 
     def _find_buggy_rule(
-        self, snapshot: WorkspaceSnapshot, prob: ProblemData
+        self,
+        snapshot: WorkspaceSnapshot,
+        prob: ProblemData,
+        invalid_equations: Optional[List[EquationEntry]] = None,
     ) -> Optional[BuggyRuleSpec]:
-        hit = super()._find_buggy_rule(snapshot, prob)
+        eq_scope = (
+            invalid_equations
+            if invalid_equations is not None
+            else list(snapshot.equations)
+        )
+        filtered_snap = WorkspaceSnapshot(
+            vectors=snapshot.vectors,
+            axes=snapshot.axes,
+            variables=snapshot.variables,
+            equations=eq_scope,
+            answer_text=snapshot.answer_text,
+            answer_unit=snapshot.answer_unit,
+        )
+        hit = super()._find_buggy_rule(filtered_snap, prob)
         if hit is not None:
             return hit
         for rule in self._kb_buggy_rules():
             if rule.kind == "eq_contains":
                 needle = str(rule.params.get("needle", ""))
                 if needle and any(
-                    pattern_matches(e.raw_text, needle) for e in snapshot.equations
+                    pattern_matches(e.raw_text, needle) for e in eq_scope
                 ):
                     return rule
         return None
@@ -229,36 +245,37 @@ class ExpertTutorService(BaseTutorService):
             if not entry.raw_text.strip():
                 updates.append(EntryUpdate(entry.entry_id, EntryStatus.UNKNOWN))
             else:
-                bug = self._match_equation_buggy(entry.raw_text, prob)
-                if bug is not None:
+                res = self._check_equation_symbolic(entry.raw_text)
+                if res.valid:
                     updates.append(
-                        EntryUpdate(entry.entry_id, EntryStatus.INCORRECT, bug.message)
-                    )
-                    messages.append(FeedbackMessage(bug.message, "error"))
-                    self.student.record(tr("tutor.skill.equation"), False)
-                    failed_step = "equation"
-                else:
-                    res = self._check_equation_symbolic(entry.raw_text)
-                    updates.append(
-                        EntryUpdate(
-                            entry.entry_id,
-                            EntryStatus.CORRECT if res.valid else EntryStatus.INCORRECT,
-                            res.reason,
-                        )
+                        EntryUpdate(entry.entry_id, EntryStatus.CORRECT, res.reason)
                     )
                     messages.append(
                         FeedbackMessage(
                             tr("tutor.eq_line_feedback", line=entry.line_no, reason=res.reason),
-                            "correct" if res.valid else "error",
+                            "correct",
                         )
                     )
-                    self.student.record(tr("tutor.skill.equation"), res.valid)
-                    if res.valid:
-                        self._record_principle(
-                            self._principle_for_equation(entry.raw_text), True
+                    self.student.record(tr("tutor.skill.equation"), True)
+                    self._record_principle(
+                        self._principle_for_equation(entry.raw_text), True
+                    )
+                else:
+                    bug = self._match_equation_buggy(entry.raw_text, prob)
+                    err_msg = bug.message if bug is not None else res.reason
+                    updates.append(
+                        EntryUpdate(entry.entry_id, EntryStatus.INCORRECT, err_msg)
+                    )
+                    messages.append(
+                        FeedbackMessage(
+                            bug.message
+                            if bug is not None
+                            else tr("tutor.eq_line_feedback", line=entry.line_no, reason=res.reason),
+                            "error",
                         )
-                    if not res.valid:
-                        failed_step = "equation"
+                    )
+                    self.student.record(tr("tutor.skill.equation"), False)
+                    failed_step = "equation"
 
         elif isinstance(entry, AxesEntry):
             updates.append(EntryUpdate(entry.entry_id, EntryStatus.CORRECT))
@@ -340,7 +357,8 @@ class ExpertTutorService(BaseTutorService):
             elif var.symbol.strip():
                 updates.append(EntryUpdate(var.entry_id, EntryStatus.CORRECT))
 
-        bug = self._find_buggy_rule(snapshot, prob)
+        invalid_eqs = [eq for eq, res in eq_results if not res.valid]
+        bug = self._find_buggy_rule(snapshot, prob, invalid_equations=invalid_eqs)
         if bug is not None:
             self._last_failed_step = bug.step_key
             self._record_step_skill(bug.step_key, False)

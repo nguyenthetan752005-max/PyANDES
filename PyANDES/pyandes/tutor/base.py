@@ -81,7 +81,10 @@ class BaseTutorService(ABC):
 
     def reload_problems(self) -> None:
         self.repo.reload()
-        self._problem = self.repo.get(self._problem.id)
+        try:
+            self._problem = self.repo.get(self._problem.id)
+        except KeyError:
+            self._problem = self._first_problem()
 
     def open_problem(self, problem_id: str) -> ProblemData:
         self._problem = self.repo.get(problem_id)

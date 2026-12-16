@@ -384,10 +384,10 @@ def _is_satisfied_numerically(
     """Chấp nhận phương trình đã thay số hợp lệ (vd `10 = 2 * a`, `a = 10 / 2`), trừ gán đáp số trần `a = 5`."""
     target_sym = sp.Symbol(preprocess_expression(target))
     free = lhs.free_symbols | rhs.free_symbols
-    if target_sym not in free:
+    if not (free & (set(sym_solution.keys()) | {target_sym})):
         return False
     # Không chấp nhận câu gán số trần dạng `a = 5` thay cho phương trình Vật lý
-    if (lhs == target_sym and rhs.is_Number) or (rhs == target_sym and lhs.is_Number):
+    if (lhs in sym_solution and rhs.is_Number) or (rhs in sym_solution and lhs.is_Number):
         return False
 
     subs: Dict[sp.Symbol, float] = {}

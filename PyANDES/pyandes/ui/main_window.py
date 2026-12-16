@@ -116,6 +116,14 @@ class MainWindow(QMainWindow):
         self._timer.setInterval(1000)
         self._timer.timeout.connect(self._tick)
 
+        # Tự động cập nhật bảng màu Light/Dark khi hệ điều hành đổi giao diện
+        try:
+            hints = QApplication.styleHints()
+            if hints is not None and hasattr(hints, "colorSchemeChanged"):
+                hints.colorSchemeChanged.connect(lambda _scheme: self._apply_options())
+        except Exception:
+            pass
+
         if self._persist_state:
             self._restore_window_state()
         self._apply_options()
@@ -832,8 +840,9 @@ class MainWindow(QMainWindow):
         ):
             self._save_workspace(self._problem.id)
         self._problem = self.tutor.open_problem(problem_id)
-        # Đồng bộ bộ lọc/ workbench theo môn của bài đang mở.
-        self._subject_filter = self._problem.subject
+        # Chỉ đồng bộ bộ lọc khi đang lọc theo một môn cụ thể; giữ nguyên nếu đang chọn "Tất cả môn".
+        if self._subject_filter:
+            self._subject_filter = self._problem.subject
         self._rebuild_subject_menu()
         self._rebuild_problem_menu()
         lang = i18n.language()
@@ -997,10 +1006,11 @@ class MainWindow(QMainWindow):
                 )
                 self.status_hint.setText(tr(notice_key))
                 return
+            lang = i18n.language()
             self.history_repo.add_record(
                 problem_id=self._problem.id,
-                problem_title=self._problem.title,
-                topic=self._problem.topic,
+                problem_title=self._problem.get_title(lang),
+                topic=self._problem.get_topic(lang),
                 elapsed_sec=self._elapsed,
                 score_percent=resp.score_percent,
                 solved=resp.solved,

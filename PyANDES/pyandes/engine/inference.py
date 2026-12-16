@@ -324,16 +324,16 @@ class ClipsInferenceEngine:
         if not pairs:
             return
         ordered = sorted(pairs, key=lambda p: len(p[0]), reverse=True)
+        lookup = {c: d for c, d in ordered}
+        pattern = re.compile(
+            "|".join(
+                r"(?<![A-Za-z0-9_])" + re.escape(c) + r"(?![A-Za-z0-9_])"
+                for c, _ in ordered
+            )
+        )
 
         def fix(text) -> str:
-            s = str(text)
-            for canonical, display in ordered:
-                s = re.sub(
-                    r"(?<![A-Za-z0-9_])" + re.escape(canonical) + r"(?![A-Za-z0-9_])",
-                    display,
-                    s,
-                )
-            return s
+            return pattern.sub(lambda m: lookup.get(m.group(0), m.group(0)), str(text))
 
         for eq in graph.equations:
             eq.expr = fix(eq.expr)

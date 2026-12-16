@@ -162,8 +162,8 @@ class CanvasView(QGraphicsView):
         self.setRenderHints(
             QPainter.RenderHint.Antialiasing | QPainter.RenderHint.TextAntialiasing
         )
-        # Tối ưu vẽ: chỉ cập nhật vùng thay đổi, không lưu trạng thái painter.
-        self.setViewportUpdateMode(QGraphicsView.ViewportUpdateMode.MinimalViewportUpdate)
+        # Đảm bảo xóa sạch vùng bao cũ khi vẽ nháp/kéo chốt (tránh bóng ma trên Windows).
+        self.setViewportUpdateMode(QGraphicsView.ViewportUpdateMode.FullViewportUpdate)
         self.setOptimizationFlag(QGraphicsView.OptimizationFlag.DontSavePainterState, True)
         self.setOptimizationFlag(QGraphicsView.OptimizationFlag.DontAdjustForAntialiasing, True)
         self.setFrameShape(QFrame.Shape.NoFrame)
@@ -469,9 +469,13 @@ class CanvasView(QGraphicsView):
                 self._draft.set_end(end)
                 extra = f"{self._draft.math_angle_deg():.0f}° | {self._draft.length():.0f}px"
             elif isinstance(self._draft, QGraphicsLineItem):
+                self._draft.prepareGeometryChange()
                 self._draft.setLine(self._start.x(), self._start.y(), pos.x(), pos.y())
+                self._draft.update()
             elif isinstance(self._draft, (QGraphicsRectItem, QGraphicsEllipseItem)):
+                self._draft.prepareGeometryChange()
                 self._draft.setRect(QRectF(self._start, pos).normalized())
+                self._draft.update()
         elif self._tool == Tool.SELECT:
             hit = self._find_hit_handle(pos)
             self.setCursor(

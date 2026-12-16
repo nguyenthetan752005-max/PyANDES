@@ -127,7 +127,7 @@ class AntiSpoilerGuard:
             except ValueError:
                 return match.group(0)
             for t in targets:
-                tol = max(0.01, abs(t) * 0.005)
+                tol = max(1e-6, abs(t) * 0.005)
                 if abs(val - t) <= tol:
                     blocked = True
                     return "[?]"
@@ -316,15 +316,26 @@ class RuleBasedSocraticAdvisor:
     ) -> Optional[Tuple[str, str, str]]:
         tokens = set(re.findall(r"[A-Za-z_][A-Za-z0-9_]*", question))
         norm_tokens = {norm_label(t) for t in tokens}
+        all_names = [g.name for g in problem.get_givens(lang)] + [problem.target]
+        lower_counts: Dict[str, int] = {}
+        for nm in all_names:
+            k = norm_label(nm)
+            lower_counts[k] = lower_counts.get(k, 0) + 1
+
         for g in problem.get_givens(lang):
-            if g.name in tokens or (len(g.name) >= 2 and norm_label(g.name) in norm_tokens):
+            unambiguous = lower_counts.get(norm_label(g.name), 0) == 1
+            if g.name in tokens or (
+                (len(g.name) >= 2 or unambiguous) and norm_label(g.name) in norm_tokens
+            ):
                 return (
                     g.name,
                     g.as_text(),
                     g.description or tr("panel.variables.given_default"),
                 )
+        target_unambiguous = lower_counts.get(norm_label(problem.target), 0) == 1
         if problem.target in tokens or (
-            len(problem.target) >= 2 and norm_label(problem.target) in norm_tokens
+            (len(problem.target) >= 2 or target_unambiguous)
+            and norm_label(problem.target) in norm_tokens
         ):
             return (
                 problem.target,
