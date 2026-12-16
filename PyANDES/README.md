@@ -270,7 +270,7 @@ D:\ANDES\ANDES_Origin\references\installer\Andes1311.exe   (26.5 MB)
 | Build solver C++ | ✅ `solver-program` + `libSolver.so` |
 | Help server + JSON-RPC | ✅ (Hunchentoot, port 8080) |
 | `open-problem` (mở đề + chạy solver) | ⚠️ Nạp `.prb`, chạy solver, dựng đồ thị → **lỗi `TYPE-ERROR: NIL not CONS`** |
-| PyANDES (PyQt6 + CLIPSpy + SymPy) | ✅ Chạy ngay (`python -m pyandes.main`), 196/196 pass (+2 xfail) |
+| PyANDES (PyQt6 + CLIPSpy + SymPy) | ✅ Chạy ngay (`python -m pyandes.main`), 197/197 pass (+1 xfail) |
 | Andes desktop 2011 | ⚠️ **Chưa kiểm chứng** (mới xác nhận installer tự chứa) |
 
 ## Còn thiếu / cần xử lý

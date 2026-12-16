@@ -152,9 +152,6 @@ def test_fluid_buoyancy_correct_vs_missing_g():
     assert "rho" in bad_resp.messages[0].text.lower() or "ρ" in bad_resp.messages[0].text
 
 
-@pytest.mark.xfail(
-    reason="algebra.py hiện chưa chấp nhận phương trình trung gian đã thay số (khác bản tien_dev)."
-)
 def test_intermediate_numeric_equation_accepted():
     """Phương trình trung gian đã thay số (chưa chứa `target`) vẫn phải được chấp nhận."""
     res = check_student_equation(

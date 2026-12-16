@@ -457,7 +457,7 @@ Ví dụ khung `defrule` (rút gọn):
 
 ## 9. Kiểm thử
 
-- **198 test** (196 pass + 2 xfail), chạy headless: `python -m pytest pyandes/tests -q` (~30s collect).
+- **198 test** (197 pass + 1 xfail), chạy headless: `python -m pytest pyandes/tests -q` (~30s collect).
 - Nhóm test tiêu biểu:
   - `test_architecture.py` — rào chắn SOLID/DIP + AST (UI↔engine, i18n key, `.clp` tiếng Anh).
   - `test_expert_engine.py` — CLIPSpy+SymPy giải fma/incline/vec1ay/newton_friction, chẩn đoán lỗi.
@@ -472,7 +472,7 @@ Ví dụ khung `defrule` (rút gọn):
 
 ## 10. Trạng thái hiện tại (đo mới nhất, 2026-12-15)
 
-- **198 test** collected (196 pass + 2 xfail).
+- **198 test** collected (197 pass + 1 xfail).
 - **15 bài mẫu** (`data/problems/*.json`), **84 ca coverage** (`engine/coverage_cases.py`).
 - **23 file luật**, **111 luật khai báo** (100 phát vết + 10 chẩn đoán lỗi), **độ phủ 100/100** trên bộ đề + coverage.
 - **5/5 tiêu chí chất lượng KB đạt 100%** (`python -m pyandes.evaluate`).
@@ -481,7 +481,7 @@ Ví dụ khung `defrule` (rút gọn):
 - **UX polish (M3):** badge trạng thái phương trình (✓ xanh / ✗ đỏ / ? xám, có viền), viền thẻ chấm bài đúng/sai, timer có icon ⏱ + tooltip, nút zoom `1:1`, nhãn `+ Phương trình`; **chat bubble Gia sư/Bạn**, **empty-state canvas**, **thanh tiến độ** (phương trình đã kiểm tra · vectơ đã vẽ).
 - **Theo review UI:** top bar gọn (mã bài thay tiêu đề dài, tooltip đầy đủ), placeholder trung tính (không lộ đáp án), empty-hint theo môn (vectơ vs. vẽ nháp), mặc định **2 dòng** phương trình, toạ độ chỉ hiện khi có hệ trục/đang vẽ.
 - **Hướng dẫn nhanh (menu Trợ giúp → Hướng dẫn nhanh):** `QuickTourDialog` dẫn 6 bước giải bài (giảm rào cản tiếp cận).
-- **Port từ `tien_dev`:** algebra nhận phương trình đã thay số, matcher lỗi `Mul` chính xác, `symbol_map` single-pass, Socratic/theme (dark mode)/canvas fixes; thêm `docs/ERROR_LOG.md` + `test_audit_regression.py` (2 xfail có chủ đích).
+- **Port từ `tien_dev`:** algebra nhận phương trình đã thay số, matcher lỗi `Mul` chính xác, `symbol_map` single-pass, Socratic/theme (dark mode)/canvas fixes; thêm `docs/ERROR_LOG.md` + `test_audit_regression.py` (1 xfail có chủ đích).
 - Git: nhánh `main`; các thay đổi M0/M1 đã commit sạch (không tự ý commit thêm).
 - ⚠️ **Số liệu trong tài liệu cũ có thể lệch** (vd README/`KNOWLEDGE_BASE_SPEC` từng ghi 91/91, 140, 177 test;
   `KB_CATALOG` ghi 106 luật). **Nguồn chuẩn = chạy `python -m pyandes.evaluate` + `pytest`**, không tin số trong doc cũ.

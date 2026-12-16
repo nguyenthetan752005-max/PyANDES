@@ -387,7 +387,7 @@ def _is_satisfied_numerically(
     if not (free & (set(sym_solution.keys()) | {target_sym})):
         return False
     # Không chấp nhận câu gán số trần dạng `a = 5` thay cho phương trình Vật lý
-    if (lhs in sym_solution and rhs.is_Number) or (rhs in sym_solution and lhs.is_Number):
+    if (lhs == target_sym and rhs.is_Number) or (rhs == target_sym and lhs.is_Number):
         return False
 
     subs: Dict[sp.Symbol, float] = {}
