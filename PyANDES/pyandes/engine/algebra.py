@@ -13,7 +13,8 @@ from __future__ import annotations
 import math
 import re
 from dataclasses import dataclass
-from typing import Dict, Iterable, List, Optional, Tuple
+from itertools import combinations
+from typing import Dict, Iterable, Iterator, List, Optional, Tuple
 
 import sympy as sp
 from sympy.parsing.sympy_parser import (
@@ -370,7 +371,29 @@ def _is_satisfied_by_system(
             return True
     except Exception:
         pass
-    return False
+    # Nghiệm ký hiệu có thể chứa hằng số làm tròn (vd `1.4142135623731*sqrt(g*h)`)
+    # nên `simplify` không rút gọn chính xác về 0; kiểm tra thêm bằng giá trị tại
+    # các điểm thử của biến dữ kiện (chỉ khi nghiệm thật sự có số thực dấu phẩy động).
+    if not any(v.atoms(sp.Float) for v in sym_solution.values()):
+        return False
+    try:
+        lhs_sub = lhs.subs(sym_solution)
+        rhs_sub = rhs.subs(sym_solution)
+    except Exception:
+        return False
+    syms = sorted((lhs_sub.free_symbols | rhs_sub.free_symbols), key=lambda s: s.name)
+    points = _numeric_test_points(syms) if syms else [{}]
+    for pt in points:
+        try:
+            a = complex(lhs_sub.evalf(subs=pt))
+            b = complex(rhs_sub.evalf(subs=pt))
+        except Exception:
+            return False
+        if abs(a.imag) > 1e-6 or abs(b.imag) > 1e-6:
+            return False
+        if abs(a - b) > 1e-6 * max(1.0, abs(a), abs(b)):
+            return False
+    return True
 
 
 def _is_satisfied_numerically(
@@ -408,6 +431,175 @@ def _is_satisfied_numerically(
         return abs(val.imag) < 1e-6 and abs(val.real) <= 1e-2
     except Exception:
         return False
+
+
+_TEST_POINT_VALUES = (1.7, 2.3, 3.1, 4.3, 5.9)
+
+
+def _sympy_number(value: float) -> sp.Expr:
+    f = float(value)
+    if f.is_integer():
+        return sp.Integer(int(f))
+    return sp.Float(f, 15)
+
+
+def _given_subs_value(
+    name: str, value: float, angle_units: Optional[Dict[str, str]]
+) -> sp.Expr:
+    unit = (angle_units or {}).get(name, "")
+    is_deg = ("°" in unit) or ("deg" in unit.lower()) or (name in _ANGLE_VARS)
+    return _sympy_number(math.radians(float(value)) if is_deg else float(value))
+
+
+def _iter_candidate_substitutions(
+    lhs: sp.Expr,
+    rhs: sp.Expr,
+    givens: Dict[str, float],
+    angle_units: Optional[Dict[str, str]],
+) -> Iterator[Tuple[sp.Expr, sp.Expr]]:
+    """Sinh mọi biến thể thay số hợp lệ của một phương trình chuẩn (theo tập con dữ kiện)."""
+    free = lhs.free_symbols | rhs.free_symbols
+    value_map: Dict[sp.Symbol, sp.Expr] = {}
+    for name, val in givens.items():
+        clean = preprocess_expression(name)
+        sym = sp.Symbol(clean)
+        if sym in free:
+            value_map[sym] = _given_subs_value(name, val, angle_units)
+    syms = sorted(value_map, key=lambda s: s.name)
+    if not syms:
+        yield lhs, rhs
+        return
+    if len(syms) <= 6:
+        subsets: List[Tuple[sp.Symbol, ...]] = [
+            combo
+            for r in range(len(syms) + 1)
+            for combo in combinations(syms, r)
+        ]
+    else:
+        subsets = [()] + [(s,) for s in syms] + list(combinations(syms, 2)) + [tuple(syms)]
+    for subset in subsets:
+        subs = {s: value_map[s] for s in subset}
+        try:
+            yield lhs.subs(subs), rhs.subs(subs)
+        except Exception:
+            continue
+
+
+def _numeric_test_points(syms: List[sp.Symbol]) -> List[Dict[sp.Symbol, sp.Expr]]:
+    n = len(_TEST_POINT_VALUES)
+    points: List[Dict[sp.Symbol, sp.Expr]] = []
+    for j in range(n):
+        points.append(
+            {
+                s: sp.Rational(int(round(_TEST_POINT_VALUES[(j + 2 * i) % n] * 10)), 10)
+                for i, s in enumerate(syms)
+            }
+        )
+    return points
+
+
+def _equations_proportional(
+    lhs1: sp.Expr, rhs1: sp.Expr, lhs2: sp.Expr, rhs2: sp.Expr
+) -> bool:
+    """True nếu hai phương trình tương đương (sai khác một bội hằng khác 0, chấp nhận làm tròn)."""
+    try:
+        d1 = sp.expand(lhs1 - rhs1)
+        d2 = sp.expand(lhs2 - rhs2)
+    except Exception:
+        return False
+    if d1 == 0 or d2 == 0:
+        return d1 == 0 and d2 == 0
+    if d1 == d2 or d1 == -d2:
+        return True
+
+    syms = sorted(d1.free_symbols | d2.free_symbols, key=lambda s: s.name)
+    if not syms:
+        return False
+    pts = _numeric_test_points(syms)
+    # Kiểm tra tỉ lệ chính xác: lấy hệ số tại một điểm hữu tỉ rồi rút gọn đa thức.
+    try:
+        v1 = d1.subs(pts[0])
+        v2 = d2.subs(pts[0])
+        if isinstance(v1, sp.Rational) and isinstance(v2, sp.Rational) and v2 != 0:
+            if sp.expand(d1 - (v1 / v2) * d2) == 0:
+                return True
+    except Exception:
+        pass
+    ratios: List[float] = []
+    for pt in pts:
+        try:
+            a = complex(d1.evalf(subs=pt))
+            b = complex(d2.evalf(subs=pt))
+        except Exception:
+            continue
+        if abs(a.imag) > 1e-6 or abs(b.imag) > 1e-6:
+            continue
+        a, b = a.real, b.real
+        scale = max(1.0, abs(a), abs(b))
+        if abs(b) <= 1e-7 * scale:
+            if abs(a) > 1e-5 * scale:
+                return False
+            continue
+        ratios.append(a / b)
+    if len(ratios) < 2:
+        return False
+    k = ratios[0]
+    if abs(k) < 1e-9:
+        return False
+    return all(abs(r - k) <= 1e-5 * max(1.0, abs(k)) for r in ratios)
+
+
+def _candidate_equations(
+    canonical_eqs: List[str],
+    sym_solution: Dict[sp.Symbol, sp.Expr],
+    known: Iterable[str],
+) -> List[Tuple[sp.Expr, sp.Expr]]:
+    candidates: List[Tuple[sp.Expr, sp.Expr]] = []
+    known_set = set(known)
+    for eq_str in canonical_eqs:
+        pair = parse_equation(eq_str, known_vars=known_set)
+        if pair is not None:
+            candidates.append(pair)
+    for sym, expr in sym_solution.items():
+        try:
+            rhs = expr if isinstance(expr, sp.Expr) else parse_expression(str(expr), known_vars=known_set)
+        except Exception:
+            rhs = None
+        if rhs is not None:
+            candidates.append((sym, rhs))
+    return candidates
+
+
+def _is_derivable_numeric_substitution(
+    lhs: sp.Expr,
+    rhs: sp.Expr,
+    canonical_eqs: List[str],
+    sym_solution: Dict[sp.Symbol, sp.Expr],
+    givens: Dict[str, float],
+    target: str,
+    angle_units: Optional[Dict[str, str]],
+) -> bool:
+    """Kiểm tra phương trình đã thay số có thực sự là biến thể thay số của hệ phương trình chuẩn.
+
+    Chặn công thức sai nhưng tình cờ trùng đáp số tại đúng bộ dữ kiện
+    (vd ``a = F - m`` khi F=4, m=2), đồng thời vẫn chấp nhận bước thay số hợp lệ
+    (vd ``10 = 2 * a``, ``a = F / 2`` với m=2).
+    """
+    target_sym = sp.Symbol(preprocess_expression(target))
+    # Gán đáp số trần / trá hình (`a = 5`, `v = sqrt(98)`): không phải bước vật lý.
+    if (lhs == target_sym and not rhs.free_symbols) or (
+        rhs == target_sym and not lhs.free_symbols
+    ):
+        return False
+    known = set(givens.keys()) | {target}
+    student_syms = lhs.free_symbols | rhs.free_symbols
+    for cand_l, cand_r in _candidate_equations(canonical_eqs, sym_solution, known):
+        for sub_l, sub_r in _iter_candidate_substitutions(cand_l, cand_r, givens, angle_units):
+            if (sub_l.free_symbols | sub_r.free_symbols) != student_syms:
+                continue
+            if _equations_proportional(lhs, rhs, sub_l, sub_r):
+                return True
+    return False
 
 
 def check_student_equation(
@@ -455,9 +647,13 @@ def check_student_equation(
             reason=tr("alg.valid_sym"),
         )
 
-    # 2) Kiểm tra trường hợp sinh viên thay số vào phương trình (vd `10 = 2 * a`)
+    # 2) Kiểm tra trường hợp sinh viên thay số vào phương trình (vd `10 = 2 * a`).
+    # Chỉ chấp nhận khi phương trình là biến thể thay số hợp lệ của hệ chuẩn — tránh
+    # chấp nhận công thức sai nhưng tình cờ trùng đáp số tại đúng bộ dữ kiện.
     if sym_solution and _is_satisfied_numerically(
         lhs, rhs, sym_solution, givens, target, angle_units
+    ) and _is_derivable_numeric_substitution(
+        lhs, rhs, canonical_eqs, sym_solution, givens, target, angle_units
     ):
         return AlgebraCheckResult(
             valid=True,

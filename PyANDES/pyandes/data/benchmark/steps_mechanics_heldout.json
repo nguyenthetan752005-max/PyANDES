@@ -1,0 +1,781 @@
+{
+  "schema_version": "1.0",
+  "name": "PyANDES mechanics step-verification HELD-OUT set",
+  "note": "Tập held-out: 10 dạng bài Cơ học chưa xuất hiện trong bộ chính (chuyển động quay, Hooke, lưu lượng, đa vật).",
+  "description": "10 unseen mechanics problem types (rotation, Hooke, flow rate, multi-body) x 10 step expressions = 100 samples. Problem types do not appear in steps_mechanics.json; see docs/STEP_VERIFICATION_HELDOUT.md.",
+  "categories": [
+    "correct",
+    "equivalent",
+    "numeric_substitution",
+    "sign_error",
+    "wrong_operation",
+    "dimensional_error",
+    "coincidence",
+    "wrong_principle",
+    "trivial"
+  ],
+  "problems": [
+    {
+      "id": "torque",
+      "source": "coverage",
+      "target": "tau",
+      "answer": 2.0
+    },
+    {
+      "id": "newton2_rotation",
+      "source": "coverage",
+      "target": "alpha_ang",
+      "answer": 5.0
+    },
+    {
+      "id": "rotational_ke",
+      "source": "coverage",
+      "target": "K_rot",
+      "answer": 9.0
+    },
+    {
+      "id": "angular_momentum",
+      "source": "coverage",
+      "target": "L_ang",
+      "answer": 6.0
+    },
+    {
+      "id": "hooke",
+      "source": "coverage",
+      "target": "F_s",
+      "answer": 10.0
+    },
+    {
+      "id": "flow_rate",
+      "source": "coverage",
+      "target": "Q_flow",
+      "answer": 0.02
+    },
+    {
+      "id": "multi_body_a1",
+      "source": "coverage",
+      "target": "a1",
+      "answer": 5.0
+    },
+    {
+      "id": "multi_body_friction",
+      "source": "coverage",
+      "target": "a1",
+      "answer": 3.0
+    },
+    {
+      "id": "multi_body_incline",
+      "source": "coverage",
+      "target": "a1",
+      "answer": 4.999999999999999
+    },
+    {
+      "id": "multi_body_incline_friction",
+      "source": "coverage",
+      "target": "a1",
+      "answer": 3.267949192431122
+    }
+  ],
+  "steps": [
+    {
+      "id": "torque-01",
+      "problem_id": "torque",
+      "category": "correct",
+      "ground_truth": "valid",
+      "student_eq": "tau = F * r * sin(theta)"
+    },
+    {
+      "id": "torque-02",
+      "problem_id": "torque",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "F * r * sin(theta) = tau"
+    },
+    {
+      "id": "torque-03",
+      "problem_id": "torque",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "tau - (F * r * sin(theta)) = 0"
+    },
+    {
+      "id": "torque-04",
+      "problem_id": "torque",
+      "category": "numeric_substitution",
+      "ground_truth": "valid",
+      "student_eq": "tau = 2*sin(theta)"
+    },
+    {
+      "id": "torque-05",
+      "problem_id": "torque",
+      "category": "sign_error",
+      "ground_truth": "invalid",
+      "student_eq": "tau = -(F * r * sin(theta))"
+    },
+    {
+      "id": "torque-06",
+      "problem_id": "torque",
+      "category": "wrong_operation",
+      "ground_truth": "invalid",
+      "student_eq": "tau = F / r * sin(theta)"
+    },
+    {
+      "id": "torque-07",
+      "problem_id": "torque",
+      "category": "dimensional_error",
+      "ground_truth": "invalid",
+      "student_eq": "tau = F + r"
+    },
+    {
+      "id": "torque-08",
+      "problem_id": "torque",
+      "category": "coincidence",
+      "ground_truth": "invalid",
+      "student_eq": "tau = r + 1.8"
+    },
+    {
+      "id": "torque-09",
+      "problem_id": "torque",
+      "category": "wrong_principle",
+      "ground_truth": "invalid",
+      "student_eq": "tau = F * r * theta"
+    },
+    {
+      "id": "torque-10",
+      "problem_id": "torque",
+      "category": "trivial",
+      "ground_truth": "invalid",
+      "student_eq": "tau = tau"
+    },
+    {
+      "id": "newton2_rotation-01",
+      "problem_id": "newton2_rotation",
+      "category": "correct",
+      "ground_truth": "valid",
+      "student_eq": "alpha_ang = tau / I"
+    },
+    {
+      "id": "newton2_rotation-02",
+      "problem_id": "newton2_rotation",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "tau / I = alpha_ang"
+    },
+    {
+      "id": "newton2_rotation-03",
+      "problem_id": "newton2_rotation",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "alpha_ang - (tau / I) = 0"
+    },
+    {
+      "id": "newton2_rotation-04",
+      "problem_id": "newton2_rotation",
+      "category": "numeric_substitution",
+      "ground_truth": "valid",
+      "student_eq": "alpha_ang = 10/I"
+    },
+    {
+      "id": "newton2_rotation-05",
+      "problem_id": "newton2_rotation",
+      "category": "sign_error",
+      "ground_truth": "invalid",
+      "student_eq": "alpha_ang = -(tau / I)"
+    },
+    {
+      "id": "newton2_rotation-06",
+      "problem_id": "newton2_rotation",
+      "category": "wrong_operation",
+      "ground_truth": "invalid",
+      "student_eq": "alpha_ang = tau * I"
+    },
+    {
+      "id": "newton2_rotation-07",
+      "problem_id": "newton2_rotation",
+      "category": "dimensional_error",
+      "ground_truth": "invalid",
+      "student_eq": "alpha_ang = tau + I"
+    },
+    {
+      "id": "newton2_rotation-08",
+      "problem_id": "newton2_rotation",
+      "category": "coincidence",
+      "ground_truth": "invalid",
+      "student_eq": "alpha_ang = I + 3"
+    },
+    {
+      "id": "newton2_rotation-09",
+      "problem_id": "newton2_rotation",
+      "category": "wrong_principle",
+      "ground_truth": "invalid",
+      "student_eq": "alpha_ang = tau / I^2"
+    },
+    {
+      "id": "newton2_rotation-10",
+      "problem_id": "newton2_rotation",
+      "category": "trivial",
+      "ground_truth": "invalid",
+      "student_eq": "alpha_ang = alpha_ang"
+    },
+    {
+      "id": "rotational_ke-01",
+      "problem_id": "rotational_ke",
+      "category": "correct",
+      "ground_truth": "valid",
+      "student_eq": "K_rot = 0.5 * I * omega^2"
+    },
+    {
+      "id": "rotational_ke-02",
+      "problem_id": "rotational_ke",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "0.5 * I * omega^2 = K_rot"
+    },
+    {
+      "id": "rotational_ke-03",
+      "problem_id": "rotational_ke",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "K_rot - (0.5 * I * omega^2) = 0"
+    },
+    {
+      "id": "rotational_ke-04",
+      "problem_id": "rotational_ke",
+      "category": "numeric_substitution",
+      "ground_truth": "valid",
+      "student_eq": "K_rot = omega^2"
+    },
+    {
+      "id": "rotational_ke-05",
+      "problem_id": "rotational_ke",
+      "category": "sign_error",
+      "ground_truth": "invalid",
+      "student_eq": "K_rot = -(0.5 * I * omega^2)"
+    },
+    {
+      "id": "rotational_ke-06",
+      "problem_id": "rotational_ke",
+      "category": "wrong_operation",
+      "ground_truth": "invalid",
+      "student_eq": "K_rot = 0.5 / I * omega^2"
+    },
+    {
+      "id": "rotational_ke-07",
+      "problem_id": "rotational_ke",
+      "category": "dimensional_error",
+      "ground_truth": "invalid",
+      "student_eq": "K_rot = I + omega"
+    },
+    {
+      "id": "rotational_ke-08",
+      "problem_id": "rotational_ke",
+      "category": "coincidence",
+      "ground_truth": "invalid",
+      "student_eq": "K_rot = I + 7"
+    },
+    {
+      "id": "rotational_ke-09",
+      "problem_id": "rotational_ke",
+      "category": "wrong_principle",
+      "ground_truth": "invalid",
+      "student_eq": "K_rot = I * omega"
+    },
+    {
+      "id": "rotational_ke-10",
+      "problem_id": "rotational_ke",
+      "category": "trivial",
+      "ground_truth": "invalid",
+      "student_eq": "K_rot = K_rot"
+    },
+    {
+      "id": "angular_momentum-01",
+      "problem_id": "angular_momentum",
+      "category": "correct",
+      "ground_truth": "valid",
+      "student_eq": "L_ang = I * omega"
+    },
+    {
+      "id": "angular_momentum-02",
+      "problem_id": "angular_momentum",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "I * omega = L_ang"
+    },
+    {
+      "id": "angular_momentum-03",
+      "problem_id": "angular_momentum",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "L_ang - (I * omega) = 0"
+    },
+    {
+      "id": "angular_momentum-04",
+      "problem_id": "angular_momentum",
+      "category": "numeric_substitution",
+      "ground_truth": "valid",
+      "student_eq": "L_ang = 2*omega"
+    },
+    {
+      "id": "angular_momentum-05",
+      "problem_id": "angular_momentum",
+      "category": "sign_error",
+      "ground_truth": "invalid",
+      "student_eq": "L_ang = -(I * omega)"
+    },
+    {
+      "id": "angular_momentum-06",
+      "problem_id": "angular_momentum",
+      "category": "wrong_operation",
+      "ground_truth": "invalid",
+      "student_eq": "L_ang = I / omega"
+    },
+    {
+      "id": "angular_momentum-07",
+      "problem_id": "angular_momentum",
+      "category": "dimensional_error",
+      "ground_truth": "invalid",
+      "student_eq": "L_ang = I + omega"
+    },
+    {
+      "id": "angular_momentum-08",
+      "problem_id": "angular_momentum",
+      "category": "coincidence",
+      "ground_truth": "invalid",
+      "student_eq": "L_ang = I + 4"
+    },
+    {
+      "id": "angular_momentum-09",
+      "problem_id": "angular_momentum",
+      "category": "wrong_principle",
+      "ground_truth": "invalid",
+      "student_eq": "L_ang = I * omega^2"
+    },
+    {
+      "id": "angular_momentum-10",
+      "problem_id": "angular_momentum",
+      "category": "trivial",
+      "ground_truth": "invalid",
+      "student_eq": "L_ang = L_ang"
+    },
+    {
+      "id": "hooke-01",
+      "problem_id": "hooke",
+      "category": "correct",
+      "ground_truth": "valid",
+      "student_eq": "F_s = k * x"
+    },
+    {
+      "id": "hooke-02",
+      "problem_id": "hooke",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "k * x = F_s"
+    },
+    {
+      "id": "hooke-03",
+      "problem_id": "hooke",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "F_s - (k * x) = 0"
+    },
+    {
+      "id": "hooke-04",
+      "problem_id": "hooke",
+      "category": "numeric_substitution",
+      "ground_truth": "valid",
+      "student_eq": "F_s = 100*x"
+    },
+    {
+      "id": "hooke-05",
+      "problem_id": "hooke",
+      "category": "sign_error",
+      "ground_truth": "invalid",
+      "student_eq": "F_s = -(k * x)"
+    },
+    {
+      "id": "hooke-06",
+      "problem_id": "hooke",
+      "category": "wrong_operation",
+      "ground_truth": "invalid",
+      "student_eq": "F_s = k / x"
+    },
+    {
+      "id": "hooke-07",
+      "problem_id": "hooke",
+      "category": "dimensional_error",
+      "ground_truth": "invalid",
+      "student_eq": "F_s = k + x"
+    },
+    {
+      "id": "hooke-08",
+      "problem_id": "hooke",
+      "category": "coincidence",
+      "ground_truth": "invalid",
+      "student_eq": "F_s = k - 90"
+    },
+    {
+      "id": "hooke-09",
+      "problem_id": "hooke",
+      "category": "wrong_principle",
+      "ground_truth": "invalid",
+      "student_eq": "F_s = k * x^2"
+    },
+    {
+      "id": "hooke-10",
+      "problem_id": "hooke",
+      "category": "trivial",
+      "ground_truth": "invalid",
+      "student_eq": "F_s = F_s"
+    },
+    {
+      "id": "flow_rate-01",
+      "problem_id": "flow_rate",
+      "category": "correct",
+      "ground_truth": "valid",
+      "student_eq": "Q_flow = A * v"
+    },
+    {
+      "id": "flow_rate-02",
+      "problem_id": "flow_rate",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "A * v = Q_flow"
+    },
+    {
+      "id": "flow_rate-03",
+      "problem_id": "flow_rate",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "Q_flow - (A * v) = 0"
+    },
+    {
+      "id": "flow_rate-04",
+      "problem_id": "flow_rate",
+      "category": "numeric_substitution",
+      "ground_truth": "valid",
+      "student_eq": "Q_flow = 0.01*v"
+    },
+    {
+      "id": "flow_rate-05",
+      "problem_id": "flow_rate",
+      "category": "sign_error",
+      "ground_truth": "invalid",
+      "student_eq": "Q_flow = -(A * v)"
+    },
+    {
+      "id": "flow_rate-06",
+      "problem_id": "flow_rate",
+      "category": "wrong_operation",
+      "ground_truth": "invalid",
+      "student_eq": "Q_flow = A / v"
+    },
+    {
+      "id": "flow_rate-07",
+      "problem_id": "flow_rate",
+      "category": "dimensional_error",
+      "ground_truth": "invalid",
+      "student_eq": "Q_flow = A + v"
+    },
+    {
+      "id": "flow_rate-08",
+      "problem_id": "flow_rate",
+      "category": "coincidence",
+      "ground_truth": "invalid",
+      "student_eq": "Q_flow = A + 0.01"
+    },
+    {
+      "id": "flow_rate-09",
+      "problem_id": "flow_rate",
+      "category": "wrong_principle",
+      "ground_truth": "invalid",
+      "student_eq": "Q_flow = A * v^2"
+    },
+    {
+      "id": "flow_rate-10",
+      "problem_id": "flow_rate",
+      "category": "trivial",
+      "ground_truth": "invalid",
+      "student_eq": "Q_flow = Q_flow"
+    },
+    {
+      "id": "multi_body_a1-01",
+      "problem_id": "multi_body_a1",
+      "category": "correct",
+      "ground_truth": "valid",
+      "student_eq": "a1 = F1 / m1"
+    },
+    {
+      "id": "multi_body_a1-02",
+      "problem_id": "multi_body_a1",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "F1 / m1 = a1"
+    },
+    {
+      "id": "multi_body_a1-03",
+      "problem_id": "multi_body_a1",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "a1 - (F1 / m1) = 0"
+    },
+    {
+      "id": "multi_body_a1-04",
+      "problem_id": "multi_body_a1",
+      "category": "numeric_substitution",
+      "ground_truth": "valid",
+      "student_eq": "10 = 2*a1"
+    },
+    {
+      "id": "multi_body_a1-05",
+      "problem_id": "multi_body_a1",
+      "category": "sign_error",
+      "ground_truth": "invalid",
+      "student_eq": "a1 = -(F1 / m1)"
+    },
+    {
+      "id": "multi_body_a1-06",
+      "problem_id": "multi_body_a1",
+      "category": "wrong_operation",
+      "ground_truth": "invalid",
+      "student_eq": "a1 = F1 * m1"
+    },
+    {
+      "id": "multi_body_a1-07",
+      "problem_id": "multi_body_a1",
+      "category": "dimensional_error",
+      "ground_truth": "invalid",
+      "student_eq": "a1 = m1 + g"
+    },
+    {
+      "id": "multi_body_a1-08",
+      "problem_id": "multi_body_a1",
+      "category": "coincidence",
+      "ground_truth": "invalid",
+      "student_eq": "a1 = F1 - 5"
+    },
+    {
+      "id": "multi_body_a1-09",
+      "problem_id": "multi_body_a1",
+      "category": "wrong_principle",
+      "ground_truth": "invalid",
+      "student_eq": "a1 = F1 * m1"
+    },
+    {
+      "id": "multi_body_a1-10",
+      "problem_id": "multi_body_a1",
+      "category": "trivial",
+      "ground_truth": "invalid",
+      "student_eq": "a1 = a1"
+    },
+    {
+      "id": "multi_body_friction-01",
+      "problem_id": "multi_body_friction",
+      "category": "correct",
+      "ground_truth": "valid",
+      "student_eq": "a1 = F1 / m1 - g * mu"
+    },
+    {
+      "id": "multi_body_friction-02",
+      "problem_id": "multi_body_friction",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "F1 / m1 - g * mu = a1"
+    },
+    {
+      "id": "multi_body_friction-03",
+      "problem_id": "multi_body_friction",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "a1 - (F1 / m1 - g * mu) = 0"
+    },
+    {
+      "id": "multi_body_friction-04",
+      "problem_id": "multi_body_friction",
+      "category": "numeric_substitution",
+      "ground_truth": "valid",
+      "student_eq": "10 - f1 = 2*a1"
+    },
+    {
+      "id": "multi_body_friction-05",
+      "problem_id": "multi_body_friction",
+      "category": "sign_error",
+      "ground_truth": "invalid",
+      "student_eq": "a1 = -(F1 / m1 - g * mu)"
+    },
+    {
+      "id": "multi_body_friction-06",
+      "problem_id": "multi_body_friction",
+      "category": "wrong_operation",
+      "ground_truth": "invalid",
+      "student_eq": "a1 = F1 * m1 - g * mu"
+    },
+    {
+      "id": "multi_body_friction-07",
+      "problem_id": "multi_body_friction",
+      "category": "dimensional_error",
+      "ground_truth": "invalid",
+      "student_eq": "a1 = m1 + g"
+    },
+    {
+      "id": "multi_body_friction-08",
+      "problem_id": "multi_body_friction",
+      "category": "coincidence",
+      "ground_truth": "invalid",
+      "student_eq": "a1 = F1 - 7"
+    },
+    {
+      "id": "multi_body_friction-09",
+      "problem_id": "multi_body_friction",
+      "category": "wrong_principle",
+      "ground_truth": "invalid",
+      "student_eq": "a1 = F1 * m1 * mu * g"
+    },
+    {
+      "id": "multi_body_friction-10",
+      "problem_id": "multi_body_friction",
+      "category": "trivial",
+      "ground_truth": "invalid",
+      "student_eq": "a1 = a1"
+    },
+    {
+      "id": "multi_body_incline-01",
+      "problem_id": "multi_body_incline",
+      "category": "correct",
+      "ground_truth": "valid",
+      "student_eq": "a1 = g * sin(alpha)"
+    },
+    {
+      "id": "multi_body_incline-02",
+      "problem_id": "multi_body_incline",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "g * sin(alpha) = a1"
+    },
+    {
+      "id": "multi_body_incline-03",
+      "problem_id": "multi_body_incline",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "a1 - (g * sin(alpha)) = 0"
+    },
+    {
+      "id": "multi_body_incline-04",
+      "problem_id": "multi_body_incline",
+      "category": "numeric_substitution",
+      "ground_truth": "valid",
+      "student_eq": "2*a1 = P1*sin(alpha)"
+    },
+    {
+      "id": "multi_body_incline-05",
+      "problem_id": "multi_body_incline",
+      "category": "sign_error",
+      "ground_truth": "invalid",
+      "student_eq": "a1 = -(g * sin(alpha))"
+    },
+    {
+      "id": "multi_body_incline-06",
+      "problem_id": "multi_body_incline",
+      "category": "wrong_operation",
+      "ground_truth": "invalid",
+      "student_eq": "a1 = g / sin(alpha)"
+    },
+    {
+      "id": "multi_body_incline-07",
+      "problem_id": "multi_body_incline",
+      "category": "dimensional_error",
+      "ground_truth": "invalid",
+      "student_eq": "a1 = m1 + g"
+    },
+    {
+      "id": "multi_body_incline-08",
+      "problem_id": "multi_body_incline",
+      "category": "coincidence",
+      "ground_truth": "invalid",
+      "student_eq": "a1 = m1 + 3"
+    },
+    {
+      "id": "multi_body_incline-09",
+      "problem_id": "multi_body_incline",
+      "category": "wrong_principle",
+      "ground_truth": "invalid",
+      "student_eq": "a1 = m1 * g"
+    },
+    {
+      "id": "multi_body_incline-10",
+      "problem_id": "multi_body_incline",
+      "category": "trivial",
+      "ground_truth": "invalid",
+      "student_eq": "a1 = a1"
+    },
+    {
+      "id": "multi_body_incline_friction-01",
+      "problem_id": "multi_body_incline_friction",
+      "category": "correct",
+      "ground_truth": "valid",
+      "student_eq": "a1 = g * (sin(alpha) - mu * cos(alpha))"
+    },
+    {
+      "id": "multi_body_incline_friction-02",
+      "problem_id": "multi_body_incline_friction",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "g * (sin(alpha) - mu * cos(alpha)) = a1"
+    },
+    {
+      "id": "multi_body_incline_friction-03",
+      "problem_id": "multi_body_incline_friction",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "a1 - (g * (sin(alpha) - mu * cos(alpha))) = 0"
+    },
+    {
+      "id": "multi_body_incline_friction-04",
+      "problem_id": "multi_body_incline_friction",
+      "category": "numeric_substitution",
+      "ground_truth": "valid",
+      "student_eq": "2*a1 = P1*sin(alpha) - f1"
+    },
+    {
+      "id": "multi_body_incline_friction-05",
+      "problem_id": "multi_body_incline_friction",
+      "category": "sign_error",
+      "ground_truth": "invalid",
+      "student_eq": "a1 = -(g * (sin(alpha) - mu * cos(alpha)))"
+    },
+    {
+      "id": "multi_body_incline_friction-06",
+      "problem_id": "multi_body_incline_friction",
+      "category": "wrong_operation",
+      "ground_truth": "invalid",
+      "student_eq": "a1 = g / (sin(alpha) - mu * cos(alpha))"
+    },
+    {
+      "id": "multi_body_incline_friction-07",
+      "problem_id": "multi_body_incline_friction",
+      "category": "dimensional_error",
+      "ground_truth": "invalid",
+      "student_eq": "a1 = m1 + g"
+    },
+    {
+      "id": "multi_body_incline_friction-08",
+      "problem_id": "multi_body_incline_friction",
+      "category": "coincidence",
+      "ground_truth": "invalid",
+      "student_eq": "a1 = m1 + 1.267949"
+    },
+    {
+      "id": "multi_body_incline_friction-09",
+      "problem_id": "multi_body_incline_friction",
+      "category": "wrong_principle",
+      "ground_truth": "invalid",
+      "student_eq": "a1 = m1 * g * mu * alpha"
+    },
+    {
+      "id": "multi_body_incline_friction-10",
+      "problem_id": "multi_body_incline_friction",
+      "category": "trivial",
+      "ground_truth": "invalid",
+      "student_eq": "a1 = a1"
+    }
+  ]
+}

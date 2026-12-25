@@ -1,0 +1,1921 @@
+{
+  "schema_version": "1.0",
+  "name": "PyANDES mechanics step-verification benchmark",
+  "note": "Baseline trước khi sửa (cùng bộ mẫu): Accuracy 0.900, Macro-F1 0.899, FAR 0.167 (25/150), FRR 0.000.",
+  "description": "25 mechanics problems (6 sample + 19 coverage cases) x 10 student step expressions = 250 samples across 9 categories. Ground truth is normative (independent from the engine); see docs/STEP_VERIFICATION_REPORT.md.",
+  "categories": [
+    "correct",
+    "equivalent",
+    "numeric_substitution",
+    "sign_error",
+    "wrong_operation",
+    "dimensional_error",
+    "coincidence",
+    "wrong_principle",
+    "trivial"
+  ],
+  "problems": [
+    {
+      "id": "fma",
+      "source": "sample",
+      "target": "a",
+      "answer": 5.0
+    },
+    {
+      "id": "incline",
+      "source": "sample",
+      "target": "a",
+      "answer": 4.8999999999999995
+    },
+    {
+      "id": "vec1ay",
+      "source": "sample",
+      "target": "dy",
+      "answer": 163.83040885779837
+    },
+    {
+      "id": "energy_drop",
+      "source": "sample",
+      "target": "v",
+      "answer": 9.899494936611667
+    },
+    {
+      "id": "momentum_collision",
+      "source": "sample",
+      "target": "vf",
+      "answer": 1.0
+    },
+    {
+      "id": "newton_friction",
+      "source": "sample",
+      "target": "a",
+      "answer": 4.04
+    },
+    {
+      "id": "kin_v",
+      "source": "coverage",
+      "target": "v",
+      "answer": 11.0
+    },
+    {
+      "id": "kin_s",
+      "source": "coverage",
+      "target": "s",
+      "answer": 24.0
+    },
+    {
+      "id": "kin_v2",
+      "source": "coverage",
+      "target": "v",
+      "answer": 6.0
+    },
+    {
+      "id": "momentum",
+      "source": "coverage",
+      "target": "p",
+      "answer": 6.0
+    },
+    {
+      "id": "impulse",
+      "source": "coverage",
+      "target": "J",
+      "answer": 5.0
+    },
+    {
+      "id": "inelastic",
+      "source": "coverage",
+      "target": "vf",
+      "answer": 1.0
+    },
+    {
+      "id": "elastic_v1f",
+      "source": "coverage",
+      "target": "v1f",
+      "answer": -1.0
+    },
+    {
+      "id": "elastic_v2f",
+      "source": "coverage",
+      "target": "v2f",
+      "answer": 2.0
+    },
+    {
+      "id": "atwood_a",
+      "source": "coverage",
+      "target": "a",
+      "answer": 4.9
+    },
+    {
+      "id": "atwood_t",
+      "source": "coverage",
+      "target": "T",
+      "answer": 14.700000000000001
+    },
+    {
+      "id": "projectile_vx",
+      "source": "coverage",
+      "target": "v0x",
+      "answer": 5.000000000000001
+    },
+    {
+      "id": "projectile_vy",
+      "source": "coverage",
+      "target": "v0y",
+      "answer": 8.660254037844386
+    },
+    {
+      "id": "elastic_pe",
+      "source": "coverage",
+      "target": "U_s",
+      "answer": 2.0
+    },
+    {
+      "id": "mech_power",
+      "source": "coverage",
+      "target": "P",
+      "answer": 30.0
+    },
+    {
+      "id": "we_theorem",
+      "source": "coverage",
+      "target": "W_net",
+      "answer": 8.0
+    },
+    {
+      "id": "centripetal_a",
+      "source": "coverage",
+      "target": "a_c",
+      "answer": 50.0
+    },
+    {
+      "id": "centripetal_f",
+      "source": "coverage",
+      "target": "F_c",
+      "answer": 100.0
+    },
+    {
+      "id": "angular_velocity",
+      "source": "coverage",
+      "target": "omega",
+      "answer": 3.141592653589793
+    },
+    {
+      "id": "circ_speed",
+      "source": "coverage",
+      "target": "v",
+      "answer": 3.141592653589793
+    }
+  ],
+  "steps": [
+    {
+      "id": "fma-01",
+      "problem_id": "fma",
+      "category": "correct",
+      "ground_truth": "valid",
+      "student_eq": "a = F / m"
+    },
+    {
+      "id": "fma-02",
+      "problem_id": "fma",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "F / m = a"
+    },
+    {
+      "id": "fma-03",
+      "problem_id": "fma",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "a - (F / m) = 0"
+    },
+    {
+      "id": "fma-04",
+      "problem_id": "fma",
+      "category": "numeric_substitution",
+      "ground_truth": "valid",
+      "student_eq": "10 = 2*a"
+    },
+    {
+      "id": "fma-05",
+      "problem_id": "fma",
+      "category": "sign_error",
+      "ground_truth": "invalid",
+      "student_eq": "a = -(F / m)"
+    },
+    {
+      "id": "fma-06",
+      "problem_id": "fma",
+      "category": "wrong_operation",
+      "ground_truth": "invalid",
+      "student_eq": "a = F * m"
+    },
+    {
+      "id": "fma-07",
+      "problem_id": "fma",
+      "category": "dimensional_error",
+      "ground_truth": "invalid",
+      "student_eq": "a = m + F"
+    },
+    {
+      "id": "fma-08",
+      "problem_id": "fma",
+      "category": "coincidence",
+      "ground_truth": "invalid",
+      "student_eq": "a = m + 3"
+    },
+    {
+      "id": "fma-09",
+      "problem_id": "fma",
+      "category": "wrong_principle",
+      "ground_truth": "invalid",
+      "student_eq": "a = F * m"
+    },
+    {
+      "id": "fma-10",
+      "problem_id": "fma",
+      "category": "trivial",
+      "ground_truth": "invalid",
+      "student_eq": "a = a"
+    },
+    {
+      "id": "incline-01",
+      "problem_id": "incline",
+      "category": "correct",
+      "ground_truth": "valid",
+      "student_eq": "a = g * sin(alpha)"
+    },
+    {
+      "id": "incline-02",
+      "problem_id": "incline",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "g * sin(alpha) = a"
+    },
+    {
+      "id": "incline-03",
+      "problem_id": "incline",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "a - (g * sin(alpha)) = 0"
+    },
+    {
+      "id": "incline-04",
+      "problem_id": "incline",
+      "category": "numeric_substitution",
+      "ground_truth": "valid",
+      "student_eq": "2*a = P*sin(alpha)"
+    },
+    {
+      "id": "incline-05",
+      "problem_id": "incline",
+      "category": "sign_error",
+      "ground_truth": "invalid",
+      "student_eq": "a = -(g * sin(alpha))"
+    },
+    {
+      "id": "incline-06",
+      "problem_id": "incline",
+      "category": "wrong_operation",
+      "ground_truth": "invalid",
+      "student_eq": "a = g / sin(alpha)"
+    },
+    {
+      "id": "incline-07",
+      "problem_id": "incline",
+      "category": "dimensional_error",
+      "ground_truth": "invalid",
+      "student_eq": "a = m + alpha"
+    },
+    {
+      "id": "incline-08",
+      "problem_id": "incline",
+      "category": "coincidence",
+      "ground_truth": "invalid",
+      "student_eq": "a = g / m"
+    },
+    {
+      "id": "incline-09",
+      "problem_id": "incline",
+      "category": "wrong_principle",
+      "ground_truth": "invalid",
+      "student_eq": "a = m * g * alpha"
+    },
+    {
+      "id": "incline-10",
+      "problem_id": "incline",
+      "category": "trivial",
+      "ground_truth": "invalid",
+      "student_eq": "a = a"
+    },
+    {
+      "id": "vec1ay-01",
+      "problem_id": "vec1ay",
+      "category": "correct",
+      "ground_truth": "valid",
+      "student_eq": "dy = d * cos(theta)"
+    },
+    {
+      "id": "vec1ay-02",
+      "problem_id": "vec1ay",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "d * cos(theta) = dy"
+    },
+    {
+      "id": "vec1ay-03",
+      "problem_id": "vec1ay",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "dy - (d * cos(theta)) = 0"
+    },
+    {
+      "id": "vec1ay-04",
+      "problem_id": "vec1ay",
+      "category": "numeric_substitution",
+      "ground_truth": "valid",
+      "student_eq": "dy = 200*cos(theta)"
+    },
+    {
+      "id": "vec1ay-05",
+      "problem_id": "vec1ay",
+      "category": "sign_error",
+      "ground_truth": "invalid",
+      "student_eq": "dy = -(d * cos(theta))"
+    },
+    {
+      "id": "vec1ay-06",
+      "problem_id": "vec1ay",
+      "category": "wrong_operation",
+      "ground_truth": "invalid",
+      "student_eq": "dy = d / cos(theta)"
+    },
+    {
+      "id": "vec1ay-07",
+      "problem_id": "vec1ay",
+      "category": "dimensional_error",
+      "ground_truth": "invalid",
+      "student_eq": "dy = d + theta"
+    },
+    {
+      "id": "vec1ay-08",
+      "problem_id": "vec1ay",
+      "category": "coincidence",
+      "ground_truth": "invalid",
+      "student_eq": "dy = d - 36.17"
+    },
+    {
+      "id": "vec1ay-09",
+      "problem_id": "vec1ay",
+      "category": "wrong_principle",
+      "ground_truth": "invalid",
+      "student_eq": "dy = d * theta"
+    },
+    {
+      "id": "vec1ay-10",
+      "problem_id": "vec1ay",
+      "category": "trivial",
+      "ground_truth": "invalid",
+      "student_eq": "dy = dy"
+    },
+    {
+      "id": "energy_drop-01",
+      "problem_id": "energy_drop",
+      "category": "correct",
+      "ground_truth": "valid",
+      "student_eq": "v = sqrt(2 * g * h)"
+    },
+    {
+      "id": "energy_drop-02",
+      "problem_id": "energy_drop",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "sqrt(2 * g * h) = v"
+    },
+    {
+      "id": "energy_drop-03",
+      "problem_id": "energy_drop",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "v - (sqrt(2 * g * h)) = 0"
+    },
+    {
+      "id": "energy_drop-04",
+      "problem_id": "energy_drop",
+      "category": "numeric_substitution",
+      "ground_truth": "valid",
+      "student_eq": "K = v^2"
+    },
+    {
+      "id": "energy_drop-05",
+      "problem_id": "energy_drop",
+      "category": "sign_error",
+      "ground_truth": "invalid",
+      "student_eq": "v = -(sqrt(2 * g * h))"
+    },
+    {
+      "id": "energy_drop-06",
+      "problem_id": "energy_drop",
+      "category": "wrong_operation",
+      "ground_truth": "invalid",
+      "student_eq": "v = sqrt(2 / g * h)"
+    },
+    {
+      "id": "energy_drop-07",
+      "problem_id": "energy_drop",
+      "category": "dimensional_error",
+      "ground_truth": "invalid",
+      "student_eq": "v = m + h"
+    },
+    {
+      "id": "energy_drop-08",
+      "problem_id": "energy_drop",
+      "category": "coincidence",
+      "ground_truth": "invalid",
+      "student_eq": "v = sqrt(98)"
+    },
+    {
+      "id": "energy_drop-09",
+      "problem_id": "energy_drop",
+      "category": "wrong_principle",
+      "ground_truth": "invalid",
+      "student_eq": "v = m * g * h"
+    },
+    {
+      "id": "energy_drop-10",
+      "problem_id": "energy_drop",
+      "category": "trivial",
+      "ground_truth": "invalid",
+      "student_eq": "v = v"
+    },
+    {
+      "id": "momentum_collision-01",
+      "problem_id": "momentum_collision",
+      "category": "correct",
+      "ground_truth": "valid",
+      "student_eq": "vf = (m1 * v1 + m2 * v2) / (m1 + m2)"
+    },
+    {
+      "id": "momentum_collision-02",
+      "problem_id": "momentum_collision",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "(m1 * v1 + m2 * v2) / (m1 + m2) = vf"
+    },
+    {
+      "id": "momentum_collision-03",
+      "problem_id": "momentum_collision",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "vf - ((m1 * v1 + m2 * v2) / (m1 + m2)) = 0"
+    },
+    {
+      "id": "momentum_collision-04",
+      "problem_id": "momentum_collision",
+      "category": "numeric_substitution",
+      "ground_truth": "valid",
+      "student_eq": "6 = 6*vf"
+    },
+    {
+      "id": "momentum_collision-05",
+      "problem_id": "momentum_collision",
+      "category": "sign_error",
+      "ground_truth": "invalid",
+      "student_eq": "vf = -((m1 * v1 + m2 * v2) / (m1 + m2))"
+    },
+    {
+      "id": "momentum_collision-06",
+      "problem_id": "momentum_collision",
+      "category": "wrong_operation",
+      "ground_truth": "invalid",
+      "student_eq": "vf = (m1 * v1 + m2 * v2) * (m1 + m2)"
+    },
+    {
+      "id": "momentum_collision-07",
+      "problem_id": "momentum_collision",
+      "category": "dimensional_error",
+      "ground_truth": "invalid",
+      "student_eq": "vf = m1 + v1"
+    },
+    {
+      "id": "momentum_collision-08",
+      "problem_id": "momentum_collision",
+      "category": "coincidence",
+      "ground_truth": "invalid",
+      "student_eq": "vf = m1 / 2"
+    },
+    {
+      "id": "momentum_collision-09",
+      "problem_id": "momentum_collision",
+      "category": "wrong_principle",
+      "ground_truth": "invalid",
+      "student_eq": "vf = m1 * v1"
+    },
+    {
+      "id": "momentum_collision-10",
+      "problem_id": "momentum_collision",
+      "category": "trivial",
+      "ground_truth": "invalid",
+      "student_eq": "vf = vf"
+    },
+    {
+      "id": "newton_friction-01",
+      "problem_id": "newton_friction",
+      "category": "correct",
+      "ground_truth": "valid",
+      "student_eq": "a = F / m - g * mu"
+    },
+    {
+      "id": "newton_friction-02",
+      "problem_id": "newton_friction",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "F / m - g * mu = a"
+    },
+    {
+      "id": "newton_friction-03",
+      "problem_id": "newton_friction",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "a - (F / m - g * mu) = 0"
+    },
+    {
+      "id": "newton_friction-04",
+      "problem_id": "newton_friction",
+      "category": "numeric_substitution",
+      "ground_truth": "valid",
+      "student_eq": "12 - f_ms = 2*a"
+    },
+    {
+      "id": "newton_friction-05",
+      "problem_id": "newton_friction",
+      "category": "sign_error",
+      "ground_truth": "invalid",
+      "student_eq": "a = -(F / m - g * mu)"
+    },
+    {
+      "id": "newton_friction-06",
+      "problem_id": "newton_friction",
+      "category": "wrong_operation",
+      "ground_truth": "invalid",
+      "student_eq": "a = F * m - g * mu"
+    },
+    {
+      "id": "newton_friction-07",
+      "problem_id": "newton_friction",
+      "category": "dimensional_error",
+      "ground_truth": "invalid",
+      "student_eq": "a = m + F"
+    },
+    {
+      "id": "newton_friction-08",
+      "problem_id": "newton_friction",
+      "category": "coincidence",
+      "ground_truth": "invalid",
+      "student_eq": "a = (F - 3.92) / m"
+    },
+    {
+      "id": "newton_friction-09",
+      "problem_id": "newton_friction",
+      "category": "wrong_principle",
+      "ground_truth": "invalid",
+      "student_eq": "a = m * F * mu * g"
+    },
+    {
+      "id": "newton_friction-10",
+      "problem_id": "newton_friction",
+      "category": "trivial",
+      "ground_truth": "invalid",
+      "student_eq": "a = a"
+    },
+    {
+      "id": "kin_v-01",
+      "problem_id": "kin_v",
+      "category": "correct",
+      "ground_truth": "valid",
+      "student_eq": "v = v0 + a * t"
+    },
+    {
+      "id": "kin_v-02",
+      "problem_id": "kin_v",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "v0 + a * t = v"
+    },
+    {
+      "id": "kin_v-03",
+      "problem_id": "kin_v",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "v - (v0 + a * t) = 0"
+    },
+    {
+      "id": "kin_v-04",
+      "problem_id": "kin_v",
+      "category": "numeric_substitution",
+      "ground_truth": "valid",
+      "student_eq": "v = 2*t + 5"
+    },
+    {
+      "id": "kin_v-05",
+      "problem_id": "kin_v",
+      "category": "sign_error",
+      "ground_truth": "invalid",
+      "student_eq": "v = -(v0 + a * t)"
+    },
+    {
+      "id": "kin_v-06",
+      "problem_id": "kin_v",
+      "category": "wrong_operation",
+      "ground_truth": "invalid",
+      "student_eq": "v = v0 + a / t"
+    },
+    {
+      "id": "kin_v-07",
+      "problem_id": "kin_v",
+      "category": "dimensional_error",
+      "ground_truth": "invalid",
+      "student_eq": "v = v0 + a"
+    },
+    {
+      "id": "kin_v-08",
+      "problem_id": "kin_v",
+      "category": "coincidence",
+      "ground_truth": "invalid",
+      "student_eq": "v = v0 + t + 3"
+    },
+    {
+      "id": "kin_v-09",
+      "problem_id": "kin_v",
+      "category": "wrong_principle",
+      "ground_truth": "invalid",
+      "student_eq": "v = v0 * a * t"
+    },
+    {
+      "id": "kin_v-10",
+      "problem_id": "kin_v",
+      "category": "trivial",
+      "ground_truth": "invalid",
+      "student_eq": "v = v"
+    },
+    {
+      "id": "kin_s-01",
+      "problem_id": "kin_s",
+      "category": "correct",
+      "ground_truth": "valid",
+      "student_eq": "s = v0 * t + 0.5 * a * t^2"
+    },
+    {
+      "id": "kin_s-02",
+      "problem_id": "kin_s",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "v0 * t + 0.5 * a * t^2 = s"
+    },
+    {
+      "id": "kin_s-03",
+      "problem_id": "kin_s",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "s - (v0 * t + 0.5 * a * t^2) = 0"
+    },
+    {
+      "id": "kin_s-04",
+      "problem_id": "kin_s",
+      "category": "numeric_substitution",
+      "ground_truth": "valid",
+      "student_eq": "s = t^2 + 5*t"
+    },
+    {
+      "id": "kin_s-05",
+      "problem_id": "kin_s",
+      "category": "sign_error",
+      "ground_truth": "invalid",
+      "student_eq": "s = -(v0 * t + 0.5 * a * t^2)"
+    },
+    {
+      "id": "kin_s-06",
+      "problem_id": "kin_s",
+      "category": "wrong_operation",
+      "ground_truth": "invalid",
+      "student_eq": "s = v0 / t + 0.5 * a * t^2"
+    },
+    {
+      "id": "kin_s-07",
+      "problem_id": "kin_s",
+      "category": "dimensional_error",
+      "ground_truth": "invalid",
+      "student_eq": "s = v0 + a"
+    },
+    {
+      "id": "kin_s-08",
+      "problem_id": "kin_s",
+      "category": "coincidence",
+      "ground_truth": "invalid",
+      "student_eq": "s = v0 * t + 9"
+    },
+    {
+      "id": "kin_s-09",
+      "problem_id": "kin_s",
+      "category": "wrong_principle",
+      "ground_truth": "invalid",
+      "student_eq": "s = v0 * a * t"
+    },
+    {
+      "id": "kin_s-10",
+      "problem_id": "kin_s",
+      "category": "trivial",
+      "ground_truth": "invalid",
+      "student_eq": "s = s"
+    },
+    {
+      "id": "kin_v2-01",
+      "problem_id": "kin_v2",
+      "category": "correct",
+      "ground_truth": "valid",
+      "student_eq": "v = sqrt(v0^2 + 2 * a * s)"
+    },
+    {
+      "id": "kin_v2-02",
+      "problem_id": "kin_v2",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "sqrt(v0^2 + 2 * a * s) = v"
+    },
+    {
+      "id": "kin_v2-03",
+      "problem_id": "kin_v2",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "v - (sqrt(v0^2 + 2 * a * s)) = 0"
+    },
+    {
+      "id": "kin_v2-04",
+      "problem_id": "kin_v2",
+      "category": "numeric_substitution",
+      "ground_truth": "valid",
+      "student_eq": "v^2 = 36"
+    },
+    {
+      "id": "kin_v2-05",
+      "problem_id": "kin_v2",
+      "category": "sign_error",
+      "ground_truth": "invalid",
+      "student_eq": "v = -(sqrt(v0^2 + 2 * a * s))"
+    },
+    {
+      "id": "kin_v2-06",
+      "problem_id": "kin_v2",
+      "category": "wrong_operation",
+      "ground_truth": "invalid",
+      "student_eq": "v = sqrt(v0^2 + 2 / a * s)"
+    },
+    {
+      "id": "kin_v2-07",
+      "problem_id": "kin_v2",
+      "category": "dimensional_error",
+      "ground_truth": "invalid",
+      "student_eq": "v = v0 + a"
+    },
+    {
+      "id": "kin_v2-08",
+      "problem_id": "kin_v2",
+      "category": "coincidence",
+      "ground_truth": "invalid",
+      "student_eq": "v = a * 3"
+    },
+    {
+      "id": "kin_v2-09",
+      "problem_id": "kin_v2",
+      "category": "wrong_principle",
+      "ground_truth": "invalid",
+      "student_eq": "v = v0 * a * s"
+    },
+    {
+      "id": "kin_v2-10",
+      "problem_id": "kin_v2",
+      "category": "trivial",
+      "ground_truth": "invalid",
+      "student_eq": "v = v"
+    },
+    {
+      "id": "momentum-01",
+      "problem_id": "momentum",
+      "category": "correct",
+      "ground_truth": "valid",
+      "student_eq": "p = m * v"
+    },
+    {
+      "id": "momentum-02",
+      "problem_id": "momentum",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "m * v = p"
+    },
+    {
+      "id": "momentum-03",
+      "problem_id": "momentum",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "p - (m * v) = 0"
+    },
+    {
+      "id": "momentum-04",
+      "problem_id": "momentum",
+      "category": "numeric_substitution",
+      "ground_truth": "valid",
+      "student_eq": "p = 2*v"
+    },
+    {
+      "id": "momentum-05",
+      "problem_id": "momentum",
+      "category": "sign_error",
+      "ground_truth": "invalid",
+      "student_eq": "p = -(m * v)"
+    },
+    {
+      "id": "momentum-06",
+      "problem_id": "momentum",
+      "category": "wrong_operation",
+      "ground_truth": "invalid",
+      "student_eq": "p = m / v"
+    },
+    {
+      "id": "momentum-07",
+      "problem_id": "momentum",
+      "category": "dimensional_error",
+      "ground_truth": "invalid",
+      "student_eq": "p = m + v"
+    },
+    {
+      "id": "momentum-08",
+      "problem_id": "momentum",
+      "category": "coincidence",
+      "ground_truth": "invalid",
+      "student_eq": "p = m + 4"
+    },
+    {
+      "id": "momentum-09",
+      "problem_id": "momentum",
+      "category": "wrong_principle",
+      "ground_truth": "invalid",
+      "student_eq": "p = m * v^2"
+    },
+    {
+      "id": "momentum-10",
+      "problem_id": "momentum",
+      "category": "trivial",
+      "ground_truth": "invalid",
+      "student_eq": "p = p"
+    },
+    {
+      "id": "impulse-01",
+      "problem_id": "impulse",
+      "category": "correct",
+      "ground_truth": "valid",
+      "student_eq": "J = F * dt"
+    },
+    {
+      "id": "impulse-02",
+      "problem_id": "impulse",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "F * dt = J"
+    },
+    {
+      "id": "impulse-03",
+      "problem_id": "impulse",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "J - (F * dt) = 0"
+    },
+    {
+      "id": "impulse-04",
+      "problem_id": "impulse",
+      "category": "numeric_substitution",
+      "ground_truth": "valid",
+      "student_eq": "J = 10*dt"
+    },
+    {
+      "id": "impulse-05",
+      "problem_id": "impulse",
+      "category": "sign_error",
+      "ground_truth": "invalid",
+      "student_eq": "J = -(F * dt)"
+    },
+    {
+      "id": "impulse-06",
+      "problem_id": "impulse",
+      "category": "wrong_operation",
+      "ground_truth": "invalid",
+      "student_eq": "J = F / dt"
+    },
+    {
+      "id": "impulse-07",
+      "problem_id": "impulse",
+      "category": "dimensional_error",
+      "ground_truth": "invalid",
+      "student_eq": "J = F + dt"
+    },
+    {
+      "id": "impulse-08",
+      "problem_id": "impulse",
+      "category": "coincidence",
+      "ground_truth": "invalid",
+      "student_eq": "J = F - 5"
+    },
+    {
+      "id": "impulse-09",
+      "problem_id": "impulse",
+      "category": "wrong_principle",
+      "ground_truth": "invalid",
+      "student_eq": "J = F * dt^2"
+    },
+    {
+      "id": "impulse-10",
+      "problem_id": "impulse",
+      "category": "trivial",
+      "ground_truth": "invalid",
+      "student_eq": "J = J"
+    },
+    {
+      "id": "inelastic-01",
+      "problem_id": "inelastic",
+      "category": "correct",
+      "ground_truth": "valid",
+      "student_eq": "vf = (m1 * v1 + m2 * v2) / (m1 + m2)"
+    },
+    {
+      "id": "inelastic-02",
+      "problem_id": "inelastic",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "(m1 * v1 + m2 * v2) / (m1 + m2) = vf"
+    },
+    {
+      "id": "inelastic-03",
+      "problem_id": "inelastic",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "vf - ((m1 * v1 + m2 * v2) / (m1 + m2)) = 0"
+    },
+    {
+      "id": "inelastic-04",
+      "problem_id": "inelastic",
+      "category": "numeric_substitution",
+      "ground_truth": "valid",
+      "student_eq": "6 = 6*vf"
+    },
+    {
+      "id": "inelastic-05",
+      "problem_id": "inelastic",
+      "category": "sign_error",
+      "ground_truth": "invalid",
+      "student_eq": "vf = -((m1 * v1 + m2 * v2) / (m1 + m2))"
+    },
+    {
+      "id": "inelastic-06",
+      "problem_id": "inelastic",
+      "category": "wrong_operation",
+      "ground_truth": "invalid",
+      "student_eq": "vf = (m1 * v1 + m2 * v2) * (m1 + m2)"
+    },
+    {
+      "id": "inelastic-07",
+      "problem_id": "inelastic",
+      "category": "dimensional_error",
+      "ground_truth": "invalid",
+      "student_eq": "vf = m1 + v1"
+    },
+    {
+      "id": "inelastic-08",
+      "problem_id": "inelastic",
+      "category": "coincidence",
+      "ground_truth": "invalid",
+      "student_eq": "vf = m1 / 2"
+    },
+    {
+      "id": "inelastic-09",
+      "problem_id": "inelastic",
+      "category": "wrong_principle",
+      "ground_truth": "invalid",
+      "student_eq": "vf = m1 * v1 * m2 * v2"
+    },
+    {
+      "id": "inelastic-10",
+      "problem_id": "inelastic",
+      "category": "trivial",
+      "ground_truth": "invalid",
+      "student_eq": "vf = vf"
+    },
+    {
+      "id": "elastic_v1f-01",
+      "problem_id": "elastic_v1f",
+      "category": "correct",
+      "ground_truth": "valid",
+      "student_eq": "v1f = ((m1 - m2) * v1 + 2 * m2 * v2) / (m1 + m2)"
+    },
+    {
+      "id": "elastic_v1f-02",
+      "problem_id": "elastic_v1f",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "((m1 - m2) * v1 + 2 * m2 * v2) / (m1 + m2) = v1f"
+    },
+    {
+      "id": "elastic_v1f-03",
+      "problem_id": "elastic_v1f",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "v1f - (((m1 - m2) * v1 + 2 * m2 * v2) / (m1 + m2)) = 0"
+    },
+    {
+      "id": "elastic_v1f-04",
+      "problem_id": "elastic_v1f",
+      "category": "numeric_substitution",
+      "ground_truth": "valid",
+      "student_eq": "v1f = 4*v2/3 - 1"
+    },
+    {
+      "id": "elastic_v1f-05",
+      "problem_id": "elastic_v1f",
+      "category": "sign_error",
+      "ground_truth": "invalid",
+      "student_eq": "v1f = -(((m1 - m2) * v1 + 2 * m2 * v2) / (m1 + m2))"
+    },
+    {
+      "id": "elastic_v1f-06",
+      "problem_id": "elastic_v1f",
+      "category": "wrong_operation",
+      "ground_truth": "invalid",
+      "student_eq": "v1f = ((m1 - m2) * v1 + 2 * m2 * v2) * (m1 + m2)"
+    },
+    {
+      "id": "elastic_v1f-07",
+      "problem_id": "elastic_v1f",
+      "category": "dimensional_error",
+      "ground_truth": "invalid",
+      "student_eq": "v1f = m1 + v1"
+    },
+    {
+      "id": "elastic_v1f-08",
+      "problem_id": "elastic_v1f",
+      "category": "coincidence",
+      "ground_truth": "invalid",
+      "student_eq": "v1f = m1 - v1"
+    },
+    {
+      "id": "elastic_v1f-09",
+      "problem_id": "elastic_v1f",
+      "category": "wrong_principle",
+      "ground_truth": "invalid",
+      "student_eq": "v1f = m1 * v1 * m2 * v2"
+    },
+    {
+      "id": "elastic_v1f-10",
+      "problem_id": "elastic_v1f",
+      "category": "trivial",
+      "ground_truth": "invalid",
+      "student_eq": "v1f = v1f"
+    },
+    {
+      "id": "elastic_v2f-01",
+      "problem_id": "elastic_v2f",
+      "category": "correct",
+      "ground_truth": "valid",
+      "student_eq": "v2f = ((m2 - m1) * v2 + 2 * m1 * v1) / (m1 + m2)"
+    },
+    {
+      "id": "elastic_v2f-02",
+      "problem_id": "elastic_v2f",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "((m2 - m1) * v2 + 2 * m1 * v1) / (m1 + m2) = v2f"
+    },
+    {
+      "id": "elastic_v2f-03",
+      "problem_id": "elastic_v2f",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "v2f - (((m2 - m1) * v2 + 2 * m1 * v1) / (m1 + m2)) = 0"
+    },
+    {
+      "id": "elastic_v2f-04",
+      "problem_id": "elastic_v2f",
+      "category": "numeric_substitution",
+      "ground_truth": "valid",
+      "student_eq": "v2f = v2/3 + 2"
+    },
+    {
+      "id": "elastic_v2f-05",
+      "problem_id": "elastic_v2f",
+      "category": "sign_error",
+      "ground_truth": "invalid",
+      "student_eq": "v2f = -(((m2 - m1) * v2 + 2 * m1 * v1) / (m1 + m2))"
+    },
+    {
+      "id": "elastic_v2f-06",
+      "problem_id": "elastic_v2f",
+      "category": "wrong_operation",
+      "ground_truth": "invalid",
+      "student_eq": "v2f = ((m2 - m1) * v2 + 2 * m1 * v1) * (m1 + m2)"
+    },
+    {
+      "id": "elastic_v2f-07",
+      "problem_id": "elastic_v2f",
+      "category": "dimensional_error",
+      "ground_truth": "invalid",
+      "student_eq": "v2f = m1 + v1"
+    },
+    {
+      "id": "elastic_v2f-08",
+      "problem_id": "elastic_v2f",
+      "category": "coincidence",
+      "ground_truth": "invalid",
+      "student_eq": "v2f = m2 - m1"
+    },
+    {
+      "id": "elastic_v2f-09",
+      "problem_id": "elastic_v2f",
+      "category": "wrong_principle",
+      "ground_truth": "invalid",
+      "student_eq": "v2f = m1 * v1 * m2 * v2"
+    },
+    {
+      "id": "elastic_v2f-10",
+      "problem_id": "elastic_v2f",
+      "category": "trivial",
+      "ground_truth": "invalid",
+      "student_eq": "v2f = v2f"
+    },
+    {
+      "id": "atwood_a-01",
+      "problem_id": "atwood_a",
+      "category": "correct",
+      "ground_truth": "valid",
+      "student_eq": "a = (m1 - m2) * g / (m1 + m2)"
+    },
+    {
+      "id": "atwood_a-02",
+      "problem_id": "atwood_a",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "(m1 - m2) * g / (m1 + m2) = a"
+    },
+    {
+      "id": "atwood_a-03",
+      "problem_id": "atwood_a",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "a - ((m1 - m2) * g / (m1 + m2)) = 0"
+    },
+    {
+      "id": "atwood_a-04",
+      "problem_id": "atwood_a",
+      "category": "numeric_substitution",
+      "ground_truth": "valid",
+      "student_eq": "a = g/2"
+    },
+    {
+      "id": "atwood_a-05",
+      "problem_id": "atwood_a",
+      "category": "sign_error",
+      "ground_truth": "invalid",
+      "student_eq": "a = -((m1 - m2) * g / (m1 + m2))"
+    },
+    {
+      "id": "atwood_a-06",
+      "problem_id": "atwood_a",
+      "category": "wrong_operation",
+      "ground_truth": "invalid",
+      "student_eq": "a = (m1 - m2) * g * (m1 + m2)"
+    },
+    {
+      "id": "atwood_a-07",
+      "problem_id": "atwood_a",
+      "category": "dimensional_error",
+      "ground_truth": "invalid",
+      "student_eq": "a = m1 + m2"
+    },
+    {
+      "id": "atwood_a-08",
+      "problem_id": "atwood_a",
+      "category": "coincidence",
+      "ground_truth": "invalid",
+      "student_eq": "a = m1 + 1.9"
+    },
+    {
+      "id": "atwood_a-09",
+      "problem_id": "atwood_a",
+      "category": "wrong_principle",
+      "ground_truth": "invalid",
+      "student_eq": "a = m1 * m2 * g"
+    },
+    {
+      "id": "atwood_a-10",
+      "problem_id": "atwood_a",
+      "category": "trivial",
+      "ground_truth": "invalid",
+      "student_eq": "a = a"
+    },
+    {
+      "id": "atwood_t-01",
+      "problem_id": "atwood_t",
+      "category": "correct",
+      "ground_truth": "valid",
+      "student_eq": "T = 2 * m1 * m2 * g / (m1 + m2)"
+    },
+    {
+      "id": "atwood_t-02",
+      "problem_id": "atwood_t",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "2 * m1 * m2 * g / (m1 + m2) = T"
+    },
+    {
+      "id": "atwood_t-03",
+      "problem_id": "atwood_t",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "T - (2 * m1 * m2 * g / (m1 + m2)) = 0"
+    },
+    {
+      "id": "atwood_t-04",
+      "problem_id": "atwood_t",
+      "category": "numeric_substitution",
+      "ground_truth": "valid",
+      "student_eq": "T = 3*g/2"
+    },
+    {
+      "id": "atwood_t-05",
+      "problem_id": "atwood_t",
+      "category": "sign_error",
+      "ground_truth": "invalid",
+      "student_eq": "T = -(2 * m1 * m2 * g / (m1 + m2))"
+    },
+    {
+      "id": "atwood_t-06",
+      "problem_id": "atwood_t",
+      "category": "wrong_operation",
+      "ground_truth": "invalid",
+      "student_eq": "T = 2 * m1 * m2 * g * (m1 + m2)"
+    },
+    {
+      "id": "atwood_t-07",
+      "problem_id": "atwood_t",
+      "category": "dimensional_error",
+      "ground_truth": "invalid",
+      "student_eq": "T = m1 + m2"
+    },
+    {
+      "id": "atwood_t-08",
+      "problem_id": "atwood_t",
+      "category": "coincidence",
+      "ground_truth": "invalid",
+      "student_eq": "T = m1 * g / 2"
+    },
+    {
+      "id": "atwood_t-09",
+      "problem_id": "atwood_t",
+      "category": "wrong_principle",
+      "ground_truth": "invalid",
+      "student_eq": "T = m1 * m2 * g"
+    },
+    {
+      "id": "atwood_t-10",
+      "problem_id": "atwood_t",
+      "category": "trivial",
+      "ground_truth": "invalid",
+      "student_eq": "T = T"
+    },
+    {
+      "id": "projectile_vx-01",
+      "problem_id": "projectile_vx",
+      "category": "correct",
+      "ground_truth": "valid",
+      "student_eq": "v0x = v0 * cos(theta)"
+    },
+    {
+      "id": "projectile_vx-02",
+      "problem_id": "projectile_vx",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "v0 * cos(theta) = v0x"
+    },
+    {
+      "id": "projectile_vx-03",
+      "problem_id": "projectile_vx",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "v0x - (v0 * cos(theta)) = 0"
+    },
+    {
+      "id": "projectile_vx-04",
+      "problem_id": "projectile_vx",
+      "category": "numeric_substitution",
+      "ground_truth": "valid",
+      "student_eq": "v0x = 10*cos(theta)"
+    },
+    {
+      "id": "projectile_vx-05",
+      "problem_id": "projectile_vx",
+      "category": "sign_error",
+      "ground_truth": "invalid",
+      "student_eq": "v0x = -(v0 * cos(theta))"
+    },
+    {
+      "id": "projectile_vx-06",
+      "problem_id": "projectile_vx",
+      "category": "wrong_operation",
+      "ground_truth": "invalid",
+      "student_eq": "v0x = v0 / cos(theta)"
+    },
+    {
+      "id": "projectile_vx-07",
+      "problem_id": "projectile_vx",
+      "category": "dimensional_error",
+      "ground_truth": "invalid",
+      "student_eq": "v0x = v0 + theta"
+    },
+    {
+      "id": "projectile_vx-08",
+      "problem_id": "projectile_vx",
+      "category": "coincidence",
+      "ground_truth": "invalid",
+      "student_eq": "v0x = v0 - 5"
+    },
+    {
+      "id": "projectile_vx-09",
+      "problem_id": "projectile_vx",
+      "category": "wrong_principle",
+      "ground_truth": "invalid",
+      "student_eq": "v0x = v0 * theta"
+    },
+    {
+      "id": "projectile_vx-10",
+      "problem_id": "projectile_vx",
+      "category": "trivial",
+      "ground_truth": "invalid",
+      "student_eq": "v0x = v0x"
+    },
+    {
+      "id": "projectile_vy-01",
+      "problem_id": "projectile_vy",
+      "category": "correct",
+      "ground_truth": "valid",
+      "student_eq": "v0y = v0 * sin(theta)"
+    },
+    {
+      "id": "projectile_vy-02",
+      "problem_id": "projectile_vy",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "v0 * sin(theta) = v0y"
+    },
+    {
+      "id": "projectile_vy-03",
+      "problem_id": "projectile_vy",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "v0y - (v0 * sin(theta)) = 0"
+    },
+    {
+      "id": "projectile_vy-04",
+      "problem_id": "projectile_vy",
+      "category": "numeric_substitution",
+      "ground_truth": "valid",
+      "student_eq": "v0y = 10*sin(theta)"
+    },
+    {
+      "id": "projectile_vy-05",
+      "problem_id": "projectile_vy",
+      "category": "sign_error",
+      "ground_truth": "invalid",
+      "student_eq": "v0y = -(v0 * sin(theta))"
+    },
+    {
+      "id": "projectile_vy-06",
+      "problem_id": "projectile_vy",
+      "category": "wrong_operation",
+      "ground_truth": "invalid",
+      "student_eq": "v0y = v0 / sin(theta)"
+    },
+    {
+      "id": "projectile_vy-07",
+      "problem_id": "projectile_vy",
+      "category": "dimensional_error",
+      "ground_truth": "invalid",
+      "student_eq": "v0y = v0 + theta"
+    },
+    {
+      "id": "projectile_vy-08",
+      "problem_id": "projectile_vy",
+      "category": "coincidence",
+      "ground_truth": "invalid",
+      "student_eq": "v0y = v0 - 1.34"
+    },
+    {
+      "id": "projectile_vy-09",
+      "problem_id": "projectile_vy",
+      "category": "wrong_principle",
+      "ground_truth": "invalid",
+      "student_eq": "v0y = v0 * theta"
+    },
+    {
+      "id": "projectile_vy-10",
+      "problem_id": "projectile_vy",
+      "category": "trivial",
+      "ground_truth": "invalid",
+      "student_eq": "v0y = v0y"
+    },
+    {
+      "id": "elastic_pe-01",
+      "problem_id": "elastic_pe",
+      "category": "correct",
+      "ground_truth": "valid",
+      "student_eq": "U_s = 0.5 * k * x^2"
+    },
+    {
+      "id": "elastic_pe-02",
+      "problem_id": "elastic_pe",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "0.5 * k * x^2 = U_s"
+    },
+    {
+      "id": "elastic_pe-03",
+      "problem_id": "elastic_pe",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "U_s - (0.5 * k * x^2) = 0"
+    },
+    {
+      "id": "elastic_pe-04",
+      "problem_id": "elastic_pe",
+      "category": "numeric_substitution",
+      "ground_truth": "valid",
+      "student_eq": "U_s = 50*x^2"
+    },
+    {
+      "id": "elastic_pe-05",
+      "problem_id": "elastic_pe",
+      "category": "sign_error",
+      "ground_truth": "invalid",
+      "student_eq": "U_s = -(0.5 * k * x^2)"
+    },
+    {
+      "id": "elastic_pe-06",
+      "problem_id": "elastic_pe",
+      "category": "wrong_operation",
+      "ground_truth": "invalid",
+      "student_eq": "U_s = 0.5 / k * x^2"
+    },
+    {
+      "id": "elastic_pe-07",
+      "problem_id": "elastic_pe",
+      "category": "dimensional_error",
+      "ground_truth": "invalid",
+      "student_eq": "U_s = k + x"
+    },
+    {
+      "id": "elastic_pe-08",
+      "problem_id": "elastic_pe",
+      "category": "coincidence",
+      "ground_truth": "invalid",
+      "student_eq": "U_s = k * x / 10"
+    },
+    {
+      "id": "elastic_pe-09",
+      "problem_id": "elastic_pe",
+      "category": "wrong_principle",
+      "ground_truth": "invalid",
+      "student_eq": "U_s = k * x"
+    },
+    {
+      "id": "elastic_pe-10",
+      "problem_id": "elastic_pe",
+      "category": "trivial",
+      "ground_truth": "invalid",
+      "student_eq": "U_s = U_s"
+    },
+    {
+      "id": "mech_power-01",
+      "problem_id": "mech_power",
+      "category": "correct",
+      "ground_truth": "valid",
+      "student_eq": "P = F * v"
+    },
+    {
+      "id": "mech_power-02",
+      "problem_id": "mech_power",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "F * v = P"
+    },
+    {
+      "id": "mech_power-03",
+      "problem_id": "mech_power",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "P - (F * v) = 0"
+    },
+    {
+      "id": "mech_power-04",
+      "problem_id": "mech_power",
+      "category": "numeric_substitution",
+      "ground_truth": "valid",
+      "student_eq": "P = 10*v"
+    },
+    {
+      "id": "mech_power-05",
+      "problem_id": "mech_power",
+      "category": "sign_error",
+      "ground_truth": "invalid",
+      "student_eq": "P = -(F * v)"
+    },
+    {
+      "id": "mech_power-06",
+      "problem_id": "mech_power",
+      "category": "wrong_operation",
+      "ground_truth": "invalid",
+      "student_eq": "P = F / v"
+    },
+    {
+      "id": "mech_power-07",
+      "problem_id": "mech_power",
+      "category": "dimensional_error",
+      "ground_truth": "invalid",
+      "student_eq": "P = F + v"
+    },
+    {
+      "id": "mech_power-08",
+      "problem_id": "mech_power",
+      "category": "coincidence",
+      "ground_truth": "invalid",
+      "student_eq": "P = F + 20"
+    },
+    {
+      "id": "mech_power-09",
+      "problem_id": "mech_power",
+      "category": "wrong_principle",
+      "ground_truth": "invalid",
+      "student_eq": "P = F * v^2"
+    },
+    {
+      "id": "mech_power-10",
+      "problem_id": "mech_power",
+      "category": "trivial",
+      "ground_truth": "invalid",
+      "student_eq": "P = P"
+    },
+    {
+      "id": "we_theorem-01",
+      "problem_id": "we_theorem",
+      "category": "correct",
+      "ground_truth": "valid",
+      "student_eq": "W_net = 0.5 * m * (v2^2 - v1^2)"
+    },
+    {
+      "id": "we_theorem-02",
+      "problem_id": "we_theorem",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "0.5 * m * (v2^2 - v1^2) = W_net"
+    },
+    {
+      "id": "we_theorem-03",
+      "problem_id": "we_theorem",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "W_net - (0.5 * m * (v2^2 - v1^2)) = 0"
+    },
+    {
+      "id": "we_theorem-04",
+      "problem_id": "we_theorem",
+      "category": "numeric_substitution",
+      "ground_truth": "valid",
+      "student_eq": "W_net = v2^2 - 1"
+    },
+    {
+      "id": "we_theorem-05",
+      "problem_id": "we_theorem",
+      "category": "sign_error",
+      "ground_truth": "invalid",
+      "student_eq": "W_net = -(0.5 * m * (v2^2 - v1^2))"
+    },
+    {
+      "id": "we_theorem-06",
+      "problem_id": "we_theorem",
+      "category": "wrong_operation",
+      "ground_truth": "invalid",
+      "student_eq": "W_net = 0.5 / m * (v2^2 - v1^2)"
+    },
+    {
+      "id": "we_theorem-07",
+      "problem_id": "we_theorem",
+      "category": "dimensional_error",
+      "ground_truth": "invalid",
+      "student_eq": "W_net = m + v1"
+    },
+    {
+      "id": "we_theorem-08",
+      "problem_id": "we_theorem",
+      "category": "coincidence",
+      "ground_truth": "invalid",
+      "student_eq": "W_net = m + 6"
+    },
+    {
+      "id": "we_theorem-09",
+      "problem_id": "we_theorem",
+      "category": "wrong_principle",
+      "ground_truth": "invalid",
+      "student_eq": "W_net = m * v1 * v2"
+    },
+    {
+      "id": "we_theorem-10",
+      "problem_id": "we_theorem",
+      "category": "trivial",
+      "ground_truth": "invalid",
+      "student_eq": "W_net = W_net"
+    },
+    {
+      "id": "centripetal_a-01",
+      "problem_id": "centripetal_a",
+      "category": "correct",
+      "ground_truth": "valid",
+      "student_eq": "a_c = v^2 / r"
+    },
+    {
+      "id": "centripetal_a-02",
+      "problem_id": "centripetal_a",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "v^2 / r = a_c"
+    },
+    {
+      "id": "centripetal_a-03",
+      "problem_id": "centripetal_a",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "a_c - (v^2 / r) = 0"
+    },
+    {
+      "id": "centripetal_a-04",
+      "problem_id": "centripetal_a",
+      "category": "numeric_substitution",
+      "ground_truth": "valid",
+      "student_eq": "a_c = 100/r"
+    },
+    {
+      "id": "centripetal_a-05",
+      "problem_id": "centripetal_a",
+      "category": "sign_error",
+      "ground_truth": "invalid",
+      "student_eq": "a_c = -(v^2 / r)"
+    },
+    {
+      "id": "centripetal_a-06",
+      "problem_id": "centripetal_a",
+      "category": "wrong_operation",
+      "ground_truth": "invalid",
+      "student_eq": "a_c = v^2 * r"
+    },
+    {
+      "id": "centripetal_a-07",
+      "problem_id": "centripetal_a",
+      "category": "dimensional_error",
+      "ground_truth": "invalid",
+      "student_eq": "a_c = v + r"
+    },
+    {
+      "id": "centripetal_a-08",
+      "problem_id": "centripetal_a",
+      "category": "coincidence",
+      "ground_truth": "invalid",
+      "student_eq": "a_c = v * 5"
+    },
+    {
+      "id": "centripetal_a-09",
+      "problem_id": "centripetal_a",
+      "category": "wrong_principle",
+      "ground_truth": "invalid",
+      "student_eq": "a_c = v * r"
+    },
+    {
+      "id": "centripetal_a-10",
+      "problem_id": "centripetal_a",
+      "category": "trivial",
+      "ground_truth": "invalid",
+      "student_eq": "a_c = a_c"
+    },
+    {
+      "id": "centripetal_f-01",
+      "problem_id": "centripetal_f",
+      "category": "correct",
+      "ground_truth": "valid",
+      "student_eq": "F_c = m * v^2 / r"
+    },
+    {
+      "id": "centripetal_f-02",
+      "problem_id": "centripetal_f",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "m * v^2 / r = F_c"
+    },
+    {
+      "id": "centripetal_f-03",
+      "problem_id": "centripetal_f",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "F_c - (m * v^2 / r) = 0"
+    },
+    {
+      "id": "centripetal_f-04",
+      "problem_id": "centripetal_f",
+      "category": "numeric_substitution",
+      "ground_truth": "valid",
+      "student_eq": "F_c = 200/r"
+    },
+    {
+      "id": "centripetal_f-05",
+      "problem_id": "centripetal_f",
+      "category": "sign_error",
+      "ground_truth": "invalid",
+      "student_eq": "F_c = -(m * v^2 / r)"
+    },
+    {
+      "id": "centripetal_f-06",
+      "problem_id": "centripetal_f",
+      "category": "wrong_operation",
+      "ground_truth": "invalid",
+      "student_eq": "F_c = m * v^2 * r"
+    },
+    {
+      "id": "centripetal_f-07",
+      "problem_id": "centripetal_f",
+      "category": "dimensional_error",
+      "ground_truth": "invalid",
+      "student_eq": "F_c = m + v"
+    },
+    {
+      "id": "centripetal_f-08",
+      "problem_id": "centripetal_f",
+      "category": "coincidence",
+      "ground_truth": "invalid",
+      "student_eq": "F_c = v + 90"
+    },
+    {
+      "id": "centripetal_f-09",
+      "problem_id": "centripetal_f",
+      "category": "wrong_principle",
+      "ground_truth": "invalid",
+      "student_eq": "F_c = m * v * r"
+    },
+    {
+      "id": "centripetal_f-10",
+      "problem_id": "centripetal_f",
+      "category": "trivial",
+      "ground_truth": "invalid",
+      "student_eq": "F_c = F_c"
+    },
+    {
+      "id": "angular_velocity-01",
+      "problem_id": "angular_velocity",
+      "category": "correct",
+      "ground_truth": "valid",
+      "student_eq": "omega = 2 * pi / T"
+    },
+    {
+      "id": "angular_velocity-02",
+      "problem_id": "angular_velocity",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "2 * pi / T = omega"
+    },
+    {
+      "id": "angular_velocity-03",
+      "problem_id": "angular_velocity",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "omega - (2 * pi / T) = 0"
+    },
+    {
+      "id": "angular_velocity-04",
+      "problem_id": "angular_velocity",
+      "category": "numeric_substitution",
+      "ground_truth": "valid",
+      "student_eq": "2*omega = 2*pi"
+    },
+    {
+      "id": "angular_velocity-05",
+      "problem_id": "angular_velocity",
+      "category": "sign_error",
+      "ground_truth": "invalid",
+      "student_eq": "omega = -(2 * pi / T)"
+    },
+    {
+      "id": "angular_velocity-06",
+      "problem_id": "angular_velocity",
+      "category": "wrong_operation",
+      "ground_truth": "invalid",
+      "student_eq": "omega = 2 * pi * T"
+    },
+    {
+      "id": "angular_velocity-07",
+      "problem_id": "angular_velocity",
+      "category": "dimensional_error",
+      "ground_truth": "invalid",
+      "student_eq": "omega = T + 1"
+    },
+    {
+      "id": "angular_velocity-08",
+      "problem_id": "angular_velocity",
+      "category": "coincidence",
+      "ground_truth": "invalid",
+      "student_eq": "omega = T * 1.570796"
+    },
+    {
+      "id": "angular_velocity-09",
+      "problem_id": "angular_velocity",
+      "category": "wrong_principle",
+      "ground_truth": "invalid",
+      "student_eq": "omega = 2 * T"
+    },
+    {
+      "id": "angular_velocity-10",
+      "problem_id": "angular_velocity",
+      "category": "trivial",
+      "ground_truth": "invalid",
+      "student_eq": "omega = omega"
+    },
+    {
+      "id": "circ_speed-01",
+      "problem_id": "circ_speed",
+      "category": "correct",
+      "ground_truth": "valid",
+      "student_eq": "v = 2 * pi * r / T"
+    },
+    {
+      "id": "circ_speed-02",
+      "problem_id": "circ_speed",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "2 * pi * r / T = v"
+    },
+    {
+      "id": "circ_speed-03",
+      "problem_id": "circ_speed",
+      "category": "equivalent",
+      "ground_truth": "valid",
+      "student_eq": "v - (2 * pi * r / T) = 0"
+    },
+    {
+      "id": "circ_speed-04",
+      "problem_id": "circ_speed",
+      "category": "numeric_substitution",
+      "ground_truth": "valid",
+      "student_eq": "v = 4*pi/T"
+    },
+    {
+      "id": "circ_speed-05",
+      "problem_id": "circ_speed",
+      "category": "sign_error",
+      "ground_truth": "invalid",
+      "student_eq": "v = -(2 * pi * r / T)"
+    },
+    {
+      "id": "circ_speed-06",
+      "problem_id": "circ_speed",
+      "category": "wrong_operation",
+      "ground_truth": "invalid",
+      "student_eq": "v = 2 * pi * r * T"
+    },
+    {
+      "id": "circ_speed-07",
+      "problem_id": "circ_speed",
+      "category": "dimensional_error",
+      "ground_truth": "invalid",
+      "student_eq": "v = r + T"
+    },
+    {
+      "id": "circ_speed-08",
+      "problem_id": "circ_speed",
+      "category": "coincidence",
+      "ground_truth": "invalid",
+      "student_eq": "v = r + 1.141593"
+    },
+    {
+      "id": "circ_speed-09",
+      "problem_id": "circ_speed",
+      "category": "wrong_principle",
+      "ground_truth": "invalid",
+      "student_eq": "v = r * T"
+    },
+    {
+      "id": "circ_speed-10",
+      "problem_id": "circ_speed",
+      "category": "trivial",
+      "ground_truth": "invalid",
+      "student_eq": "v = v"
+    }
+  ]
+}
