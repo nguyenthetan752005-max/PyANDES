@@ -14,15 +14,17 @@
 - **Andes gốc:** chỉ đọc ở `ANDES_Origin/`; tài liệu gốc chi tiết ở `PyANDES/docs/reference/*.docx`
   (KB Dictionary + Phân tích tập luật) và `ANDES_Origin/source/andes-master/documentation/` — tóm tắt đầy đủ ở **§1.1**.
 - **Chạy app:** `cd D:\ANDES\PyANDES` → `pip install -r requirements.txt` → `python -m pyandes.main`
-- **Chạy test:** `python -m pytest pyandes/tests -q` → **198 test** (headless, `QT_QPA_PLATFORM=offscreen`).
+- **Chạy test:** `python -m pytest pyandes/tests -q` → **204 passed + 1 xfailed** (headless, `QT_QPA_PLATFORM=offscreen`).
 - **Đánh giá KB:** `python -m pyandes.evaluate` (in báo cáo) · `--write` (ghi `docs/KB_EVALUATION.md`).
+- **Đánh giá bước giải:** `python -m pyandes.evaluate_steps` (benchmark 250 mẫu) · `--benchmark pyandes/data/benchmark/steps_mechanics_heldout.json` (held-out 100 mẫu) · `--write`.
+- **Định hướng & tổ hợp lựa chọn (2026-12-29):** xem **§1.2** — đề xuất **E4 + R3 (+R4)**; KB phát triển theo lát cắt tại `docs/KB_PARITY_PLAN.md`.
 - **5 bất biến không được phá:**
   1. `pyandes/ui/**` **KHÔNG được import** `pyandes.engine` (chỉ nói qua protocol trong `core/protocol.py`).
   2. File `.clp` **chỉ chứa ký hiệu + key i18n**, **không** chứa chữ Việt/Anh hiển thị.
   3. Mọi luật sinh kết luận phải có **anti-loop guard** `(not (equation-derived (id "...")))`.
   4. Thêm chủ đề KB = **chỉ thêm file `.clp`** dưới `pyandes/kb/<subject>/…`, **không sửa engine** (OCP).
   5. Mọi key `kb.*` / `tr("...")` phải tồn tại **đồng thời** trong `vi.json` và `en.json`.
-- **Sau khi sửa:** chạy `python -m pytest pyandes/tests -q`; cập nhật `docs/KB_CATALOG.md` + `docs/KB_CHANGELOG.md` nếu đụng KB.
+- **Sau khi sửa:** chạy `python -m pytest pyandes/tests -q`; cập nhật `docs/KB_CATALOG.md` + `docs/KB_CHANGELOG.md` nếu đụng KB; chạy `python -m pyandes.evaluate_steps` nếu đụng `engine/algebra.py`.
 
 ---
 
@@ -181,6 +183,46 @@ Theo `documentation/develop.md` / `sgg.txt` (Lisp/SBCL, chỉ tham khảo):
 
 ---
 
+### 1.2 Định hướng phát triển & lựa chọn kiến trúc (tổng hợp 2026-12-29)
+
+**Mục tiêu dài hạn (AndesNext):** hệ gia sư STEM giải/dạy từng bước như Andes cho Vật lý + hiện đại hoá + nghiên cứu. Phân biệt hai mức:
+- **Functional parity** (mục tiêu các lát cắt; đo bằng bộ test đại diện) — khả thi.
+- **Structural parity** (KHÔNG đặt mục tiêu): ontology đối tượng–thời điểm–hệ trục, SGG bubble graph, 948 toán tử.
+- **Không copy bộ đề `.prb`** (bản quyền — chỉ đối chiếu; đề/benchmark tự soạn).
+- **Không port 1-1 `defoperator`**; **CLIPS KHÔNG phải "Lisp nâng cấp"** (CLIPS là production-rule engine; Andes KB là Common Lisp với macro `defoperator`/`def-psmclass`/`def-qexp` + operator/PSM/bubble-graph; không dịch máy móc `.cl` → `.clp`).
+
+**Số đo hiện trạng (2026-12-29):**
+- Andes gốc: `KB/` 23 file (21 `.cl`, 32.621 dòng, TB 1.553 dòng/file) + `Knowledge/` 11 `.cl` (5.439 dòng) = **34 file (32 `.cl`), 38.060 dòng**; ~948 `defoperator`, ~224 `def-psmclass`, ~119 `def-error-class`, ~149 `def-qexp`. Lớn nhất: `kinematics.cl` 4.014 dòng/150 ops/12 psmclass; `dynamics.cl` 3.284/132/3 (nguyên lý tịnh tiến Newton nằm ở `Ontology.cl` 53 psmclass); `vectors.cl` 2.617/106/18.
+- PyANDES: **25 `.clp`** (2 template + 23 luật), **2.802 dòng**, **111 `defrule`**; cơ học **47 luật** phát vết (kinematics 5, dynamics 16, vectors 1, work_energy 6, momentum 5, circular 5, gravitation 4, hooke 1, rotational 4) + 4 error rules.
+- Chất lượng (đo 2026-12-29): `pytest` 204 passed + 1 xfailed; `evaluate` 5/5 tiêu chí, 100/100 độ phủ; step benchmark 250 + held-out 100: FAR 0,167 → 0 (Accuracy 0,900 → 1,000).
+
+**Các lựa chọn (phân tích đầy đủ: `PyANDES/docs/KB_PARITY_PLAN.md` + `D:\GIOI_THIEU_ANDES_VA_GOAL.md`):**
+- Nghiên cứu: **R1** so sánh KB/context-aware KB; **R2** compact & generalizable KB (`R=(miền, điều kiện, đại lượng, phương trình, gợi ý)`, một nguyên lý phục vụ nhiều đích); **R3** Context-Aware Symbolic Step Verification — CASV (context constraints + symbolic + counterfactual; FAR là metric chính) — **ưu tiên 1**; **R4** structural misconception diagnosis (gộp vào R3); **R5** neuro-symbolic Socratic (để sau).
+- Kiến trúc: **E1** giữ KB gốc + mở rộng trực tiếp (Lisp); **E2** chỉ adapter Lisp↔Python; **E3** tiếp tục PyANDES (Python+CLIPS+SymPy); **E4** lai — Andes Lisp/C++ làm PhysicsProvider qua service nền + Python làm mọi thứ khác + NativeProvider theo lát cắt.
+- **Tổ hợp chọn: `E4 + R3 (+R4)`; R2 sau; R1 làm nền đo; R5 sau.** Dự phòng nếu không muốn Lisp dù giai đoạn đầu: `E3 + R3 (+R4)` — hạ parity xuống vật lý phổ thông/đại cương, dùng Andes làm **oracle offline**.
+- Lý do: có năng lực Andes ngay mà không viết lại KB; giữ ~80–90% PyANDES hiện tại (UI/protocol/verification/benchmark/204 test — chỉ thêm lớp provider + adapter); R3 đã có bằng chứng benchmark (FAR 0); E4 cho đường thoát khỏi Lisp dần; công nghệ hiện tại đủ — ràng buộc thật là công sức chuyển ngữ nghĩa + parity test + bản quyền `.prb` + đánh giá người học.
+
+**Nguyên tắc kiến trúc (khi triển khai E4):**
+- Giao thức trung tâm `IKnowledgeProvider` (`solve`, `verify_step`, `hints`, `trace`); provider thay thế được: `AndesProvider` (Lisp+C++ service, **JSON-RPC**, chạy nền nạp KB 1 lần — **không** gọi subprocess mỗi request), `NativeProvider` (Python theo lát cắt), `Math/ChemProvider` (CLIPS/SymPy).
+- Tầng kiểm chứng (SymPy + thứ nguyên + substitution-derivability) **độc lập** provider.
+- **Parity gate:** mỗi lát cắt chỉ thay mặc định khi vượt bộ parity test so với AndesProvider; **oracle offline** (fixture sinh từ Andes) để CI không cần Lisp.
+- Schema `SolutionGraph` chuẩn hoá phải giữ đủ ngữ nghĩa: equations, steps, alternatives (nhiều hướng giải), hints 4 mức, error-class, trace — tránh mất chi tiết khi map từ Lisp.
+- Chưa có lớp provider này trong code hiện tại — mọi thay đổi theo hướng E4 phải giữ tương thích ngược và thêm dần (test xanh).
+
+**Khoảng cách cấu trúc phải ghi nhớ (lát cắt KHÔNG tự giải quyết):** ontology đối tượng–thời điểm–khoảng thời gian–hệ trục của Andes; SGG nhiều hướng giải; 119 error-class; gợi ý 4 mức Point/Teach/Apply/Bottom-Out; nogood (`NewtonsNogoods.cl`); bộ đề ~1.311 `.prb` (bản quyền). PyANDES hiện: ký hiệu phẳng, forward-chaining + SymPy một hệ, 10 error rules, hint 3 mức, thiếu chaining nhiều bước và đổi đích. **Không claim "bằng Andes" nếu không có parity test + số đo.**
+
+**Quy ước làm KB theo lát cắt:**
+- Kế hoạch/DoD/6 lát cắt: **`PyANDES/docs/KB_PARITY_PLAN.md`**. Mỗi lát cắt: inventory `def-psmclass`→công thức → luật theo nguyên lý → **đổi đích bất kỳ** (dùng `(or …)` trong LHS; SymPy đã giải cho mọi biến) → i18n VI+EN → catalog → ca coverage + test → `pytest` + `evaluate` → cập nhật `KB_CATALOG`/`KB_CHANGELOG` → ghi rõ gap còn lại.
+- Lát cắt 1 = **Động học 1D** (mọi đích `{v0,v,a,t,s}`, `s=v·t`, vận tốc trung bình, tương đối, động học góc — chi tiết §5 của `KB_PARITY_PLAN.md`); sau đó vectơ → động lực → năng lượng → động lượng → điện–từ/sóng/quang/chất lưu.
+- **Chaining** (biến suy diễn dùng làm đầu vào luật khác) và **nogood/kiểm tra nhất quán** là việc lõi cần làm sớm khi triển khai E4/native; engine hiện chủ yếu khớp `(given …)`.
+
+**Nghiên cứu (khuyến nghị từ bản chat tham khảo):**
+- Không lấy việc Lisp→Python làm đóng góp khoa học chính; không đầu tư nhiều UI trước khi xong phương pháp/đánh giá; làm baseline trước rồi mới đề xuất phương pháp (đã có benchmark 250 + held-out 100).
+- R3 CASV cần: benchmark độc lập/lớn hơn (thêm Toán/Hóa), baseline (pattern matching, SymPy-only, STACK-like), ablation từng thành phần, counterfactual module; FAR là metric chính. Tránh overclaim "giảm 97,1% tri thức" (chỉ đo module kinematics).
+- Paper phải nêu giới hạn: benchmark tự soạn, ngưỡng làm tròn heuristic, chưa có user study.
+
+---
+
 ## 2. Cấu trúc thư mục
 
 ```text
@@ -194,14 +236,15 @@ D:\ANDES\
 │   ├── pyandes\
 │   │   ├── main.py           # entry point GUI
 │   │   ├── evaluate.py       # CLI đánh giá KB
+│   │   ├── evaluate_steps.py # CLI đánh giá benchmark kiểm chứng bước giải (step verification)
 │   │   ├── core\             # contracts: protocol, schemas, units, i18n, catalog, subject_profile, errors
 │   │   ├── engine\           # inference (CLIPSpy), solution_graph, algebra (SymPy), error_matching, evaluation, coverage_cases
 │   │   ├── kb\               # cơ sở tri thức CLIPS, phân tầng theo môn (xem §5)
 │   │   ├── tutor\            # base/service/expert_service, bkt, socratic
 │   │   ├── storage\          # problem_repo, history_repo (SQLite), settings_repo, workspace_repo
 │   │   ├── ui\               # PyQt6: main_window, canvas/, panels, dialogs/, commands, zoom_bar, theme, icons, i18n Qt
-│   │   ├── data\             # problems/*.json, i18n/{vi,en}.json, scenarios.json, (runtime: settings.json, workspaces/, history.db)
-│   │   └── tests\            # 198 test
+│   │   ├── data\             # problems/*.json, benchmark/*.json, i18n/{vi,en}.json, scenarios.json, (runtime: settings.json, workspaces/, history.db)
+│   │   └── tests\            # 204 passed + 1 xfailed
 │   └── .pytest_cache\        # ignore
 └── ANDES_Origin\             # Andes gốc — chỉ đọc
     ├── source\{andes-master, AndysComet-master}
@@ -218,15 +261,19 @@ cd D:\ANDES\PyANDES
 pip install -r requirements.txt
 
 python -m pyandes.main                 # mở app GUI (PyQt6 Fusion)
-python -m pytest pyandes/tests -q      # 198 test
+python -m pytest pyandes/tests -q      # 204 passed + 1 xfailed
 python -m pyandes.evaluate             # in báo cáo 5 tiêu chí KB
 python -m pyandes.evaluate --write     # ghi docs/KB_EVALUATION.md
 python -m pyandes.evaluate --held-out  # đo bộ held-out (tổng quát hoá)
+python -m pyandes.evaluate_steps       # benchmark kiểm chứng bước giải (250 mẫu)
+python -m pyandes.evaluate_steps --write  # ghi docs/STEP_VERIFICATION_REPORT.md
+python -m pyandes.evaluate_steps --benchmark pyandes/data/benchmark/steps_mechanics_heldout.json --write --out docs/STEP_VERIFICATION_HELDOUT.md
 ```
 
 - Python **3.12.0**. Deps: `PyQt6>=6.5.0`, `clipspy>=1.0.0`, `sympy>=1.12.0`, `pytest>=7.0.0`.
 - Test chạy **headless**: `tests/conftest.py` đặt `QT_QPA_PLATFORM=offscreen` và giữ 1 `QApplication` cho cả session.
 - Package name giữ **chữ thường** `pyandes` để import ổn định.
+- Benchmark bước giải: `pyandes/data/benchmark/steps_mechanics.json` (25 bài × 10 biểu thức = 250 mẫu) + `steps_mechanics_heldout.json` (10 dạng bài mới × 10 = 100 mẫu).
 
 ---
 
@@ -452,37 +499,45 @@ Ví dụ khung `defrule` (rút gọn):
 19. **Test hygiene:** đã gỡ test trùng tên và sửa call `MainWindow(...)` sai tham số trong
     `tests/test_socratic_and_hardening.py` (đóng nợ M0, 2026-12-15).
 20. **Không commit** `__pycache__/`, `*.pyc`, `.pytest_cache/`, `data/settings.json`, `data/workspaces/`, `data/*.db`, `*.log`.
+21. **KB parity theo lát cắt:** mọi thay đổi KB phải theo `docs/KB_PARITY_PLAN.md` (DoD 8 điểm); ưu tiên luật **đổi-đích-bất-kỳ** (`(or …)` ở LHS); không port 1-1 `defoperator`; không coi CLIPS là "Lisp nâng cấp".
+22. **Không copy `.prb`** (bản quyền): chỉ đối chiếu/đo nội bộ với file người dùng tự cung cấp; đề mẫu/benchmark phải tự soạn. Ghi rõ gap khi chưa đạt functional parity — không claim "bằng Andes" khi chưa có parity test + số đo.
+23. **Provider boundary (định hướng E4):** khi thêm engine/provider mới (Andes Lisp, native, Toán/Hóa) phải đi qua `IKnowledgeProvider` / `core/protocol.py`, không nhét logic provider vào UI; **không** gọi subprocess mỗi request (service nền nạp KB 1 lần); parity gate trước khi đổi mặc định; `ANDES_Origin/` chỉ dùng làm provider/oracle, không sửa.
+24. **Bằng chứng bước giải:** nếu đụng `engine/algebra.py`, chạy `python -m pyandes.evaluate_steps` và `--benchmark pyandes/data/benchmark/steps_mechanics_heldout.json` — FAR/FRR không được xấu đi (baseline 250 mẫu: Accuracy 0,900/FAR 0,167 trước sửa → 1,000/FAR 0 sau sửa; held-out 100/100).
 
 ---
 
 ## 9. Kiểm thử
 
-- **198 test** (197 pass + 1 xfail), chạy headless: `python -m pytest pyandes/tests -q` (~30s collect).
+- **204 passed + 1 xfailed** (2026-12-29), chạy headless: `python -m pytest pyandes/tests -q` (~3 phút do test benchmark/held-out).
 - Nhóm test tiêu biểu:
   - `test_architecture.py` — rào chắn SOLID/DIP + AST (UI↔engine, i18n key, `.clp` tiếng Anh).
   - `test_expert_engine.py` — CLIPSpy+SymPy giải fma/incline/vec1ay/newton_friction, chẩn đoán lỗi.
   - `test_*_kb_*` — `test_kb_quality`, `test_kb_guards`, `test_kb_error_taxonomy`, `test_kb_symbol_map`,
     `test_kb_network`, `test_kb_evaluation`, `test_multi_body`, `test_multi_body_ext`.
-  - `test_physics_extended_rules.py` — golden tham số hoá trên `coverage_cases.CASES` (72 ca).
+  - `test_physics_extended_rules.py` — golden tham số hoá trên `coverage_cases.CASES` (84 ca).
+  - `test_step_verification_baseline.py` — cấu trúc/nhãn benchmark 250 + held-out 100, công thức metrics, chặn công thức sai trùng đáp số, chấp nhận thay số hợp lệ, đánh giá tổng quát hoá.
   - `test_units.py`, `test_bkt.py`, `test_socratic_and_hardening.py`, `test_subject_isolation.py`.
   - `test_ui_workbench.py`, `test_ui_improvements.py`, `test_tutor_and_storage.py`, `test_problems_golden.py`.
 - `tests/conftest.py`: `QT_QPA_PLATFORM=offscreen`, fixture `qapp` dùng chung.
+- **1 xfail còn lại** là OPEN-02 có chủ đích trong `test_audit_regression.py` (`2*a = 10`, `a - 5 = 0` — biến thể đáp số trần vẫn được chấp nhận; ngoài phạm vi step benchmark).
 
 ---
 
-## 10. Trạng thái hiện tại (đo mới nhất, 2026-12-15)
+## 10. Trạng thái hiện tại (đo mới nhất, 2026-12-29)
 
-- **198 test** collected (197 pass + 1 xfail).
+- **204 passed + 1 xfailed** (`python -m pytest pyandes/tests -q`).
 - **15 bài mẫu** (`data/problems/*.json`), **84 ca coverage** (`engine/coverage_cases.py`).
-- **23 file luật**, **111 luật khai báo** (100 phát vết + 10 chẩn đoán lỗi), **độ phủ 100/100** trên bộ đề + coverage.
+- **23 file luật** (25 `.clp` gồm 2 template), **111 luật khai báo** (100 phát vết + 10 chẩn đoán lỗi), **2.802 dòng**, **độ phủ 100/100** trên bộ đề + coverage.
 - **5/5 tiêu chí chất lượng KB đạt 100%** (`python -m pyandes.evaluate`).
 - **Held-out (M1): 20/20 = 100%** (ngưỡng 90%) — `python -m pyandes.evaluate --held-out`; báo cáo `docs/KB_HELDOUT.md`.
+- **Kiểm chứng bước giải (2026-12-29):** `evaluate_steps.py` + benchmark `data/benchmark/steps_mechanics.json` (25 bài × 10 = 250 mẫu, 9 loại) + `steps_mechanics_heldout.json` (10 dạng bài mới × 10 = 100 mẫu). Baseline trước sửa: Accuracy 0,900 / FAR 0,167 (25/150, toàn bộ ở loại `coincidence`); sau sửa `engine/algebra.py` (`_is_derivable_numeric_substitution` + chặn gán đáp số trần): Accuracy 1,000 / FAR 0 / FRR 0; held-out 100/100. Báo cáo `docs/STEP_VERIFICATION_REPORT.md`, `docs/STEP_VERIFICATION_HELDOUT.md`; chi tiết lỗi ở `docs/ERROR_LOG.md` (ERR-10).
+- **Kế hoạch lát cắt KB:** `docs/KB_PARITY_PLAN.md` (DoD, lộ trình 6 lát cắt cơ học→điện–từ, chi tiết lát cắt 1 động học 1D).
 - **Cây nguyên lý 2 cấp (M2):** `core/principle_tree.py` (14 nhóm, 85 nguyên lý) + BKT theo nguyên lý cha trong tab Kỹ năng.
 - **UX polish (M3):** badge trạng thái phương trình (✓ xanh / ✗ đỏ / ? xám, có viền), viền thẻ chấm bài đúng/sai, timer có icon ⏱ + tooltip, nút zoom `1:1`, nhãn `+ Phương trình`; **chat bubble Gia sư/Bạn**, **empty-state canvas**, **thanh tiến độ** (phương trình đã kiểm tra · vectơ đã vẽ).
 - **Theo review UI:** top bar gọn (mã bài thay tiêu đề dài, tooltip đầy đủ), placeholder trung tính (không lộ đáp án), empty-hint theo môn (vectơ vs. vẽ nháp), mặc định **2 dòng** phương trình, toạ độ chỉ hiện khi có hệ trục/đang vẽ.
 - **Hướng dẫn nhanh (menu Trợ giúp → Hướng dẫn nhanh):** `QuickTourDialog` dẫn 6 bước giải bài (giảm rào cản tiếp cận).
 - **Port từ `tien_dev`:** algebra nhận phương trình đã thay số, matcher lỗi `Mul` chính xác, `symbol_map` single-pass, Socratic/theme (dark mode)/canvas fixes; thêm `docs/ERROR_LOG.md` + `test_audit_regression.py` (1 xfail có chủ đích).
-- Git: nhánh `main`; các thay đổi M0/M1 đã commit sạch (không tự ý commit thêm).
+- Git: nhánh `main`; commit `03f3188` (step verification benchmark + fix algebra) đã push `origin/main`; các thay đổi M0/M1 trước đó đã commit sạch (không tự ý commit thêm). Phần docs/KB_PARITY_PLAN hiện có thể chưa commit.
 - ⚠️ **Số liệu trong tài liệu cũ có thể lệch** (vd README/`KNOWLEDGE_BASE_SPEC` từng ghi 91/91, 140, 177 test;
   `KB_CATALOG` ghi 106 luật). **Nguồn chuẩn = chạy `python -m pyandes.evaluate` + `pytest`**, không tin số trong doc cũ.
 
@@ -503,6 +558,9 @@ Ví dụ khung `defrule` (rút gọn):
 | `docs/KB_CATALOG.md` | Danh mục từng file luật (rule id → Andes source) |
 | `docs/KB_EVALUATION.md` | Báo cáo 5 tiêu chí + độ phủ (tự sinh) |
 | `docs/KB_HELDOUT.md` | Báo cáo kỳ thi held-out 20 bài (tự sinh bởi `--held-out --write`) |
+| `docs/STEP_VERIFICATION_REPORT.md` | Báo cáo benchmark kiểm chứng bước giải 250 mẫu (tự sinh bởi `python -m pyandes.evaluate_steps --write`) |
+| `docs/STEP_VERIFICATION_HELDOUT.md` | Báo cáo held-out 100 mẫu (10 dạng bài mới, tự sinh bởi `evaluate_steps --benchmark ... --write --out ...`) |
+| `docs/KB_PARITY_PLAN.md` | Kế hoạch lát cắt KB: DoD 8 điểm, lộ trình 6 lát cắt, chi tiết lát cắt 1 (động học 1D), số đo Andes gốc ↔ PyANDES (2026-12-29) |
 | `docs/ERROR_LOG.md` | Nhật ký lỗi/audit (port từ `tien_dev`, 2026-12-16) |
 | `docs/KB_CHANGELOG.md` | Nhật ký thay đổi KB theo ngày |
 | `docs/GLOSSARY.md` | Thuật ngữ VI/EN + fact CLIPS chuẩn |
@@ -524,16 +582,18 @@ Ví dụ khung `defrule` (rút gọn):
 
 **Nên:**
 - Đọc file liên quan + test tương ứng trước khi sửa.
-- Thêm luật → thêm test (qua `coverage_cases.py` hoặc test riêng) + key i18n VI/EN + cập nhật `KB_CATALOG`/`KB_CHANGELOG`.
+- Thêm luật → thêm test (qua `coverage_cases.py` hoặc test riêng) + key i18n VI/EN + cập nhật `KB_CATALOG`/`KB_CHANGELOG`; theo lát cắt + DoD `docs/KB_PARITY_PLAN.md`, ưu tiên luật **đổi-đích-bất-kỳ** (`(or …)` ở LHS) và ghi rõ gap còn lại so với Andes.
 - Thêm môn mới → `register_subject_profile` + thư mục `kb/<subject>/` + `scenarios.json` (scope theo môn) + test cô lập.
 - Thêm text UI → dùng `tr("...")` + thêm key vào **cả** `vi.json` và `en.json`.
 - Giữ `ui/` ↔ `engine/` tách rời; nếu UI cần dữ liệu engine, mở rộng **protocol**, không import trực tiếp.
-- Chạy `python -m pytest pyandes/tests -q` trước khi kết thúc; chạy `python -m pyandes.evaluate` nếu đụng KB.
+- Chạy `python -m pytest pyandes/tests -q` trước khi kết thúc; chạy `python -m pyandes.evaluate` nếu đụng KB; chạy `python -m pyandes.evaluate_steps` (+ `--benchmark ...heldout.json`) nếu đụng `engine/algebra.py`.
+- Khi triển khai provider/engine mới: theo định hướng E4 ở §1.2 — provider qua `IKnowledgeProvider`, service chạy nền, parity gate + oracle fixture; không claim "bằng Andes" khi chưa có số đo.
 
 **Không:**
 - Không sửa `ANDES_Origin/` (mã gốc, chỉ tham khảo).
 - Không đặt chữ Việt/Anh hiển thị trong `.clp`; không hardcode đáp số.
 - Không phá anti-loop guard, không dùng `ProblemRepository.get` với id có thể sai (nó fallback im lặng).
+- Không copy `.prb` (bản quyền); không port 1-1 `defoperator`; không coi CLIPS là "Lisp nâng cấp"; không gọi subprocess mới mỗi request cho provider.
 - Không commit dữ liệu runtime (`data/settings.json`, `workspaces/`, `*.db`, `*.log`), `__pycache__`, `.pytest_cache`.
 - Không tự ý `git commit`/`push` trừ khi được yêu cầu rõ.
 - Không trộn với thư viện "ANDES hệ thống điện" (`CURENT/andes`).
@@ -543,4 +603,5 @@ Ví dụ khung `defrule` (rút gọn):
 cd D:\ANDES\PyANDES
 python -m pytest pyandes/tests -q
 python -m pyandes.evaluate
+python -m pyandes.evaluate_steps
 ```

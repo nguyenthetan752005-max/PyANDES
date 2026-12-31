@@ -132,4 +132,3 @@ Về mặt kiến trúc bố cục, giao diện chia 2 nửa (Trái: Đề bài 
 | **Khung Phương trình** | 4 dòng trống + placeholder dài lộ `c^2 = a^2 + b^2` | 2 dòng khởi tạo + placeholder trung tính ngắn gọn |
 | **Khung Chat Gia sư** | 2 bong bóng liên tiếp (5 dòng chữ) ngay khi mở bài | 1 bong bóng chào ngắn (1 dòng) + 3 chip hỏi nhanh |
 | **Status Bar** | Luôn hiện `Tọa độ ô lưới: x=..., y=...` | Chỉ hiện tọa độ khi đang dùng công cụ vẽ / có hệ trục |
-
