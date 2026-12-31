@@ -14,6 +14,7 @@ from pyandes.core.schemas import (
     EquationEntry,
     GivenData,
     ProblemData,
+    VectorEntry,
     WorkspaceSnapshot,
 )
 from pyandes.core.units import parse_quantity_answer
@@ -27,6 +28,24 @@ from pyandes.tutor.socratic import AntiSpoilerGuard
 # ---------------------------------------------------------------------------
 # 1. Ví dụ tự động End-to-End cho 3 môn (Vật lý, Toán, Hóa)
 # ---------------------------------------------------------------------------
+
+
+def test_example_physics_fma_end_to_end():
+    """Ví dụ Vật lý (`fma`): giải bằng `F = m * a` và đáp số `500 cm/s^2` (port từ tien_dev)."""
+    i18n.set_language("vi")
+    repo = ProblemRepository()
+    tutor = ExpertTutorService(repo)
+    tutor.open_problem("fma")
+
+    snap = WorkspaceSnapshot(
+        vectors=[VectorEntry("v1", "F", 120.0, 0.0)],  # đề yêu cầu vẽ F hướng sang phải
+        equations=[EquationEntry(entry_id="eq1", line_no=1, raw_text="F = m * a")],
+        answer_text="500 cm/s^2",
+        answer_unit="m/s²",
+    )
+    resp = tutor.check_workspace(snap)
+    assert resp.solved is True
+    assert resp.score_percent >= 80
 
 
 def test_example_math_pythagoras_end_to_end():
