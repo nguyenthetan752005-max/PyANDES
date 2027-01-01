@@ -1,0 +1,25 @@
+repos:
+  - repo: https://github.com/astral-sh/ruff-pre-commit
+    rev: v0.6.9
+    hooks:
+      - id: ruff
+        args: ["--fix"]
+        files: ^PyANDES/pyandes/
+      - id: ruff-format
+        check: true
+        files: ^PyANDES/pyandes/
+
+  - repo: local
+    hooks:
+      - id: pytest-architecture
+        name: Architecture and static guards
+        entry: python -m pytest PyANDES/pyandes/tests/test_architecture.py -q
+        language: system
+        pass_filenames: false
+        files: ^PyANDES/pyandes/
+      - id: import-linter
+        name: Layer dependency contracts
+        entry: lint-imports
+        language: system
+        pass_filenames: false
+        files: ^PyANDES/pyandes/

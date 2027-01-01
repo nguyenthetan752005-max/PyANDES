@@ -1,0 +1,68 @@
+[project]
+name = "pyandes"
+version = "1.0.0"
+description = "Intelligent Tutoring System and symbolic problem solver modeled after Andes Physics Tutor"
+requires-python = ">=3.12"
+
+[tool.ruff]
+target-version = "py312"
+line-length = 100
+src = ["pyandes"]
+exclude = [
+    ".git",
+    "__pycache__",
+    ".pytest_cache",
+    ".venv",
+    "venv",
+]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "W"]
+ignore = [
+    "E501",  # line length handled incrementally during refactors
+]
+
+[tool.ruff.lint.per-file-ignores]
+"pyandes/tests/*" = ["E402"]
+
+[tool.mypy]
+python_version = "3.12"
+warn_return_any = false
+warn_unused_configs = true
+ignore_missing_imports = true
+check_untyped_defs = true
+disallow_untyped_defs = false
+exclude = [
+    "pyandes/tests/",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["pyandes/tests"]
+addopts = "-q"
+
+[tool.importlinter]
+root_package = "pyandes"
+
+[[tool.importlinter.contracts]]
+name = "UI layer must not import engine directly"
+type = "forbidden"
+source_modules = ["pyandes.ui"]
+forbidden_modules = ["pyandes.engine"]
+
+[[tool.importlinter.contracts]]
+name = "Core layer must remain independent of UI, Tutor, Engine, and Storage"
+type = "forbidden"
+source_modules = ["pyandes.core"]
+forbidden_modules = ["pyandes.ui", "pyandes.tutor", "pyandes.engine", "pyandes.storage"]
+
+[[tool.importlinter.contracts]]
+name = "Storage layer must not import UI, Tutor, or Engine"
+type = "forbidden"
+source_modules = ["pyandes.storage"]
+forbidden_modules = ["pyandes.ui", "pyandes.tutor", "pyandes.engine"]
+
+[[tool.importlinter.contracts]]
+name = "Engine layer must not import UI or Tutor"
+type = "forbidden"
+source_modules = ["pyandes.engine"]
+forbidden_modules = ["pyandes.ui", "pyandes.tutor"]
