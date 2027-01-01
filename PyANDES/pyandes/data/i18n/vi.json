@@ -712,5 +712,9 @@
   "zoom.in_tip": "Phóng to (Ctrl++)",
   "zoom.out_tip": "Thu nhỏ (Ctrl+-)",
   "zoom.reset_label": "1:1",
+  "stage.label": "Tiến trình:",
+  "stage.status.completed": "Hoàn thành",
+  "stage.status.in_progress": "Đang làm",
+  "stage.status.not_started": "Chưa bắt đầu",
   "zoom.reset_tip": "Đưa zoom về 100%"
 }

@@ -10,7 +10,6 @@ from PyQt6.QtCore import QByteArray, QRectF, QSize, Qt, QTimer
 from PyQt6.QtGui import QAction, QActionGroup, QColor, QImage, QKeySequence, QPainter
 from PyQt6.QtWidgets import (
     QApplication,
-    QCheckBox,
     QDialog,
     QFileDialog,
     QFrame,
@@ -37,7 +36,14 @@ from ..core.protocol import (
     ITutorService,
     TutorResponse,
 )
-from ..core.schemas import CheckMode, ProblemData, QuantityKind, WorkspaceSnapshot
+from ..core.schemas import (
+    CheckMode,
+    ProblemData,
+    QuantityKind,
+    TaskStatus,
+    WorkspaceSnapshot,
+    WorkspaceState,
+)
 from ..core.subject_profile import SubjectProfile, available_subjects, get_subject_profile
 from ..storage.history_repo import HistoryRepository
 from ..storage.problem_repo import ProblemRepository
@@ -62,7 +68,6 @@ from .icons import make_tool_icon
 from .options import AppOptions
 from .panels import EquationPanel, SkillPanel, TutorPanel, VariablePanel
 from .qt_translator import apply_qt_builtin_language
-
 
 # Preset vectơ nhanh (nhãn ASCII, loại đại lượng canonical) — nhãn hiển thị lấy từ khóa `qty.*`.
 _VECTOR_PRESETS = (
@@ -265,6 +270,21 @@ class MainWindow(QMainWindow):
         stmt_layout.addWidget(self.givens_label)
         left_layout.addWidget(stmt_box)
 
+        # Thanh dieu huong giai doan hoc tap (Learning Mode stage progress navigator)
+        self.stage_bar = QFrame()
+        self.stage_bar.setObjectName("TabSubBar")
+        self._stage_layout = QHBoxLayout(self.stage_bar)
+        self._stage_layout.setContentsMargins(12, 4, 12, 4)
+        self._stage_layout.setSpacing(6)
+        self._stage_caption = QLabel("")
+        self._stage_caption.setObjectName("Muted")
+        self._stage_layout.addWidget(self._stage_caption)
+        self._stage_layout.addStretch(1)
+        self._stage_labels: list[QLabel] = []
+        self._current_stage_id: str = ""
+        self._task_states: Dict[str, str] = {}
+        left_layout.addWidget(self.stage_bar)
+
         self.scene = CanvasScene(self.options)
         self.canvas = CanvasView(self.scene, self.options)
         left_layout.addWidget(self.canvas, 1)
@@ -440,7 +460,7 @@ class MainWindow(QMainWindow):
         for label, kind in _VECTOR_PRESETS:
             act = QAction(tr(f"qty.{kind}"), self)
             act.triggered.connect(
-                lambda _c=False, l=label, k=kind: self._select_vector_preset(l, k)
+                lambda _c=False, lbl=label, k=kind: self._select_vector_preset(lbl, k)
             )
             self.vector_menu.addAction(act)
 
@@ -715,6 +735,7 @@ class MainWindow(QMainWindow):
         )
         self.eq_panel.retranslate_ui()
         self.tutor_panel.retranslate_ui()
+        self._refresh_stage_bar()
         self.status_hint.setText(tr("status.ready"))
 
     def _retranslate_extra_menus(self) -> None:
@@ -853,30 +874,41 @@ class MainWindow(QMainWindow):
         self._apply_subject_profile(get_subject_profile(self._problem.subject))
         self._refresh_problem_header()
 
-        restored = (
-            self.workspace_repo.load(self._problem.id)
+        restored_state = (
+            self.workspace_repo.load_state(self._problem.id)
             if self.workspace_repo is not None
             else None
         )
-        if restored:
-            self.canvas.restore_state(restored)
+        if restored_state and restored_state.items:
+            self.canvas.restore_state(restored_state.items)
         else:
             self.canvas.clear_all()
         self.var_panel.load_givens(
             self._problem.get_givens(lang), self._problem.target, self._problem.unit
         )
         self._refresh_vector_table()
-        has_vectors = any(
-            not getattr(spec, "optional", False)
-            for spec in (self._problem.vector_specs or [])
-        )
+        has_vectors = self._problem.needs_vectors()
         self.canvas.set_empty_hint_key(
             "canvas.empty_hint" if has_vectors else "canvas.empty_hint_generic"
         )
-        self.eq_panel.reset_lines(2)
+        if restored_state and restored_state.equations:
+            self.eq_panel.set_equations(restored_state.equations, min_lines=2)
+        else:
+            self.eq_panel.reset_lines(2)
         self.tutor_panel.reset(
             self._problem.target, self._problem.unit, self._problem.get_intro(lang)
         )
+        if restored_state and restored_state.answer_text:
+            self.tutor_panel.set_answer_text(restored_state.answer_text)
+        self._task_states = (
+            dict(restored_state.task_states) if restored_state else {}
+        )
+        stages = self._problem.effective_stages(lang)
+        if restored_state and restored_state.stage_id:
+            self._current_stage_id = restored_state.stage_id
+        else:
+            self._current_stage_id = stages[0].stage_id if stages else ""
+        self._refresh_stage_bar()
         # Hỏi mức độ hiểu đề ban đầu (Socratic Onboarding) qua IConversationalTutor
         if isinstance(self.tutor, IConversationalTutor):
             onboard = self.tutor.onboarding_prompt()
@@ -902,17 +934,85 @@ class MainWindow(QMainWindow):
         self._load_problem(self._problem.id, save_current=False)
 
     def _save_workspace(self, problem_id: str) -> None:
-        """Lưu bản vẽ hiện tại của một bài (xóa tệp nếu bảng vẽ trống)."""
+        """Lưu đầy đủ trạng thái workspace v2.0 (xóa tệp nếu hoàn toàn trống)."""
         if self.workspace_repo is None:
             return
         try:
-            records = self.canvas.serialize_state()
-            if records:
-                self.workspace_repo.save(problem_id, records)
+            state = WorkspaceState(
+                items=self.canvas.serialize_state(),
+                equations=[e.raw_text for e in self.eq_panel.equations()],
+                answer_text=self.tutor_panel.answer_text(),
+                stage_id=self._current_stage_id,
+                task_states=dict(self._task_states),
+            )
+            if state.has_content():
+                self.workspace_repo.save_state(problem_id, state)
             else:
                 self.workspace_repo.delete(problem_id)
         except Exception:
             pass
+
+    def _refresh_stage_bar(self) -> None:
+        """Cập nhật thanh tiến trình các stage của bài hiện tại (text + ký hiệu)."""
+        if not hasattr(self, "stage_bar"):
+            return
+        for lbl in self._stage_labels:
+            self._stage_layout.removeWidget(lbl)
+            lbl.setParent(None)
+            lbl.deleteLater()
+        self._stage_labels.clear()
+
+        lang = i18n.language()
+        stages = self._problem.effective_stages(lang)
+        self.stage_bar.setVisible(bool(stages))
+        if not stages:
+            return
+        self._stage_caption.setText(tr("stage.label"))
+        for idx, stage in enumerate(stages):
+            state = self._task_states.get(stage.stage_id, TaskStatus.NOT_STARTED.value)
+            if state == TaskStatus.COMPLETED.value:
+                marker = "[x]"
+                style = f"color: {theme.CORRECT}; font-weight: 600;"
+            elif stage.stage_id == self._current_stage_id or state == TaskStatus.IN_PROGRESS.value:
+                marker = "[>]"
+                style = f"color: {theme.ACCENT}; font-weight: 600;"
+            else:
+                marker = "[ ]"
+                style = f"color: {theme.MUTED};"
+            prefix = " -> " if idx > 0 else ""
+            lbl = QLabel(f"{prefix}{marker} {stage.title}")
+            lbl.setStyleSheet(style)
+            status_key = f"stage.status.{state}" if state in (
+                TaskStatus.COMPLETED.value,
+                TaskStatus.IN_PROGRESS.value,
+                TaskStatus.NOT_STARTED.value,
+            ) else "stage.status.not_started"
+            lbl.setToolTip(tr(status_key))
+            self._stage_layout.insertWidget(self._stage_layout.count() - 1, lbl)
+            self._stage_labels.append(lbl)
+
+    def _update_stage_states_from_response(self, resp: TutorResponse) -> None:
+        stages = self._problem.effective_stages(i18n.language())
+        if not stages:
+            return
+        if resp.solved:
+            for st in stages:
+                self._task_states[st.stage_id] = TaskStatus.COMPLETED.value
+            self._current_stage_id = stages[-1].stage_id
+        elif resp.failed_step:
+            stage_map = {"vectors": "represent", "equation": "solve", "answer": "verify"}
+            failed_stage = stage_map.get(resp.failed_step, resp.failed_step)
+            reached_failed = False
+            for st in stages:
+                if st.stage_id == failed_stage:
+                    self._task_states[st.stage_id] = TaskStatus.IN_PROGRESS.value
+                    self._current_stage_id = st.stage_id
+                    reached_failed = True
+                elif not reached_failed:
+                    self._task_states[st.stage_id] = TaskStatus.COMPLETED.value
+                else:
+                    self._task_states.setdefault(st.stage_id, TaskStatus.NOT_STARTED.value)
+        self._refresh_stage_bar()
 
     def _snapshot(self) -> WorkspaceSnapshot:
         all_eqs = self.eq_panel.equations() + self.canvas.canvas_equations()
@@ -1040,6 +1140,7 @@ class MainWindow(QMainWindow):
             self.tutor_panel.say(msg)
         if resp.solved:
             self.status_hint.setText(tr("status.solved"))
+        self._update_stage_states_from_response(resp)
         self._refresh_vector_table()
 
     def _request_hint(self) -> None:
@@ -1134,9 +1235,9 @@ class MainWindow(QMainWindow):
             tr("status.tool_selected", tool=tr(f"tool.name.{tool.value}"))
         )
 
-    def _select_vector_preset(self, label: str, kind: str) -> None:
+    def _select_vector_preset(self, lbl: str, kind: str) -> None:
         """Chọn nhanh loại vectơ (Lực/Vận tốc/...) rồi kích hoạt công cụ vẽ vectơ."""
-        self.canvas.set_vector_preset(label, kind)
+        self.canvas.set_vector_preset(lbl, kind)
         self._select_tool(Tool.VECTOR)
         self.status_hint.setText(tr("status.vector_preset", qty=tr(f"qty.{kind}")))
 

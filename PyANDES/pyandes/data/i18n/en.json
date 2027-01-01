@@ -712,5 +712,9 @@
   "zoom.in_tip": "Zoom in (Ctrl++)",
   "zoom.out_tip": "Zoom out (Ctrl+-)",
   "zoom.reset_label": "1:1",
+  "stage.label": "Progress:",
+  "stage.status.completed": "Completed",
+  "stage.status.in_progress": "In progress",
+  "stage.status.not_started": "Not started",
   "zoom.reset_tip": "Reset zoom to 100%"
 }

@@ -606,6 +606,14 @@ class EquationPanel(QFrame):
         if self._rows:
             self._rows[0].edit.setText(text)
 
+    def set_equations(self, texts: List[str], min_lines: int = 2) -> None:
+        """Khôi phục danh sách phương trình đã lưu mà vẫn đảm bảo đủ số dòng tối thiểu."""
+        clean = [str(t) for t in texts]
+        count = max(min_lines, len(clean))
+        self.reset_lines(count)
+        for idx, text in enumerate(clean):
+            self._rows[idx].edit.setText(text)
+
     def apply_updates(self, updates: List[EntryUpdate]) -> None:
         by_id = {u.entry_id: u for u in updates}
         for index0, row in enumerate(self._rows):
@@ -927,6 +935,9 @@ class TutorPanel(QFrame):
 
     def answer_text(self) -> str:
         return self.answer_edit.text()
+
+    def set_answer_text(self, text: str) -> None:
+        self.answer_edit.setText(str(text or ""))
 
     def set_skills(self, skills: Dict[str, float]) -> None:
         self._last_skills = dict(skills)

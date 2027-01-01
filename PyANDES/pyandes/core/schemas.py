@@ -9,7 +9,7 @@ from __future__ import annotations
 import math
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, Optional
 
 
 class EntryStatus(str, Enum):
@@ -26,6 +26,29 @@ class CheckMode(str, Enum):
 
     MANUAL = "manual"    # Mặc định: chỉ chấm khi bấm nút Kiểm tra
     INSTANT = "instant"  # Tức thời: chấm ngay mỗi khi thêm/sửa đối tượng
+
+
+class TaskStatus(str, Enum):
+    """Trạng thái tiến trình của một task trong luồng học tập."""
+
+    NOT_STARTED = "not_started"
+    IN_PROGRESS = "in_progress"
+    NEEDS_SUPPORT = "needs_support"
+    COMPLETED = "completed"
+    SKIPPED = "skipped"
+    REVIEW_REQUIRED = "review_required"
+
+
+class VerificationStatus(str, Enum):
+    """Trạng thái kiểm chứng kỹ thuật của một bước/đối tượng."""
+
+    NOT_CHECKED = "not_checked"
+    PENDING = "pending"
+    CORRECT = "correct"
+    PARTIALLY_CORRECT = "partially_correct"
+    INCORRECT = "incorrect"
+    NOT_APPLICABLE = "not_applicable"
+    VERIFICATION_ERROR = "verification_error"
 
 
 class QuantityKind(str, Enum):
@@ -156,6 +179,63 @@ class StepSpec:
 
 
 @dataclass
+class TaskSpec:
+    """Mô tả một nhiệm vụ kiểm chứng được trong một stage học tập."""
+
+    task_id: str
+    task_type: str
+    title: str
+    hints: List[str] = field(default_factory=list)
+    required: bool = True
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "task_id": self.task_id,
+            "task_type": self.task_type,
+            "title": self.title,
+            "hints": list(self.hints),
+            "required": self.required,
+        }
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "TaskSpec":
+        return cls(
+            task_id=str(data["task_id"]),
+            task_type=str(data.get("task_type", "general")),
+            title=str(data.get("title", data["task_id"])),
+            hints=[str(h) for h in data.get("hints", [])],
+            required=bool(data.get("required", True)),
+        )
+
+
+@dataclass
+class StageSpec:
+    """Một giai đoạn trong luồng giải bài (understand/represent/plan/solve/verify/reflect)."""
+
+    stage_id: str
+    title: str
+    required: bool = True
+    tasks: List[TaskSpec] = field(default_factory=list)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "stage_id": self.stage_id,
+            "title": self.title,
+            "required": self.required,
+            "tasks": [t.to_dict() for t in self.tasks],
+        }
+
+    @classmethod
+    def from_dict(cls, data: Dict[str, Any]) -> "StageSpec":
+        return cls(
+            stage_id=str(data["stage_id"]),
+            title=str(data.get("title", data["stage_id"])),
+            required=bool(data.get("required", True)),
+            tasks=[TaskSpec.from_dict(t) for t in data.get("tasks", [])],
+        )
+
+
+@dataclass
 class BuggyRuleSpec:
     """Luật nhận diện lỗi sai phổ biến (khai báo được trong JSON)."""
 
@@ -211,6 +291,8 @@ class ProblemData:
     # Ánh xạ ký hiệu canonical (luật dùng) -> ký hiệu hiển thị của đề (tùy chọn).
     # Vd {"F": "F_net", "a": "a_net"}: luật vẫn khớp "F"/"a" còn UI/hiển thị dùng "F_net"/"a_net".
     symbol_map: Dict[str, str] = field(default_factory=dict)
+    stages: List[StageSpec] = field(default_factory=list)
+    required_tools: List[str] = field(default_factory=list)
     i18n: Dict[str, Dict[str, Any]] = field(default_factory=dict)
 
     def _tr_block(self, lang: Optional[str]) -> Dict[str, Any]:
@@ -263,6 +345,36 @@ class ProblemData:
             )
         return out
 
+    def needs_vectors(self) -> bool:
+        """True nếu bài toán yêu cầu biểu diễn vectơ trên Canvas."""
+        if "vector" in [t.strip().lower() for t in self.required_tools]:
+            return True
+        if any(not spec.optional for spec in self.vector_specs):
+            return True
+        return any(s.key == "vectors" for s in self.steps)
+
+    def effective_stages(self, lang: Optional[str] = None) -> List[StageSpec]:
+        """Trả danh sách stage hiệu lực (từ JSON `stages` hoặc suy diễn tương thích ngược từ `steps`)."""
+        if self.stages:
+            return list(self.stages)
+        stage_map = {
+            "vectors": "represent",
+            "equation": "solve",
+            "answer": "verify",
+        }
+        derived: List[StageSpec] = []
+        for step in self.get_steps(lang):
+            stage_id = stage_map.get(step.key, step.key)
+            task = TaskSpec(
+                task_id=step.key,
+                task_type=step.key,
+                title=step.title,
+                hints=list(step.hints),
+                required=True,
+            )
+            derived.append(StageSpec(stage_id=stage_id, title=step.title, tasks=[task]))
+        return derived
+
     def get_buggy_rules(self, lang: Optional[str] = None) -> List[BuggyRuleSpec]:
         bug_map = self._tr_block(lang).get("buggy_rules", {})
         if not isinstance(bug_map, dict) or not bug_map:
@@ -305,6 +417,10 @@ class ProblemData:
             d["facts"] = list(self.facts)
         if self.symbol_map:
             d["symbol_map"] = dict(self.symbol_map)
+        if self.stages:
+            d["stages"] = [s.to_dict() for s in self.stages]
+        if self.required_tools:
+            d["required_tools"] = list(self.required_tools)
         if self.i18n:
             d["i18n"] = self.i18n
         return d
@@ -314,6 +430,8 @@ class ProblemData:
         raw_i18n = data.get("i18n", {})
         raw_facts = data.get("facts", [])
         raw_symbol_map = data.get("symbol_map", {})
+        raw_stages = data.get("stages", [])
+        raw_required_tools = data.get("required_tools", [])
         return cls(
             id=str(data["id"]),
             subject=str(data.get("subject", "physics")).strip().lower() or "physics",
@@ -342,6 +460,16 @@ class ProblemData:
                 {str(k): str(v) for k, v in raw_symbol_map.items()}
                 if isinstance(raw_symbol_map, dict)
                 else {}
+            ),
+            stages=(
+                [StageSpec.from_dict(s) for s in raw_stages]
+                if isinstance(raw_stages, list)
+                else []
+            ),
+            required_tools=(
+                [str(t) for t in raw_required_tools]
+                if isinstance(raw_required_tools, list)
+                else []
             ),
             i18n=dict(raw_i18n) if isinstance(raw_i18n, dict) else {},
         )
@@ -396,6 +524,29 @@ class EquationEntry:
     entry_id: str
     line_no: int
     raw_text: str
+
+
+@dataclass
+class WorkspaceState:
+    """Trạng thái đầy đủ của workspace để lưu/khôi phục theo bài (schema v2.0)."""
+
+    schema_version: str = "2.0"
+    items: List[Dict[str, Any]] = field(default_factory=list)
+    equations: List[str] = field(default_factory=list)
+    variables: List[Dict[str, Any]] = field(default_factory=list)
+    answer_text: str = ""
+    stage_id: str = ""
+    task_states: Dict[str, str] = field(default_factory=dict)
+    hint_levels: Dict[str, int] = field(default_factory=dict)
+
+    def has_content(self) -> bool:
+        return bool(
+            self.items
+            or any(eq.strip() for eq in self.equations)
+            or self.variables
+            or self.answer_text.strip()
+            or self.task_states
+        )
 
 
 @dataclass
