@@ -9,8 +9,10 @@ chống chấm trùng (`check_workspace` Template Method) và nhận diện `bug
 from __future__ import annotations
 
 from abc import ABC, abstractmethod
+from datetime import datetime
 from pathlib import Path
 from typing import Any, Dict, List, Optional
+from uuid import uuid4
 
 from ..core.i18n import i18n, tr
 from ..core.protocol import (
@@ -25,6 +27,8 @@ from ..core.protocol import (
 )
 from ..core.schemas import (
     BuggyRuleSpec,
+    EvidenceType,
+    KnowledgeEvidence,
     ProblemData,
     StepSpec,
     VectorEntry,
@@ -33,9 +37,10 @@ from ..core.schemas import (
     norm_label,
     parse_number,
 )
-from ..storage.problem_repo import ProblemRepository
 from ..engine.error_matching import pattern_matches
-from .bkt import BKTParams, BayesianKnowledgeTracing, StudentModel
+from ..storage.problem_repo import ProblemRepository
+from ..storage.student_repo import StudentRepository
+from .bkt import BayesianKnowledgeTracing, StudentModel
 from .socratic import (
     DialogueContext,
     IConversationalAdvisor,
@@ -50,10 +55,19 @@ class BaseTutorService(ABC):
         self,
         repo: ProblemRepository,
         advisor: Optional[IConversationalAdvisor] = None,
+        student_repo: Optional[StudentRepository] = None,
+        student_id: str = "default",
     ) -> None:
         self.repo = repo
+        self.student_repo = student_repo
+        self.student_id = student_id
+        self._session_id = str(uuid4())
         self.student = StudentModel()
         self.principle_model = BayesianKnowledgeTracing()
+        if self.student_repo is not None:
+            self.principle_model.load_snapshot(
+                self.student_repo.load_mastery(self.student_id)
+            )
         self.advisor: IConversationalAdvisor = advisor or RuleBasedSocraticAdvisor()
         self._problem: ProblemData = self._first_problem()
         self._hint_levels: Dict[str, int] = {}
@@ -94,9 +108,9 @@ class BaseTutorService(ABC):
     def current_problem(self) -> ProblemData:
         return self._problem
 
-    def reset_session(self) -> None:
-        self.student.reset()
-        self.principle_model.reset()
+    def reset_problem_state(self) -> None:
+        """Reset trang thai phien bai lam hien tai nhung GIU NGUYEN BKT dai han."""
+        self._session_id = str(uuid4())
         self._hint_levels.clear()
         self._hints_used = 0
         self._attempts = 0
@@ -105,6 +119,13 @@ class BaseTutorService(ABC):
         self._last_checked_response = None
         self._duplicate_check_count = 0
         self._dialogue_history.clear()
+
+    def reset_session(self) -> None:
+        """Reset phien lam bai; chi xoa BKT trong RAM khi khong co `student_repo` ben vung."""
+        self.student.reset()
+        if self.student_repo is None:
+            self.principle_model.reset()
+        self.reset_problem_state()
 
     # -- Đối thoại Socratic theo ngữ cảnh bài hiện tại (IConversationalTutor) --
 
@@ -138,10 +159,50 @@ class BaseTutorService(ABC):
         """Mức nắm vững BKT theo từng ``principle-key`` (cấp nguyên lý con)."""
         return self.principle_model.snapshot()
 
-    def _record_principle(self, principle_key: Optional[str], ok: bool) -> None:
-        """Cập nhật BKT cho một nguyên lý (bỏ qua nếu không xác định được)."""
-        if principle_key:
-            self.principle_model.observe(principle_key, ok)
+    def _record_principle(
+        self,
+        principle_key: Optional[str],
+        ok: bool,
+        evidence_id: Optional[str] = None,
+        source: str = "symbolic_verifier",
+    ) -> None:
+        """Cập nhật BKT cho một nguyên lý và lưu evidence bền vững nếu có `student_repo`."""
+        if not principle_key:
+            return
+        if self._hints_used > 0 and ok:
+            ev_type = EvidenceType.CORRECT_AFTER_HINT
+        elif ok:
+            ev_type = EvidenceType.INDEPENDENT_CORRECT
+        else:
+            ev_type = EvidenceType.INDEPENDENT_INCORRECT
+
+        if self.student_repo is not None:
+            eid = evidence_id or f"{self._session_id}:{self._problem.id}:{principle_key}:{self._attempts}:{ev_type.value}"
+            ev = KnowledgeEvidence(
+                evidence_id=eid,
+                student_id=self.student_id,
+                session_id=self._session_id,
+                problem_id=self._problem.id,
+                principle_key=principle_key,
+                evidence_type=ev_type,
+                hint_level=self._hints_used,
+                attempt_count=max(1, self._attempts),
+                timestamp=datetime.now().isoformat(timespec="seconds"),
+                source=source,
+            )
+            inserted = self.student_repo.record_evidence(ev)
+            if not inserted:
+                return
+            updated = self.principle_model.observe(principle_key, ok)
+            self.student_repo.save_mastery(
+                self.student_id,
+                principle_key,
+                updated,
+                ev.timestamp,
+            )
+            return
+
+        self.principle_model.observe(principle_key, ok)
 
     def hints_used(self) -> int:
         return self._hints_used

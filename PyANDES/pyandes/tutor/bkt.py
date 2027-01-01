@@ -64,6 +64,10 @@ class BayesianKnowledgeTracing:
         """Bản sao P(L) của mọi kỹ năng đã quan sát."""
         return dict(self._mastery)
 
+    def load_snapshot(self, mastery_map: Dict[str, float]) -> None:
+        """Nap lai xac suat P(L) da luu tu kho ben vung."""
+        self._mastery = {str(k): _clamp01(float(v)) for k, v in mastery_map.items()}
+
     def posterior(self, p_known: float, correct: bool) -> float:
         """Xác suất hậu nghiệm P(L | quan sát) trước bước chuyển học tập."""
         p = _clamp01(p_known)

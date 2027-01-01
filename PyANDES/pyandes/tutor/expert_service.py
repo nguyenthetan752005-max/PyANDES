@@ -28,7 +28,6 @@ from ..core.schemas import (
     VectorEntry,
     VectorSpec,
     WorkspaceSnapshot,
-    norm_equation,
     norm_label,
     vector_matches_spec,
 )
@@ -42,6 +41,7 @@ from ..engine.error_matching import pattern_matches
 from ..engine.inference import ClipsInferenceEngine
 from ..engine.solution_graph import SolutionGraph
 from ..storage.problem_repo import ProblemRepository
+from ..storage.student_repo import StudentRepository
 from .base import BaseTutorService
 
 
@@ -52,10 +52,12 @@ class ExpertTutorService(BaseTutorService):
         self,
         repo: ProblemRepository,
         inference_engine: ClipsInferenceEngine | None = None,
+        student_repo: Optional[StudentRepository] = None,
+        student_id: str = "default",
     ) -> None:
         self.engine = inference_engine or ClipsInferenceEngine()
         self._graph: Optional[SolutionGraph] = None
-        super().__init__(repo)
+        super().__init__(repo, student_repo=student_repo, student_id=student_id)
         self._rebuild_solution_graph()
 
     def open_problem(self, problem_id: str) -> ProblemData:

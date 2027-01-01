@@ -51,6 +51,34 @@ class VerificationStatus(str, Enum):
     VERIFICATION_ERROR = "verification_error"
 
 
+class EvidenceType(str, Enum):
+    """Phan loai bang chung hoc tap de cap nhat BKT co ngu canh."""
+
+    INDEPENDENT_CORRECT = "independent_correct"
+    INDEPENDENT_INCORRECT = "independent_incorrect"
+    CORRECT_AFTER_HINT = "correct_after_hint"
+    CORRECT_AFTER_EXAMPLE = "correct_after_example"
+    TEACHER_CONFIRMED = "teacher_confirmed"
+    SKIPPED = "skipped"
+    SYSTEM_ASSISTED = "system_assisted"
+
+
+@dataclass(frozen=True)
+class KnowledgeEvidence:
+    """Ban ghi bang chung hoc tap co nguon de cap nhat BKT khong trung lap."""
+
+    evidence_id: str
+    student_id: str
+    session_id: str
+    problem_id: str
+    principle_key: str
+    evidence_type: EvidenceType
+    hint_level: int = 0
+    attempt_count: int = 1
+    timestamp: str = ""
+    source: str = "symbolic_verifier"
+
+
 class QuantityKind(str, Enum):
     """Canonical physical vector quantity kind (language-agnostic)."""
 
