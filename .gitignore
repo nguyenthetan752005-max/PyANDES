@@ -12,9 +12,9 @@ source/
 /*.docx
 
 # Dữ liệu runtime cục bộ của người dùng
-PyANDES/pyandes/data/*.db
-PyANDES/pyandes/data/settings.json
-PyANDES/pyandes/data/workspaces/
+**/pyandes/data/*.db
+**/pyandes/data/settings.json
+**/pyandes/data/workspaces/
 
 # Python
 __pycache__/
@@ -30,7 +30,9 @@ Thumbs.db
 .DS_Store
 desktop.ini
 
-# File tạm
+# File tạm & tài liệu nội bộ không đưa lên GitHub
 *.log
 *.tmp
 ~$*
+AGENTS.md
+NHAN_XET_GIAO_DIEN_PYANDES.md
