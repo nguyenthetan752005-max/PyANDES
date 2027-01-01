@@ -60,6 +60,8 @@ class TutorResponse:
     skills: Dict[str, float] = field(default_factory=dict)
     principle_skills: Dict[str, float] = field(default_factory=dict)
     duplicate_submission: bool = False
+    diagnostic: Optional[Any] = None
+    recommended_action: Optional[str] = None
 
 
 @dataclass

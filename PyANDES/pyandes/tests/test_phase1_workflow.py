@@ -164,3 +164,23 @@ def test_math_problem_hides_vector_table_and_uses_generic_hint(qapp, tmp_path: P
     assert len(win._stage_labels) == 2
     assert win.scene._empty_hint_key == "canvas.empty_hint_generic"
     win.close()
+
+
+def test_user_variables_and_hint_levels_persist_across_problem_switch(qapp, tmp_path: Path):
+    win = _make_window(tmp_path)
+    win._load_problem("fma", save_current=False)
+    win.var_panel.add_user_variable("F_net", "Tong luc", "N")
+    win._request_hint()
+    saved_hints = win.tutor.hint_levels()
+    assert saved_hints
+
+    win._load_problem("math_pythagoras")
+    assert win.var_panel.user_variables_state() == []
+    assert win.tutor.hint_levels() == {}
+
+    win._load_problem("fma")
+    restored_vars = win.var_panel.user_variables_state()
+    assert len(restored_vars) == 1
+    assert restored_vars[0]["symbol"] == "F_net"
+    assert win.tutor.hint_levels() == saved_hints
+    win.close()

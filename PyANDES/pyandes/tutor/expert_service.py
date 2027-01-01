@@ -9,6 +9,7 @@ from __future__ import annotations
 from pathlib import Path
 from typing import List, Optional
 
+from ..core.diagnostics import DiagnosticRecord, classify_error_kind
 from ..core.i18n import tr
 from ..core.protocol import (
     AnyEntry,
@@ -42,7 +43,9 @@ from ..engine.inference import ClipsInferenceEngine
 from ..engine.solution_graph import SolutionGraph
 from ..storage.problem_repo import ProblemRepository
 from ..storage.student_repo import StudentRepository
+from .adaptive import AdaptiveTutoringEngine, TutorPolicyContext
 from .base import BaseTutorService
+from .socratic import IConversationalAdvisor
 
 
 class ExpertTutorService(BaseTutorService):
@@ -54,11 +57,59 @@ class ExpertTutorService(BaseTutorService):
         inference_engine: ClipsInferenceEngine | None = None,
         student_repo: Optional[StudentRepository] = None,
         student_id: str = "default",
+        advisor: Optional[IConversationalAdvisor] = None,
+        policy_engine: Optional[AdaptiveTutoringEngine] = None,
     ) -> None:
         self.engine = inference_engine or ClipsInferenceEngine()
+        self.policy_engine = policy_engine or AdaptiveTutoringEngine()
         self._graph: Optional[SolutionGraph] = None
-        super().__init__(repo, student_repo=student_repo, student_id=student_id)
+        self._last_error_code: Optional[str] = None
+        super().__init__(
+            repo,
+            advisor=advisor,
+            student_repo=student_repo,
+            student_id=student_id,
+        )
         self._rebuild_solution_graph()
+
+    def _build_diagnostic_and_action(
+        self,
+        *,
+        stage_id: str,
+        solved: bool = False,
+        error_kind: str = "",
+        evidence: str = "",
+        source: str = "symbolic_checker",
+    ) -> tuple[Optional[DiagnosticRecord], str]:
+        if solved:
+            self._last_error_code = None
+            decision = self.policy_engine.decide(
+                TutorPolicyContext(stage_id=stage_id, solved=True, has_attempt=True)
+            )
+            return None, decision.action.value
+        diag = classify_error_kind(
+            error_kind,
+            observed_evidence=evidence,
+            related_principles=list(self.principle_mastery().keys()),
+            source=source,
+        )
+        repeated = self._last_error_code == diag.error_code
+        self._last_error_code = diag.error_code
+        mastery_vals = list(self.principle_mastery().values())
+        avg_mastery = sum(mastery_vals) / len(mastery_vals) if mastery_vals else 0.30
+        decision = self.policy_engine.decide(
+            TutorPolicyContext(
+                stage_id=stage_id,
+                solved=False,
+                has_attempt=True,
+                attempt_count=self._attempts,
+                hint_level=max(self._hint_levels.values(), default=0),
+                repeated_error=repeated,
+                mastery=avg_mastery,
+                diagnostic=diag,
+            )
+        )
+        return diag, decision.action.value
 
     def open_problem(self, problem_id: str) -> ProblemData:
         prob = super().open_problem(problem_id)
@@ -366,6 +417,12 @@ class ExpertTutorService(BaseTutorService):
             self._record_step_skill(bug.step_key, False)
             score, _ = self._compute_expert_score(snapshot)
             messages.append(FeedbackMessage(bug.message, "error"))
+            diag, action = self._build_diagnostic_and_action(
+                stage_id=bug.step_key,
+                error_kind=bug.kind or "wrong",
+                evidence=bug.message,
+                source="rule",
+            )
             return TutorResponse(
                 solved=False,
                 score_percent=score,
@@ -374,6 +431,8 @@ class ExpertTutorService(BaseTutorService):
                 entry_updates=updates,
                 messages=messages,
                 skills=self.student.snapshot(),
+                diagnostic=diag,
+                recommended_action=action,
             )
 
         req_vecs = [s for s in self._effective_vector_specs() if not s.optional]
@@ -383,11 +442,13 @@ class ExpertTutorService(BaseTutorService):
                 self._record_step_skill("vectors", False)
                 score, _ = self._compute_expert_score(snapshot)
                 dir_hint = self._direction_text(spec.direction, spec.angle_deg)
-                messages.append(
-                    FeedbackMessage(
-                        tr("tutor.vec_missing", label=spec.label, dir=dir_hint),
-                        "error",
-                    )
+                msg = tr("tutor.vec_missing", label=spec.label, dir=dir_hint)
+                messages.append(FeedbackMessage(msg, "error"))
+                diag, action = self._build_diagnostic_and_action(
+                    stage_id="represent",
+                    error_kind="missing_vector",
+                    evidence=msg,
+                    source="rule",
                 )
                 return TutorResponse(
                     solved=False,
@@ -396,6 +457,8 @@ class ExpertTutorService(BaseTutorService):
                     entry_updates=updates,
                     messages=messages,
                     skills=self.student.snapshot(),
+                    diagnostic=diag,
+                    recommended_action=action,
                 )
         if req_vecs:
             self._record_step_skill("vectors", True)
@@ -410,7 +473,13 @@ class ExpertTutorService(BaseTutorService):
                 self._last_failed_step = "equation"
                 self._record_step_skill("equation", False)
                 score, _ = self._compute_expert_score(snapshot)
-                messages.append(FeedbackMessage(tr("tutor.eq_missing"), "error"))
+                msg = tr("tutor.eq_missing")
+                messages.append(FeedbackMessage(msg, "error"))
+                diag, action = self._build_diagnostic_and_action(
+                    stage_id="solve",
+                    error_kind="eq_missing",
+                    evidence=msg,
+                )
                 return TutorResponse(
                     solved=False,
                     score_percent=score,
@@ -418,14 +487,16 @@ class ExpertTutorService(BaseTutorService):
                     entry_updates=updates,
                     messages=messages,
                     skills=self.student.snapshot(),
+                    diagnostic=diag,
+                    recommended_action=action,
                 )
             if not any(res.valid for _, res in eq_results):
                 self._last_failed_step = "equation"
                 self._record_step_skill("equation", False)
                 score, _ = self._compute_expert_score(snapshot)
-                diag = next(
+                diag_res = next(
                     (
-                        r.reason
+                        r
                         for _, r in eq_results
                         if r.error_kind
                         in (
@@ -438,9 +509,14 @@ class ExpertTutorService(BaseTutorService):
                             "syntax",
                         )
                     ),
-                    eq_results[0][1].reason,
+                    eq_results[0][1],
                 )
-                messages.append(FeedbackMessage(diag, "error"))
+                messages.append(FeedbackMessage(diag_res.reason, "error"))
+                diag, action = self._build_diagnostic_and_action(
+                    stage_id="solve",
+                    error_kind=diag_res.error_kind or "wrong",
+                    evidence=diag_res.reason,
+                )
                 return TutorResponse(
                     solved=False,
                     score_percent=score,
@@ -448,6 +524,8 @@ class ExpertTutorService(BaseTutorService):
                     entry_updates=updates,
                     messages=messages,
                     skills=self.student.snapshot(),
+                    diagnostic=diag,
+                    recommended_action=action,
                 )
             self._record_step_skill("equation", True)
 
@@ -458,6 +536,12 @@ class ExpertTutorService(BaseTutorService):
             self._record_step_skill("answer", False)
             score, _ = self._compute_expert_score(snapshot)
             messages.append(FeedbackMessage(qty_res.message, "error"))
+            err_code = "unit_mismatch" if qty_res.error_kind == "unit_mismatch" else "ans_missing"
+            diag, action = self._build_diagnostic_and_action(
+                stage_id="verify",
+                error_kind=err_code,
+                evidence=qty_res.message,
+            )
             return TutorResponse(
                 solved=False,
                 score_percent=score,
@@ -465,13 +549,21 @@ class ExpertTutorService(BaseTutorService):
                 entry_updates=updates,
                 messages=messages,
                 skills=self.student.snapshot(),
+                diagnostic=diag,
+                recommended_action=action,
             )
         ans_val = qty_res.value_in_expected_unit
         if abs(ans_val - expected_ans) > prob.tolerance:
             self._last_failed_step = "answer"
             self._record_step_skill("answer", False)
             score, _ = self._compute_expert_score(snapshot)
-            messages.append(FeedbackMessage(tr("tutor.ans_wrong"), "error"))
+            msg = tr("tutor.ans_wrong")
+            messages.append(FeedbackMessage(msg, "error"))
+            diag, action = self._build_diagnostic_and_action(
+                stage_id="verify",
+                error_kind="ans_wrong",
+                evidence=msg,
+            )
             return TutorResponse(
                 solved=False,
                 score_percent=score,
@@ -479,6 +571,8 @@ class ExpertTutorService(BaseTutorService):
                 entry_updates=updates,
                 messages=messages,
                 skills=self.student.snapshot(),
+                diagnostic=diag,
+                recommended_action=action,
             )
 
         self._record_step_skill("answer", True)
@@ -507,6 +601,9 @@ class ExpertTutorService(BaseTutorService):
                 "correct",
             )
         )
+        _diag, action = self._build_diagnostic_and_action(
+            stage_id="verify", solved=True
+        )
         return TutorResponse(
             solved=True,
             score_percent=100,
@@ -514,6 +611,7 @@ class ExpertTutorService(BaseTutorService):
             entry_updates=updates,
             messages=messages,
             skills=self.student.snapshot(),
+            recommended_action=action,
         )
 
     # -- Gợi ý theo SolutionGraph (tự dịch VI/EN qua i18n keys) ----------

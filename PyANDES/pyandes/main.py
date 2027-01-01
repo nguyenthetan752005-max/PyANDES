@@ -22,6 +22,8 @@ from pyandes.storage.problem_repo import ProblemRepository
 from pyandes.storage.settings_repo import SettingsRepository
 from pyandes.storage.student_repo import StudentRepository
 from pyandes.tutor.expert_service import ExpertTutorService
+from pyandes.tutor.llm import HybridSocraticAdvisor
+from pyandes.tutor.socratic import RuleBasedSocraticAdvisor
 from pyandes.ui.error_handler import install_global_exception_hook
 from pyandes.ui.main_window import MainWindow
 
@@ -38,7 +40,12 @@ def main() -> int:
     problem_repo = ProblemRepository()
     history_repo = HistoryRepository()
     student_repo = StudentRepository()
-    tutor = ExpertTutorService(problem_repo, student_repo=student_repo)
+    advisor = HybridSocraticAdvisor(fallback=RuleBasedSocraticAdvisor(), provider=None)
+    tutor = ExpertTutorService(
+        problem_repo,
+        student_repo=student_repo,
+        advisor=advisor,
+    )
     active_win: list[MainWindow] = []
     install_global_exception_hook(
         parent_provider=lambda: active_win[0] if active_win else None

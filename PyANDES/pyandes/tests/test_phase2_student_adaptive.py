@@ -140,3 +140,30 @@ def test_adaptive_tutoring_engine_policies():
         TutorPolicyContext(stage_id="solve", has_attempt=True, diagnostic=diag_dim)
     )
     assert d_dim.action == TutorAction.EXPLAIN_CONCEPT
+
+
+def test_expert_tutor_attaches_diagnostic_and_recommended_action():
+    prob_repo = ProblemRepository()
+    tutor = ExpertTutorService(prob_repo)
+    tutor.open_problem("fma")
+
+    # Missing required vector -> diagram_error + action
+    resp_vec = tutor.check_workspace(WorkspaceSnapshot())
+    assert resp_vec.solved is False
+    assert resp_vec.diagnostic is not None
+    assert resp_vec.diagnostic.category == DiagnosticCategory.DIAGRAM_ERROR
+    assert resp_vec.recommended_action is not None
+
+    # Wrong equation with valid vector -> structured diagnostic attached
+    from pyandes.core.schemas import VectorEntry
+
+    resp_eq = tutor.check_workspace(
+        WorkspaceSnapshot(
+            vectors=[VectorEntry("v1", "F", 100.0, 0.0)],
+            equations=[EquationEntry("eq_1", 1, "a = F + m")],
+        )
+    )
+    assert resp_eq.solved is False
+    assert resp_eq.diagnostic is not None
+    assert resp_eq.diagnostic.category == DiagnosticCategory.UNIT_ERROR
+    assert resp_eq.recommended_action == TutorAction.EXPLAIN_CONCEPT.value

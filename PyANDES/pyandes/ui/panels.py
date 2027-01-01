@@ -296,6 +296,41 @@ class VariablePanel(QFrame):
     def variables(self) -> List[VariableEntry]:
         return list(self._entries)
 
+    def user_variables_state(self) -> List[Dict[str, str]]:
+        """Xuat danh sach bien nguoi hoc tu khai bao (de luu WorkspaceState v2.0)."""
+        return [
+            {
+                "symbol": v.symbol,
+                "description": v.description,
+                "unit": v.unit,
+            }
+            for v in self._entries
+            if not v.is_given and v.symbol.strip()
+        ]
+
+    def restore_user_variables(self, records: List[Dict[str, str]]) -> None:
+        """Khoi phuc bien nguoi hoc tu khai bao ma khong phat tin hieu cham tuc thoi."""
+        for rec in records or []:
+            if not isinstance(rec, dict):
+                continue
+            sym = str(rec.get("symbol", "")).strip()
+            if not sym:
+                continue
+            self._counter += 1
+            self._entries.append(
+                VariableEntry(
+                    entry_id=f"var_{self._counter}",
+                    symbol=sym,
+                    value=tr("panel.variables.unknown_val"),
+                    unit=str(rec.get("unit", "")).strip(),
+                    description=str(rec.get("description", "")).strip()
+                    or tr("panel.variables.user_default"),
+                    is_given=False,
+                )
+            )
+        self._refresh_table()
+        self._update_del_btn_state()
+
 
 # --------------------------------------------------------------------------
 # 2. Khung nhập Phương trình nhiều dòng (Equation Window)

@@ -207,6 +207,17 @@ class BaseTutorService(ABC):
     def hints_used(self) -> int:
         return self._hints_used
 
+    def hint_levels(self) -> Dict[str, int]:
+        """Ban sao muc goi y hien tai theo tung buoc de luu workspace."""
+        return dict(self._hint_levels)
+
+    def restore_hint_levels(self, levels: Dict[str, int]) -> None:
+        """Khoi phuc muc goi y da luu theo bai (an toan voi gia tri am/hong)."""
+        self._hint_levels = {
+            str(k): max(0, int(v)) for k, v in (levels or {}).items()
+        }
+        self._hints_used = sum(self._hint_levels.values())
+
     def attempts_count(self) -> int:
         return self._attempts
 

@@ -886,6 +886,12 @@ class MainWindow(QMainWindow):
         self.var_panel.load_givens(
             self._problem.get_givens(lang), self._problem.target, self._problem.unit
         )
+        if restored_state and restored_state.variables:
+            self.var_panel.restore_user_variables(restored_state.variables)
+        if restored_state and restored_state.hint_levels:
+            restore_hints_fn = getattr(self.tutor, "restore_hint_levels", None)
+            if callable(restore_hints_fn):
+                restore_hints_fn(restored_state.hint_levels)
         self._refresh_vector_table()
         has_vectors = self._problem.needs_vectors()
         self.canvas.set_empty_hint_key(
@@ -938,12 +944,16 @@ class MainWindow(QMainWindow):
         if self.workspace_repo is None:
             return
         try:
+            hint_levels_fn = getattr(self.tutor, "hint_levels", None)
+            saved_hints = hint_levels_fn() if callable(hint_levels_fn) else {}
             state = WorkspaceState(
                 items=self.canvas.serialize_state(),
                 equations=[e.raw_text for e in self.eq_panel.equations()],
+                variables=self.var_panel.user_variables_state(),
                 answer_text=self.tutor_panel.answer_text(),
                 stage_id=self._current_stage_id,
                 task_states=dict(self._task_states),
+                hint_levels=dict(saved_hints),
             )
             if state.has_content():
                 self.workspace_repo.save_state(problem_id, state)
